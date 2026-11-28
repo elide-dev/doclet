@@ -2,6 +2,12 @@
 
 Routine hosted comparisons use GPT-6 Luna at low effort. Keep GPT-6.2 Astra at ultra effort for a separate, explicitly selected full verification round. Each report records the model used.
 
+## Accuracy gate for new Markdown candidates
+
+A candidate must ground every answer on the development cases before it advances to reserved questions. It must ground every reserved answer on the first pass and on an independent repeat before promotion. Each answer needs the exact declaration and a citation supporting every requested condition. An abstention, wrong overload, or unsupported guess fails the gate. Keep the reader, Luna low settings, and stock Javadoc fixed. Compare total tokens and wall time only after the candidate clears the accuracy gate.
+
+Run 042 grounded 3/5. The Hex exception and Soundex deprecation worked from the enriched index row. The two remaining questions to fix are the Base64 string variant without padding or chunking and the Soundex constant whose handling of H and W differs from the adjacent alternatives. [Run 042](runs/042-codec-selective-markdown.json)
+
 ## 2026-11-27 · Reducing the cost of discovery
 
 Run 040 compares the shipped alphabetical index with two structural alternatives on the five previously used Codec cases (1, 3, 5, 8 and 10). Both alternatives use the same smaller module overview. The direct-type arm exposes links to each Markdown type page on the entry itself. The package arm exposes package-scoped declaration records as Markdown, with one link per package and source-backed conditions on the member rows. All three keep the global alphabetical index and the full reference available. The reader, six-action limit, 1,800-character window and Luna low settings are identical. Site order rotates by question. The five other Codec positions stay reserved during development.

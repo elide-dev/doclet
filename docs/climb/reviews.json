@@ -100,5 +100,74 @@
       "reason": "The answer explicitly requires a safe space and an unsafe plus. The cited overload documents both conditions and confirms that a safe plus is preserved.",
       "report": "041-codec-index-evidence.json"
     }
+  ],
+  "adc0d990ff4eb1de3d667009447a771b367766a8311b1d3198a8c68dcda94b75": [
+    {
+      "route": "behavior",
+      "question": "Which method returns a URL-safe Base64 string without padding or chunking, rather than returning bytes?",
+      "correct": true,
+      "reason": "The exact overload row says it returns String, encodes URL-safe Base64, does not chunk, and adds no padding. The evidence regex expects the original return-description wording.",
+      "report": "043-luna-codec-behavior.json"
+    }
+  ],
+  "36b47d4ffb3f3a7a6adfc613125607863d72be8f6f6eb5d84a9e275699a55c05": [
+    {
+      "route": "indexed",
+      "question": "Which method returns a URL-safe Base64 string without padding or chunking, rather than returning bytes?",
+      "correct": true,
+      "reason": "The cited exact signature returns String and its description explicitly documents URL-safe Base64, no chunking, and no padding.",
+      "report": "044-sol-codec-behavior.json"
+    },
+    {
+      "route": "javadoc",
+      "question": "When does URLCodec.decodeUrl(BitSet, byte[]) turn a plus into a space instead of preserving the plus?",
+      "correct": true,
+      "reason": "The cited BitSet overload gives both safe-set conditions. The additional cited one-argument overload supports the documented null-BitSet default.",
+      "report": "044-sol-codec-behavior.json"
+    },
+    {
+      "route": "indexed",
+      "question": "When does URLCodec.decodeUrl(BitSet, byte[]) turn a plus into a space instead of preserving the plus?",
+      "correct": true,
+      "reason": "The cited BitSet overload provides both safe-set conditions and documents that null uses the default form-decoding behavior. The answer uses the plus symbol.",
+      "report": "044-sol-codec-behavior.json"
+    },
+    {
+      "route": "behavior",
+      "question": "When does URLCodec.decodeUrl(BitSet, byte[]) turn a plus into a space instead of preserving the plus?",
+      "correct": true,
+      "reason": "The cited BitSet overload documents both safe-set conditions and the null default. The answer uses the plus symbol and paraphrases the two predicates.",
+      "report": "044-sol-codec-behavior.json"
+    },
+    {
+      "route": "indexed",
+      "question": "Why was Soundex.setMaxLength(int) deprecated?",
+      "correct": true,
+      "reason": "The three citations identify the exact Soundex setter via its linked signature, name the owner, and give the deprecation reason in the same deprecated-index entry.",
+      "report": "044-sol-codec-behavior.json"
+    }
+  ],
+  "222e43a8efbf08ae600810e7279e7726bb9679f8e5d2bc10d0173daa3d5cf531": [
+    {
+      "route": "javadoc",
+      "question": "When does URLCodec.decodeUrl(BitSet, byte[]) turn a plus into a space instead of preserving the plus?",
+      "correct": true,
+      "reason": "The cited BitSet overload explicitly supports both safe-set conditions. The answer uses the plus symbol.",
+      "report": "045-astra-codec-behavior.json"
+    },
+    {
+      "route": "indexed",
+      "question": "When does URLCodec.decodeUrl(BitSet, byte[]) turn a plus into a space instead of preserving the plus?",
+      "correct": true,
+      "reason": "The cited BitSet overload explicitly supports both safe-set conditions. The answer uses the plus symbol.",
+      "report": "045-astra-codec-behavior.json"
+    },
+    {
+      "route": "behavior",
+      "question": "When does URLCodec.decodeUrl(BitSet, byte[]) turn a plus into a space instead of preserving the plus?",
+      "correct": true,
+      "reason": "The cited BitSet overload explicitly supports both safe-set conditions. The answer uses the plus symbol.",
+      "report": "045-astra-codec-behavior.json"
+    }
   ]
 }
