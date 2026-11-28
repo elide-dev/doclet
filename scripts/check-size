@@ -56,7 +56,7 @@ for (const site of sites) {
     if (shell > BUDGET.shell) problems.push(`${name}: ${kib(shell)} outside <main>, over ${kib(BUDGET.shell)}`);
     const svg = [...text.matchAll(/<svg\b[\s\S]*?<\/svg>/g)].reduce((n, m) => n + bytes(m[0]), 0);
     if (svg > BUDGET.svg) problems.push(`${name}: ${kib(svg)} of inline SVG, over ${kib(BUDGET.svg)}`);
-    const nav = bytes(/<nav class="sidebar"[\s\S]*?<\/nav>/.exec(text)?.[0] ?? "");
+    const nav = bytes(/<nav\s+class="sidebar"[\s\S]*?<\/nav>/.exec(text)?.[0] ?? "");
     if (nav > BUDGET.nav) problems.push(`${name}: ${kib(nav)} of navigator, over ${kib(BUDGET.nav)}`);
   }
   const perPage = pages.length ? html / pages.length : 0;
