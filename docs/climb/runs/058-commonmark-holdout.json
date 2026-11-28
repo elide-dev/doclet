@@ -1,0 +1,346 @@
+{
+  "protocol": {
+    "model": "gpt-6-luna",
+    "effort": "low",
+    "entry": "index.html",
+    "cases": [
+      2,
+      3,
+      5,
+      9,
+      12
+    ],
+    "repeats": 1,
+    "fixture": "6611630a2a869f990b2abc697d80dcf86ff234ff14bf45cb8fe7f96c3c417f42",
+    "sites": {
+      "javadoc": "40cf89df0837263bccd55332cb397cb9b0d04b1d2ade2ddefda5282edbc3adc8",
+      "candidate": "940d8993c211a6ea4eb0059e7e0e1b2ba9939b5b070f325033ea08e795431eb5"
+    },
+    "cli": "codex-cli 0.167.1",
+    "candidate": "The 057 generator on CommonMark; questions 2, 3, 5, 9 and 12, chosen before any session.",
+    "prompt": "Start at index.html. Using only this local API reference, <question> Include a short supporting quotation from the declaration. Cite the exact declaration with its relative URL and briefly identify how you found it.",
+    "grading": "docs/climb/eval/live.py: fixture answer pattern or quoted deciding clause, plus an exact page#fragment citation. Automatic; misses printed for review."
+  },
+  "rows": [
+    {
+      "site": "javadoc",
+      "case": 2,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 8.38,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc 'pwd && rg --files'",
+          "exit": 0,
+          "outputBytes": 7392
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -n -C 3 'Parser|commonmark' index.html org/commonmark/parser/Parser.html\"",
+          "exit": 0,
+          "outputBytes": 16187
+        }
+      ],
+      "usage": {
+        "input_tokens": 57801,
+        "cached_input_tokens": 50304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 209,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "`Parser.parseReader(Reader)` can propagate **`java.io.IOException`**. Its declaration says it \u201cthrows `java.io.IOException`.\u201d ([`org/commonmark/parser/Parser.html`](org/commonmark/parser/Parser.html#parseReader(java.io.Reader)))\n\nI followed `index.html`\u2019s link to the `org.commonmark.parser` package and then to `Parser`; the `parseReader` detail contains the declaration.",
+      "correct": true,
+      "cited": "org/commonmark/parser/Parser.html#parseReader(java.io.Reader)",
+      "grounded": true
+    },
+    {
+      "site": "candidate",
+      "case": 2,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 9.04,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc 'pwd && rg --files'",
+          "exit": 0,
+          "outputBytes": 4777
+        },
+        {
+          "command": "/bin/zsh -lc 'cat index.html 2>/dev/null || cat index.md; rg -n \"parseReader|IOException\" org/commonmark/parser/Parser.md'",
+          "exit": 0,
+          "outputBytes": 27919
+        }
+      ],
+      "usage": {
+        "input_tokens": 56590,
+        "cached_input_tokens": 49664,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 251,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "`Parser.parseReader(Reader)` can propagate **`IOException`** when reading fails. The declaration says `public Node parseReader(Reader input) throws IOException`. ([`org/commonmark/parser/Parser.html#parseReader(java.io.Reader)`](org/commonmark/parser/Parser.html#parseReader(java.io.Reader)))\n\nI followed `index.html`\u2019s `org.commonmark.parser` package link to `Parser`, then located the `parseReader(Reader)` overload.",
+      "correct": true,
+      "cited": "org/commonmark/parser/Parser.html#parseReader(java.io.Reader)",
+      "grounded": true
+    },
+    {
+      "site": "candidate",
+      "case": 3,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 8.9,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc 'pwd && rg --files'",
+          "exit": 0,
+          "outputBytes": 4777
+        },
+        {
+          "command": "/bin/zsh -lc \"sed -n '1,180p' index.html 2>/dev/null; sed -n '1,180p' index.md; sed -n '1,220p' org/commonmark/parser/IncludeSourceSpans.md\"",
+          "exit": 0,
+          "outputBytes": 41013
+        }
+      ],
+      "usage": {
+        "input_tokens": 56383,
+        "cached_input_tokens": 49664,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 259,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "`BLOCKS_AND_INLINES` collects spans for both. Its declaration says: \u201cInclude source spans on block nodes and inline nodes.\u201d\n\n**How I found it:** Starting at `index.html`, I followed the `org.commonmark.parser` package link, then opened `IncludeSourceSpans`.\n\nDeclaration: [`org/commonmark/parser/IncludeSourceSpans.html#BLOCKS_AND_INLINES`](org/commonmark/parser/IncludeSourceSpans.html#BLOCKS_AND_INLINES).",
+      "correct": true,
+      "cited": "org/commonmark/parser/IncludeSourceSpans.html#BLOCKS_AND_INLINES",
+      "grounded": true
+    },
+    {
+      "site": "javadoc",
+      "case": 3,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 9.91,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc 'pwd && rg --files'",
+          "exit": 0,
+          "outputBytes": 7392
+        },
+        {
+          "command": "/bin/zsh -lc 'rg -n \"IncludeSourceSpans|index.html|package-summary\" index.html org/commonmark/parser/IncludeSourceSpans.html'",
+          "exit": 0,
+          "outputBytes": 6977
+        },
+        {
+          "command": "/bin/zsh -lc \"sed -n '170,207p' org/commonmark/parser/IncludeSourceSpans.html && sed -n '48,76p' index.html\"",
+          "exit": 0,
+          "outputBytes": 4133
+        }
+      ],
+      "usage": {
+        "input_tokens": 70128,
+        "cached_input_tokens": 61824,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 281,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "`BLOCKS_AND_INLINES` collects spans for both kinds of nodes. Its declaration says: \u201cInclude source spans on block nodes and inline nodes.\u201d\n\nI started at `index.html`, followed the `org.commonmark.parser` package link, then opened the `IncludeSourceSpans` declaration: [`org/commonmark/parser/IncludeSourceSpans.html`](org/commonmark/parser/IncludeSourceSpans.html#BLOCKS_AND_INLINES).",
+      "correct": true,
+      "cited": "org/commonmark/parser/IncludeSourceSpans.html#BLOCKS_AND_INLINES",
+      "grounded": true
+    },
+    {
+      "site": "javadoc",
+      "case": 5,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 11.17,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc \"pwd && rg --files -g 'index.html' -g '*.html' | head -80\"",
+          "exit": 0,
+          "outputBytes": 3176
+        },
+        {
+          "command": "/bin/zsh -lc \"rg --files | rg 'HtmlRenderer' && rg -n -i 'single paragraph|paragraph tag|omit|paragraph' org/commonmark/renderer/html/HtmlRenderer.Builder.html\"",
+          "exit": 0,
+          "outputBytes": 1207
+        },
+        {
+          "command": "/bin/zsh -lc \"sed -n '1,45p' index.html && sed -n '320,347p' org/commonmark/renderer/html/HtmlRenderer.Builder.html\"",
+          "exit": 0,
+          "outputBytes": 4038
+        }
+      ],
+      "usage": {
+        "input_tokens": 70750,
+        "cached_input_tokens": 65280,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 319,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "Use **`omitSingleParagraphP(boolean omitSingleParagraphP)`**, passing `true`. The declaration says it controls whether \u201cdocuments that only contain a single paragraph should be rendered without the `<p>` tag.\u201d\n\nExact declaration: [`org/commonmark/renderer/html/HtmlRenderer.Builder.html#omitSingleParagraphP(boolean)`](org/commonmark/renderer/html/HtmlRenderer.Builder.html#omitSingleParagraphP(boolean))\n\nI started at `index.html`, located the `HtmlRenderer.Builder` reference, then searched its declaration for the single-paragraph option.",
+      "correct": true,
+      "cited": "org/commonmark/renderer/html/HtmlRenderer.Builder.html#omitSingleParagraphP(boolean)",
+      "grounded": true
+    },
+    {
+      "site": "candidate",
+      "case": 5,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 9.08,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc 'pwd && rg --files'",
+          "exit": 0,
+          "outputBytes": 4777
+        },
+        {
+          "command": "/bin/zsh -lc 'cat index.html'",
+          "exit": 0,
+          "outputBytes": 26692
+        },
+        {
+          "command": "/bin/zsh -lc 'cat org/commonmark/renderer/html/HtmlRenderer.Builder.md'",
+          "exit": 0,
+          "outputBytes": 11185
+        }
+      ],
+      "usage": {
+        "input_tokens": 87902,
+        "cached_input_tokens": 74880,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 260,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "Use `omitSingleParagraphP(true)`. The declaration says it omits the `<p>` tag for a document containing only one paragraph.\n\n> \u201cSet to `true` to render without the tag.\u201d\n\nExact declaration: [`org/commonmark/renderer/html/HtmlRenderer.Builder.html#omitSingleParagraphP(boolean)`](org/commonmark/renderer/html/HtmlRenderer.Builder.html#omitSingleParagraphP(boolean)).\n\nI started at `index.html`, followed the `org.commonmark.renderer.html` package link to `HtmlRenderer.Builder`, then located the method in its method list.",
+      "correct": true,
+      "cited": "org/commonmark/renderer/html/HtmlRenderer.Builder.html#omitSingleParagraphP(boolean)",
+      "grounded": true
+    },
+    {
+      "site": "candidate",
+      "case": 9,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 8.3,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc 'pwd && rg --files'",
+          "exit": 0,
+          "outputBytes": 4777
+        },
+        {
+          "command": "/bin/zsh -lc \"cat index.md && rg -n -i 'LineBreakRendering|loose list|blank line|block' org/commonmark/renderer/text/LineBreakRendering.md\"",
+          "exit": 0,
+          "outputBytes": 16854
+        }
+      ],
+      "usage": {
+        "input_tokens": 56283,
+        "cached_input_tokens": 49664,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 214,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "The mode is **`SEPARATE_BLOCKS`**. Its declaration says: \u201cSeparate blocks by a blank line (and respect tight vs loose lists).\u201d\n\n**Exact declaration URL:** `org/commonmark/renderer/text/LineBreakRendering.html#SEPARATE_BLOCKS`\n\nI started at `index.html` and followed the text-renderer package entry to the `LineBreakRendering` enum declaration.",
+      "correct": true,
+      "cited": "org/commonmark/renderer/text/LineBreakRendering.html#SEPARATE_BLOCKS",
+      "grounded": true
+    },
+    {
+      "site": "javadoc",
+      "case": 9,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 8.66,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc 'pwd && rg --files'",
+          "exit": 0,
+          "outputBytes": 7392
+        },
+        {
+          "command": "/bin/zsh -lc \"sed -n '1,200p' index.html && rg -n -C 5 'loose|blank line|LineBreakRendering|BLOCK' org/commonmark/renderer/text/LineBreakRendering.html\"",
+          "exit": 0,
+          "outputBytes": 16963
+        }
+      ],
+      "usage": {
+        "input_tokens": 57856,
+        "cached_input_tokens": 50304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 252,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "**`SEPARATE_BLOCKS`** is the mode. Its declaration says: \u201cSeparate blocks by a blank line (and respect tight vs loose lists).\u201d\n\nI started at `index.html`, followed the `org.commonmark.renderer.text` package entry, then opened the `LineBreakRendering` declaration: [`org/commonmark/renderer/text/LineBreakRendering.html#SEPARATE_BLOCKS`](org/commonmark/renderer/text/LineBreakRendering.html#SEPARATE_BLOCKS).",
+      "correct": true,
+      "cited": "org/commonmark/renderer/text/LineBreakRendering.html#SEPARATE_BLOCKS",
+      "grounded": true
+    },
+    {
+      "site": "javadoc",
+      "case": 12,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 11.77,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc 'pwd && rg --files'",
+          "exit": 0,
+          "outputBytes": 7392
+        },
+        {
+          "command": "/bin/zsh -lc \"python3 - <<'PY'\nfrom pathlib import Path\np=Path('index.html')\ns=p.read_text()\nprint(s[:8000])\nPY\nrg -n 'next\\\\(String|next\\\\(' org/commonmark/parser/beta/Scanner.html\"",
+          "exit": 0,
+          "outputBytes": 1147
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -n 'Scanner|href' index.html | head -60; sed -n '368,394p' org/commonmark/parser/beta/Scanner.html\"",
+          "exit": 0,
+          "outputBytes": 5164
+        }
+      ],
+      "usage": {
+        "input_tokens": 74282,
+        "cached_input_tokens": 68992,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 325,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "No. `Scanner.next(String)` matches content \u201con a single line\u201d; its parameter is \u201cthe text content to match on a single line (excluding newline characters).\u201d\n\nDeclaration: [org/commonmark/parser/beta/Scanner.html#next(java.lang.String)](org/commonmark/parser/beta/Scanner.html#next(java.lang.String))\n\nI started at `index.html`, followed the `org.commonmark.parser.beta` package link, then located `next(String)` in `Scanner`\u2019s method list.",
+      "correct": true,
+      "cited": "org/commonmark/parser/beta/Scanner.html#next(java.lang.String)",
+      "grounded": true
+    },
+    {
+      "site": "candidate",
+      "case": 12,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 8.43,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc 'pwd && rg --files'",
+          "exit": 0,
+          "outputBytes": 4777
+        },
+        {
+          "command": "/bin/zsh -lc \"cat index.html 2>/dev/null || cat index.md; rg -n \\\"next\\\\(String|next\\\\(.*String|newline|new line|line terminator\\\" org/commonmark/parser/beta/Scanner.md\"",
+          "exit": 0,
+          "outputBytes": 28147
+        }
+      ],
+      "usage": {
+        "input_tokens": 60245,
+        "cached_input_tokens": 49664,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 252,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "No. `next(String)` matches text on a single line and excludes newline characters. Its declaration says: \u201cif you want to match newline characters, use `next(char)`.\u201d\n\nDeclaration: [`org/commonmark/parser/beta/Scanner.html#next(java.lang.String)`](org/commonmark/parser/beta/Scanner.html#next(java.lang.String))\n\nI started at `index.html`, followed its `org.commonmark.parser.beta` package link to `Scanner`, then checked the `next(String)` declaration.",
+      "correct": true,
+      "cited": "org/commonmark/parser/beta/Scanner.html#next(java.lang.String)",
+      "grounded": true
+    }
+  ]
+}

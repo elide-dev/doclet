@@ -1,0 +1,164 @@
+{
+  "protocol": {
+    "model": "gpt-6-luna",
+    "effort": "low",
+    "entry": "index.html",
+    "cases": [
+      1,
+      2,
+      3,
+      5,
+      8
+    ],
+    "repeats": 1,
+    "fixture": "bdcaf5acc943f3137a8e92726b479f34c5f8bfb0a0bacc481d06c72be1635670",
+    "sites": {
+      "candidate": "790237d43624046f69ae1542fd9082cc2602a34d065da845f1bfee411939589f"
+    },
+    "cli": "codex-cli 0.167.1",
+    "candidate": "Shipped generator on JCommander, candidate arm only. In question 3 the agent declined to run any command and never opened the site.",
+    "prompt": "Start at index.html. Using only this local API reference, <question> Include a short supporting quotation from the declaration. Cite the exact declaration with its relative URL and briefly identify how you found it.",
+    "grading": "docs/climb/eval/live.py: fixture answer pattern or quoted deciding clause, plus an exact page#fragment citation. Automatic; misses printed for review."
+  },
+  "rows": [
+    {
+      "site": "candidate",
+      "case": 1,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 8.95,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc 'pwd && rg --files'",
+          "exit": 0,
+          "outputBytes": 2761
+        },
+        {
+          "command": "/bin/zsh -lc \"sed -n '1,220p' index.md && rg -n -i 'file|argument|option|@file|expand' com/beust/jcommander/JCommander.Builder.md\"",
+          "exit": 0,
+          "outputBytes": 4717
+        }
+      ],
+      "usage": {
+        "input_tokens": 52672,
+        "cached_input_tokens": 49280,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 244,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "Use the builder method **`expandAtSign(Boolean expand)`**. Its declaration says: \u201cDisables expanding `@file`.\u201d\n\nExact declaration: [`com/beust/jcommander/JCommander.Builder.html#expandAtSign(java.lang.Boolean)`](com/beust/jcommander/JCommander.Builder.html#expandAtSign(java.lang.Boolean))\n\nI started at `index.html` (represented here by `index.md`), followed the `JCommander.Builder` type to its declaration, and found the method\u2019s description there.",
+      "correct": true,
+      "cited": "com/beust/jcommander/JCommander.Builder.html#expandAtSign(java.lang.Boolean)",
+      "grounded": true
+    },
+    {
+      "site": "candidate",
+      "case": 2,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 10.49,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc \"pwd && rg --files -g 'index.html' -g '*JCommander*' | head -80\"",
+          "exit": 0,
+          "outputBytes": 521
+        },
+        {
+          "command": "/bin/zsh -lc \"sed -n '1,220p' index.html && rg -n -C 4 'getMainParameterValue|main parameter|MainParameter' com/beust/jcommander/JCommander.html com/beust/jcommander/JCommander.md\"",
+          "exit": 0,
+          "outputBytes": 42699
+        }
+      ],
+      "usage": {
+        "input_tokens": 57159,
+        "cached_input_tokens": 44672,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 270,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "`JCommander.getMainParameterValue()` returns `null` when no main parameter is defined.\n\nThe declaration says it returns \u201cthe main parameter description or null if none is defined.\u201d ([`com/beust/jcommander/JCommander.html#getMainParameterValue()`](com/beust/jcommander/JCommander.html#getMainParameterValue()))\n\nI started at `index.html`, followed its `com.beust.jcommander` package link to `JCommander`, then located the method declaration.",
+      "correct": true,
+      "cited": "com/beust/jcommander/JCommander.html#getMainParameterValue()",
+      "grounded": true
+    },
+    {
+      "site": "candidate",
+      "case": 3,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 3.54,
+      "tools": [],
+      "usage": {
+        "input_tokens": 16590,
+        "cached_input_tokens": 15616,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 58,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "I can\u2019t read the local reference files in this session because filesystem access is read-only and the available tools don\u2019t expose file-reading commands. Please provide `index.html` (or enable access to the reference files), and I can trace the link and quote the declaration.",
+      "correct": false,
+      "cited": null,
+      "grounded": false
+    },
+    {
+      "site": "candidate",
+      "case": 5,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 9.03,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc 'pwd && rg --files'",
+          "exit": 0,
+          "outputBytes": 2761
+        },
+        {
+          "command": "/bin/zsh -lc 'cat index.md && cat com/beust/jcommander/converters/DefaultListConverter.md'",
+          "exit": 0,
+          "outputBytes": 4893
+        }
+      ],
+      "usage": {
+        "input_tokens": 52746,
+        "cached_input_tokens": 49280,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 266,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "The splitter breaks the input value into a list of arguments. The declaration describes `splitter` as **\u201cto split value into list of arguments.\u201d**\n\nI found it by following the converter package and `DefaultListConverter` entry from `index.html` to its constructor declaration.\n\nRelative URL: [`com/beust/jcommander/converters/DefaultListConverter.html#<init>(com.beust.jcommander.converters.IParameterSplitter,com.beust.jcommander.IStringConverter)`](com/beust/jcommander/converters/DefaultListConverter.html#%3Cinit%3E%28com.beust.jcommander.converters.IParameterSplitter,com.beust.jcommander.IStringConverter%29)",
+      "correct": true,
+      "cited": "com/beust/jcommander/converters/DefaultListConverter.html#<init>(com.beust.jcommander.converters.IParameterSplitter,com.beust.jcommander.IStringConverter)",
+      "grounded": true
+    },
+    {
+      "site": "candidate",
+      "case": 8,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 9.48,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc 'pwd && rg --files'",
+          "exit": 0,
+          "outputBytes": 2761
+        },
+        {
+          "command": "/bin/zsh -lc \"cat index.md && rg -n -C 4 'findFieldGenericType|Parameterized' com/beust/jcommander/Parameterized.md index-all.md\"",
+          "exit": 0,
+          "outputBytes": 36497
+        }
+      ],
+      "usage": {
+        "input_tokens": 54698,
+        "cached_input_tokens": 49280,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 266,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "`Parameterized.findFieldGenericType()` returns **`null`** when there is no applicable collection generic type. The declaration says it returns \u201cthe generic type of the collection for this field, or null if not applicable.\u201d\n\nI started at `index.md` (the local `index.html` entry point), followed the package listing to `Parameterized`, then located the method declaration.\n\nDeclaration: [`com/beust/jcommander/Parameterized.md#findFieldGenericType()`](com/beust/jcommander/Parameterized.md#findFieldGenericType()) (relative URL: `com/beust/jcommander/Parameterized.html#findFieldGenericType()`).",
+      "correct": true,
+      "cited": "com/beust/jcommander/Parameterized.md#findFieldGenericType()",
+      "grounded": true
+    }
+  ]
+}

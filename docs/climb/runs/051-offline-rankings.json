@@ -1,0 +1,459 @@
+{
+  "codec": {
+    "entries": 1014,
+    "terms": 1237,
+    "bytes": 90077,
+    "gzipBytes": 26012,
+    "warmMedianMs": 0.609375,
+    "warmP95Ms": 0.8970830000000092,
+    "questions": [
+      {
+        "id": 1,
+        "query": "Which method returns a URL-safe Base64 string without padding or chunking, rather than returning bytes?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 2,
+        "query": "Which factory method obtains a SHA3-384 MessageDigest?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 3,
+        "query": "Which named phonetic encoder instance treats H and W like vowels that separate duplicate codes?",
+        "ranks": {
+          "names": null,
+          "terms": 2,
+          "normalized": 2
+        }
+      },
+      {
+        "id": 4,
+        "query": "What happens to the number of remaining bytes after Hex.encodeHex(ByteBuffer) succeeds?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 5,
+        "query": "What checked exception does Hex.decodeHex(char[], byte[], int) throw for an odd number of input digits?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 6,
+        "query": "With PercentCodec(byte[], boolean), what character represents a space if plusForSpace is true?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 7,
+        "query": "Does Base64.Builder.setDecodeTableFormat change encoding, and what table applies if null is passed?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 8,
+        "query": "When does URLCodec.decodeUrl(BitSet, byte[]) turn a plus into a space instead of preserving the plus?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 9,
+        "query": "What is the documented outcome if Charsets.toCharset(String) is passed null instead of a charset name?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 10,
+        "query": "Why was Soundex.setMaxLength(int) deprecated?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      }
+    ],
+    "previousEmptyQueries": [
+      {
+        "id": 1,
+        "query": "without padding",
+        "ranks": {
+          "names": null,
+          "terms": 27,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 1,
+        "query": "URL-safe Base64 string without padding",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 3,
+        "query": "separate",
+        "ranks": {
+          "names": null,
+          "terms": null,
+          "normalized": null
+        }
+      },
+      {
+        "id": 3,
+        "query": "H W vowels duplicate codes",
+        "ranks": {
+          "names": null,
+          "terms": 2,
+          "normalized": 2
+        }
+      },
+      {
+        "id": 7,
+        "query": "Base64.Builder.setDecodeTableFormat",
+        "ranks": {
+          "names": 1,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 8,
+        "query": "URLCodec.decodeUrl",
+        "ranks": {
+          "names": 2,
+          "terms": 2,
+          "normalized": 2
+        }
+      },
+      {
+        "id": 3,
+        "query": "H and W",
+        "ranks": {
+          "names": null,
+          "terms": 7,
+          "normalized": 7
+        }
+      },
+      {
+        "id": 4,
+        "query": "Hex.encodeHex(ByteBuffer)",
+        "ranks": {
+          "names": 1,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 3,
+        "query": "duplicate",
+        "ranks": {
+          "names": null,
+          "terms": 4,
+          "normalized": 4
+        }
+      },
+      {
+        "id": 7,
+        "query": "setDecodeTableFormat",
+        "ranks": {
+          "names": 1,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 1,
+        "query": "URL-safe Base64",
+        "ranks": {
+          "names": null,
+          "terms": 3,
+          "normalized": 3
+        }
+      },
+      {
+        "id": 1,
+        "query": "urlSafe",
+        "ranks": {
+          "names": 6,
+          "terms": 6,
+          "normalized": 6
+        }
+      },
+      {
+        "id": 1,
+        "query": "Base64 encode URL safe string",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 3,
+        "query": "H W",
+        "ranks": {
+          "names": null,
+          "terms": 7,
+          "normalized": 7
+        }
+      },
+      {
+        "id": 3,
+        "query": "separator between duplicate",
+        "ranks": {
+          "names": null,
+          "terms": 4,
+          "normalized": 4
+        }
+      },
+      {
+        "id": 8,
+        "query": "URLCodec.decodeUrl(BitSet, byte[])",
+        "ranks": {
+          "names": 1,
+          "terms": 1,
+          "normalized": 1
+        }
+      }
+    ]
+  },
+  "commonmark": {
+    "entries": 661,
+    "terms": 722,
+    "bytes": 35033,
+    "gzipBytes": 12271,
+    "warmMedianMs": 0.35550000000000637,
+    "warmP95Ms": 0.5861249999999956,
+    "questions": [
+      {
+        "id": 1,
+        "query": "Can the same Parser.parse(String) method be called concurrently on one Parser instance?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 2,
+        "query": "Which checked exception can Parser.parseReader(Reader) propagate when reading fails?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 3,
+        "query": "Which IncludeSourceSpans constant collects spans for both block and inline nodes?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 4,
+        "query": "What integer removes the parser's limit on nested inline nodes in Parser.Builder.maxInlineNesting(int)?",
+        "ranks": {
+          "names": null,
+          "terms": 2,
+          "normalized": 2
+        }
+      },
+      {
+        "id": 5,
+        "query": "Which HtmlRenderer.Builder method can drop the paragraph tag from a single-paragraph document?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 6,
+        "query": "Does HtmlRenderer.Builder.percentEncodeUrls(boolean) double-encode URL components that already use percent escapes?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 7,
+        "query": "When multiple HtmlRenderer.Builder.nodeRendererFactory registrations render the same node type, which factory takes precedence?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 8,
+        "query": "What is the replacement for TextContentRenderer.Builder.stripNewlines(boolean) when all newlines must be stripped?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 9,
+        "query": "Which LineBreakRendering mode places a blank line between blocks and respects loose lists?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 10,
+        "query": "In SourceSpan.getInputIndex(), does the returned offset count from the start of the line or from the start of the whole input?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 11,
+        "query": "What does Scanner.find(char) return if the character does not occur after the current position?",
+        "ranks": {
+          "names": null,
+          "terms": 3,
+          "normalized": 3
+        }
+      },
+      {
+        "id": 12,
+        "query": "Can Scanner.next(String) match text that crosses a newline?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 13,
+        "query": "What newline does MarkdownRenderer.Builder.lineSeparator(String) use by default on all operating systems?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      }
+    ],
+    "previousEmptyQueries": []
+  },
+  "jcommander": {
+    "entries": 325,
+    "terms": 383,
+    "bytes": 16093,
+    "gzipBytes": 5673,
+    "warmMedianMs": 0.18637499999999818,
+    "warmP95Ms": 0.23516599999999954,
+    "questions": [
+      {
+        "id": 1,
+        "query": "Which builder method disables treating an @file argument as a file of command-line options?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 2,
+        "query": "What does JCommander.getMainParameterValue() return when no main parameter is defined?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 3,
+        "query": "Which method reports whether a parameter received a value during command-line parsing?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 4,
+        "query": "Does DefaultUsageFormatter.wrapDescription(StringBuilder, int, String) automatically insert leading spaces before the description?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 5,
+        "query": "In DefaultListConverter(IParameterSplitter, IStringConverter), what is the splitter used for?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 6,
+        "query": "What is the option name passed to EnumConverter(String, Class) used for?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 7,
+        "query": "Does UnixStyleUsageFormatter.appendAllParametersDetails(StringBuilder, int, String, List) add indentation to only the first line or to every line?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      },
+      {
+        "id": 8,
+        "query": "What does Parameterized.findFieldGenericType() return when there is no applicable collection generic type?",
+        "ranks": {
+          "names": null,
+          "terms": 1,
+          "normalized": 1
+        }
+      }
+    ],
+    "previousEmptyQueries": []
+  }
+}

@@ -1,5 +1,21 @@
 # Agent documentation experiment ledger
 
+## Current end-to-end result
+
+The renderer now publishes each declaration as one searchable line, and Luna answers from the generated sites in fewer commands, tokens and seconds than from stock Javadoc. On 20 paired questions across Commons Codec, CommonMark and JCommander, the generated sites took 50 commands, 1,378,965 tokens and 202.86 s against 55 commands, 1,491,529 tokens and 221.99 s, with 18/20 answers grounded on each side after review. Three generations of the generator, each paired on the same questions, agree: over 60 sessions Luna is 8.6% lower on tokens and 6.5% on time. [Run 065](discovery.md#run-065--the-shaping-moved-into-the-renderer)
+
+The project goal of beating stock Javadoc on every measure for every model is not met. Astra is ahead over 20 paired Codec sessions (44 commands against 48, 5.1% fewer tokens, 3.1% less time). Sol is behind (47 against 45, 10% more tokens, 3.4% more time): it answers from stock at the floor of two commands with 4 KB of tool output a session, and the generated landing page returns more to its searches. One generated-site answer in run 065 was wrong, with an invented quotation, after the sentence it needed fell in the clipped part of two large results. The reserved-question gate below has not been run for this generator: the Codec questions were used to shape it, and the CommonMark and JCommander questions had been seen by earlier experiments.
+
+The changes are in the renderer source, applied by `scripts/renderer-contracts.patch` and rebuilt by `scripts/update-renderer`; the bundle reproduces byte for byte. Runs 055 to 064 had shaped the rendered output after the fact. [How the design was reached](discovery.md#runs-062064--one-declaration-one-line) · [Diagnosis of run 054 and first builds](discovery.md#runs-055061--output-shaped-for-text-search)
+
+Run 054 explains the earlier reversal. Both free-navigation arms made the same 53 requests, and the generated site's extra 171,881 input tokens came from tool output: agents search with `rg`, and each match returned a whole page. A request resends 16,544 tokens of harness context, so tokens follow the number of commands. Stock Javadoc averages 2.7 commands a question for Luna against a floor of two, which caps any site at about 1.2 times stock's answers per token under this protocol. The fivefold ambition needs a different harness or reader. [Cost model and eval scripts](eval/README.md)
+
+The query-time full-text and embedding search of runs 051 to 054 has been withdrawn. No free-navigation agent opened its guide, its data or `llms.txt` in any generated-site session while it was published, and run 054's directed arm doubled tokens. [Withdrawn sources](experiments/offline-search/README.md)
+
+What remains is the landing page, 24.8 KB for Codec against stock's 5.3 KB, and the number of lines a member's parameters and result take in HTML. Both are renderer changes. [What is left](discovery.md#run-065--the-shaping-moved-into-the-renderer)
+
+Earlier runs 043–045 used a six-action text browser, another Markdown candidate and a different five-question set. Run 052 measured retrieval ranks. Run 053's five undirected Luna answers started at `llms.txt`, bypassed the ranker and had no paired stock-Javadoc arm. [Earlier paired trials](discovery.md#behavior-focused-markdown-across-three-models) · [Discovery trials](runs/053-agent-discovery.json)
+
 Routine hosted comparisons use GPT-6 Luna at low effort. Keep GPT-6.2 Astra at ultra effort for a separate, explicitly selected full verification round. Each report records the model used.
 
 ## Accuracy gate for new Markdown candidates

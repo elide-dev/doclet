@@ -1,0 +1,15 @@
+diff --git a/scripts/update-renderer b/scripts/update-renderer
+index 4cd40e0..41ca2d9 100755
+--- a/scripts/update-renderer
++++ b/scripts/update-renderer
+@@ -14,7 +14,9 @@ bun run --filter '@elide/tokens' build
+ (cd packages/apidocs && bun run build)
+ dist=packages/apidocs/dist
+ target="$resources/dev/elide/apidocs/renderer"
+-mkdir -p "$target"
++mkdir -p "$target/offline-search"
++bun build packages/apidocs/src/search-fields.ts --target=node --format=esm --minify \
++  --outfile="$target/offline-search/fields.mjs"
+ cp "$dist"/{render.js,runner.mjs,apidocs-1.schema.json} "$target/"
+ rsync -a --delete "$dist/assets/" "$target/assets/"
+ for package in preact preact-render-to-string @fontsource-variable/jetbrains-mono; do

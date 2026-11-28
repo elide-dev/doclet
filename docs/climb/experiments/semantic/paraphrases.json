@@ -1,0 +1,20 @@
+{
+  "codec": [
+    [1, "How can I produce a single web-friendly base-64 text value with no trailing equals signs or line breaks?"],
+    [3, "Which pronunciation key makes H and W interrupt runs of repeated consonant sounds?"],
+    [4, "When turning a NIO buffer into hexadecimal characters, is any unread input left afterwards?"],
+    [10, "Why is changing the length of a Soundex key discouraged?"]
+  ],
+  "commonmark": [
+    [1, "Is sharing a parser between worker threads safe when the input is a string?"],
+    [5, "How can HTML output skip wrapping a lone paragraph in a p element?"],
+    [6, "If a hyperlink already contains an escaped octet, will rendering escape the percent sign again?"],
+    [11, "I am searching ahead for a character in the parser scanner. How do I tell that it was absent?"]
+  ],
+  "jcommander": [
+    [1, "How can my command accept an argument beginning with @ verbatim instead of loading options from disk?"],
+    [2, "If there is no positional argument configured, what does the main argument accessor give back?"],
+    [3, "How do I distinguish an option the user actually supplied from one left at its default?"],
+    [8, "How do I discover the element type of a collection field, and what comes back when there is none?"]
+  ]
+}

@@ -1,0 +1,235 @@
+diff --git a/packages/apidocs/src/astro/resolve.ts b/packages/apidocs/src/astro/resolve.ts
+index fd15c3b..8db4bb1 100644
+--- a/packages/apidocs/src/astro/resolve.ts
++++ b/packages/apidocs/src/astro/resolve.ts
+@@ -6,7 +6,7 @@
+  */
+ import type { Model } from "../model";
+ import type { Theme } from "../theme";
+-import { prepareTheme } from "./text";
++import { prepareTheme, termPageNames } from "./text";
+ import { isBaseRelative, pageUrl } from "./urls";
+ import { siteOf } from "./pages";
+ 
+@@ -33,6 +33,7 @@ export function textFiles(model: Model, themeInput?: Theme): string[] {
+     ...(site.packages.length > 0 || !site.guides.length ? ["element-list"] : []),
+     "assets/search-index.js",
+     "assets/full-text.js",
++    ...termPageNames(model),
+     "assets/search-index.json",
+     "assets/theme.css",
+     ...(!theme || theme.logo?.light ? ["assets/logo-light.svg"] : []),
+diff --git a/packages/apidocs/src/astro/text.ts b/packages/apidocs/src/astro/text.ts
+index 0706ddb..9aba985 100644
+--- a/packages/apidocs/src/astro/text.ts
++++ b/packages/apidocs/src/astro/text.ts
+@@ -59,11 +59,23 @@ function wholeSite(model: Model, theme: Theme): Record<string, string> {
+     const out = render(model, { ...theme, baseUrl: undefined, extends: undefined });
+     files = {};
+     for (const name of ["llms.txt", "llms-full.txt", "element-list"]) if (typeof out[name] === "string") files[name] = out[name];
++    for (const [name, body] of Object.entries(out)) if (name.startsWith("assets/search/") && typeof body === "string") files[name] = body;
+     perModel.set(key, files);
+   }
+   return files;
+ }
+ 
++/** Generated Markdown lookup pages have stable names across themes. */
++const termNames = new WeakMap<Model, string[]>();
++export function termPageNames(model: Model): string[] {
++  let names = termNames.get(model);
++  if (!names) {
++    names = Object.keys(wholeSite(model, prepareTheme(undefined))).filter(name => name.startsWith("assets/search/"));
++    termNames.set(model, names);
++  }
++  return names;
++}
++
+ /** The search index's entries with their paths in the Astro form: what assets/search-index.json holds. */
+ export function searchEntries(model: Model): Entry[] {
+   const script = searchIndex(siteOf(model).site);
+@@ -84,6 +96,7 @@ export function renderText(model: Model, path: string, themeInput?: Theme | stri
+   const { site, pages } = siteOf(model);
+   const theme = prepareTheme(themeInput);
+   const body = ((): string | undefined => {
++    if (path.startsWith("assets/search/")) return wholeSite(model, theme)[path];
+     if (path.endsWith(".md")) {
+       const page = path.slice(0, -".md".length);
+       // The frontmatter's canonical URL is the page's, in the Astro form.
+diff --git a/packages/apidocs/src/full-text.ts b/packages/apidocs/src/full-text.ts
+index b30b4d3..1de6d21 100644
+--- a/packages/apidocs/src/full-text.ts
++++ b/packages/apidocs/src/full-text.ts
+@@ -22,15 +22,31 @@ function stem(word: string): string {
+   return word;
+ }
+ 
+-function terms(text: string): string[] {
++function splitWords(text: string): string[] {
+   const split = text.replace(/([A-Z])([A-Z][a-z])/g, "$1 $2").replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase();
+-  const result = (split.match(/[\p{L}\p{N}]+/gu) ?? []).filter(x => !STOP.has(x)).map(stem);
+-  for (const phrase of [split, ...absenceAliases(text)]) {
+-    for (const m of phrase.matchAll(/\bwithout ([a-z][a-z-]*)/g)) result.push("without:" + stem(m[1]!));
++  return (split.match(/[\p{L}\p{N}]+/gu) ?? []).filter(x => !STOP.has(x));
++}
++
++function absentWords(text: string): string[] {
++  const result: string[] = [];
++  for (const phrase of [text.toLowerCase(), ...absenceAliases(text)]) {
++    for (const m of phrase.matchAll(/\bwithout ([a-z][a-z-]*)/g)) result.push(m[1]!);
+   }
+   return result;
+ }
+ 
++function terms(text: string): string[] {
++  return [...splitWords(text).map(stem), ...absentWords(text).map(w => "without:" + stem(w))];
++}
++
++export function* vocabulary(text: string): Generator<[string, string]> {
++  for (const word of splitWords(text)) yield [stem(word), word];
++  for (const word of absentWords(text)) {
++    yield ["without:" + stem(word), "without " + word];
++    yield ["without:" + stem(word), "no " + word];
++  }
++}
++
+ export function buildFullText(documents: string[]): FullTextIndex {
+   const lengths: number[] = [];
+   const postings = new Map<string, number[]>();
+diff --git a/packages/apidocs/src/render.tsx b/packages/apidocs/src/render.tsx
+index 2e2ddbc..5d04bb9 100644
+--- a/packages/apidocs/src/render.tsx
++++ b/packages/apidocs/src/render.tsx
+@@ -5,6 +5,7 @@
+  * script) are references to the renderer's assets directory, which the caller
+  * copies: { asset: "apidocs.css" } means <assets>/apidocs.css.
+  */
++import { termPages } from "./term-pages";
+ import { buildFullText } from "./full-text";
+ import { declarationContracts } from "./contracts";
+ import { renderToString } from "preact-render-to-string";
+@@ -125,7 +126,8 @@ export function render(modelInput: Model | string, themeInput?: Theme | string,
+   // A guides-only site has no packages for -link to find, so it has no element-list.
+   const modulePrefix = model.module.javaModule ? [`module:${model.module.javaModule}`] : [];
+   if (site.packages.length > 0 || !site.guides.length) out["element-list"] = [...modulePrefix, ...site.packages.map(p => p.name).filter(Boolean)].join("\n") + "\n";
+-  const search = searchAssets(site);
++  const search = searchAssets(site, outputs.llms && outputs.markdown && !!contracts);
++  Object.assign(out, search.markdown);
+   out["assets/search-index.js"] = search.names;
+   out["assets/full-text.js"] = search.terms;
+   if (site.packages.length > 0 || site.guides.length > 0) {
+@@ -200,6 +202,10 @@ function llms(site: Site, pages: ListedPage[], guides: ListedPage[], symbols: Sy
+   lines.push("## When to use this", "", whenToUse?.trim() || `Use this ${what} when you write, read or review code that uses ${md(m.name)}${m.version ? ` ${md(m.version)}` : ""}.${summary ? ` ${md(summary)}` : ""}`, "");
+   lines.push(
+     "## Overview", "",
++    ...(outputs.markdown && hasContracts ? [
++      "- [Offline behavior search](assets/search/terms.md): find one distinctive word or short phrase. Open its results, then the exact Markdown declaration to verify the conditions.",
++      "- For a full-question search in a complete local copy, run `node assets/search.mjs \"your question\"`. It prints ranked declaration links.",
++    ] : []),
+     `- [${withSym(symbols, "module", md(m.name))}](index${ext}): ${guidesOnly ? "the overview" : "packages and types"}`,
+     ...(hasContracts && indexes.some(p => p.page === INDEX_ALL_PAGE)
+       ? [`- [Alphabetical index](${INDEX_ALL_PAGE}${ext}): find ${outputs.markdown ? "`Type.member`" : "a member name"} or search by behavior. Start with one distinctive word. Check the declaring type and overload, then follow the matching link.`]
+@@ -242,7 +248,7 @@ interface ListedPage {
+  * The search index, as a script that assigns a global (browsers block fetch on
+  * file://). Entries: [label, kind, path from the root, context, summary].
+  */
+-export function searchAssets(site: Site) {
++export function searchAssets(site: Site, withTerms = false) {
+   const items: string[][] = [];
+   const descriptions = new Map<string, string>();
+   for (const entry of site.guides) {
+@@ -267,10 +273,11 @@ export function searchAssets(site: Site) {
+       }
+     }
+   }
+-  const fullText = buildFullText(items.map(([label, , path, owner, summary]) =>
+-    [owner, label, label, summary, descriptions.get(path!)].join(" ")));
++  const documents = items.map(([label, , path, owner, summary]) =>
++    [owner, label, label, summary, descriptions.get(path!)].join(" "));
++  const fullText = buildFullText(documents);
+   const scriptValue = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
+-  return { names: `window.apidocsSearch=${scriptValue(items)};\n`, terms: `window.apidocsFullText=${scriptValue(fullText)};\n` };
++  return { markdown: withTerms ? termPages(documents, fullText, items) : {}, names: `window.apidocsSearch=${scriptValue(items)};\n`, terms: `window.apidocsFullText=${scriptValue(fullText)};\n` };
+ }
+ 
+ export function searchIndex(site: Site): string {
+diff --git a/packages/apidocs/src/term-pages.ts b/packages/apidocs/src/term-pages.ts
+new file mode 100644
+index 0000000..649ef19
+--- /dev/null
++++ b/packages/apidocs/src/term-pages.ts
+@@ -0,0 +1,45 @@
++import { type FullTextIndex, fullTextHits, vocabulary } from "./full-text";
++import { markdownDestination } from "./url";
++
++const DIRECTORY = "assets/search/terms.md";
++
++function literal(value: string): string {
++  return value.replace(/([\\`*_\[\]<>])/g, "\\$1").replace(/\s+/g, " ");
++}
++
++// Static links for an offline reader with only Markdown and find-in-file.
++// A shard holds up to 32 headwords, bounding the number of files and each lookup.
++export function termPages(documents: string[], index: FullTextIndex, items: string[][]): Record<string, string> {
++  const groups = new Map<string, Set<string>>();
++  for (const text of documents) {
++    for (const [key, label] of vocabulary(text)) {
++      const labels = groups.get(key);
++      if (labels) labels.add(label);
++      else groups.set(key, new Set([label]));
++    }
++  }
++  const directory = ["# API term index", "", "Find a distinctive word or short phrase. Open its results, then the exact declaration for the documented behavior.", ""];
++  const pages: Record<string, string> = {};
++  const sorted = [...groups.values()].map(labels => [...labels].sort()).sort((a, b) => a[0]! < b[0]! ? -1 : 1);
++  let shard: string[] = [];
++  for (const [i, labels] of sorted.entries()) {
++    const file = "terms-" + Math.floor(i / 32) + ".md";
++    if (i % 32 === 0) shard = ["# Matching declarations", ""];
++    const anchor = "term-" + i;
++    const title = labels.join(" / ");
++    directory.push(`- [${title}](${file}#${anchor})`);
++    shard.push(`## ${title}`, `<a id="${anchor}"></a>`, "");
++    // The first surface form can be "no X". Use the normalized query form for ranking.
++    const query = labels.find(label => label.startsWith("without ")) ?? labels[0]!;
++    for (const id of fullTextHits(index, query, 5)) {
++      const [name, , href, owner] = items[id]!;
++      const link = markdownDestination("../../" + href!.replace(/\.html(?=#|$)/, ".md"));
++      const label = href!.includes("#") ? owner + "." + name : name!;
++      shard.push(`- [${literal(label)}](${link})`);
++    }
++    shard.push("");
++    if (i % 32 === 31 || i === sorted.length - 1) pages["assets/search/" + file] = shard.join("\n");
++  }
++  pages[DIRECTORY] = directory.join("\n") + "\n";
++  return pages;
++}
+diff --git a/packages/apidocs/src/cli.ts b/packages/apidocs/src/cli.ts
+index d711d6d..b56b97c 100755
+--- a/packages/apidocs/src/cli.ts
++++ b/packages/apidocs/src/cli.ts
+@@ -91,6 +91,14 @@ function assetSource(name: string, assets: string | undefined): string {
+   if (assets) return inside(assets, name);
+   if (name === "apidocs.css") return join(pkg, "src/styles/apidocs.css");
+   if (name === "apidocs.js") return clientBundle();
++  if (name === "search.mjs") {
++    const path = join(pkg, "dist/assets/search.mjs");
++    if (!existsSync(path)) {
++      const run = spawnSync("bun", ["scripts/assets.ts"], { cwd: pkg, stdio: ["ignore", "ignore", "inherit"] });
++      if (run.status !== 0) throw new Error("could not build the offline search companion");
++    }
++    return path;
++  }
+   if (name.startsWith("fonts/")) {
+     const file = name.slice("fonts/".length);
+     return require.resolve(`@fontsource-variable/${file.replace(/-latin-.*$/, "")}/files/${file}`);
+--- a/packages/apidocs/test/astro.test.ts
++++ b/packages/apidocs/test/astro.test.ts
+@@ -24,7 +24,7 @@
+     const pages = Object.keys(out).filter(f => f.endsWith(".html") && f !== "404.html").map(f => f.slice(0, -".html".length));
+ 
+     test("the pages are the static renderer's pages", () => {
+-      const astroPages = sitePaths(model, theme).filter(p => p.endsWith(".md")).map(p => p.slice(0, -".md".length));
++      const astroPages = sitePaths(model, theme).filter(p => p.endsWith(".md") && !p.startsWith("assets/search/")).map(p => p.slice(0, -".md".length));
+       expect(astroPages.sort()).toEqual([...pages].sort());
+     });
+ 

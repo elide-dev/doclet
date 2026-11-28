@@ -1,0 +1,19 @@
+--- a/packages/apidocs/src/full-text.ts
++++ b/packages/apidocs/src/full-text.ts
+@@ -41,6 +41,16 @@
+ 
+ export function* vocabulary(text: string): Generator<[string, string]> {
+   for (const word of splitWords(text)) yield [stem(word), word];
++  // Keep published spellings a literal reader can find, including a following
++  // content word for common phrases built around a hyphenated modifier.
++  for (const match of text.matchAll(/\b([a-z0-9]+(?:-[a-z0-9]+)+)\b(?:[ \t]+([a-z0-9]+))?/gi)) {
++    const word = match[1]!.toLowerCase();
++    yield ["phrase:" + word, word];
++    if (match[2] && !STOP.has(match[2].toLowerCase())) {
++      const phrase = word + " " + match[2].toLowerCase();
++      yield ["phrase:" + phrase, phrase];
++    }
++  }
+   for (const word of absentWords(text)) {
+     yield ["without:" + stem(word), "without " + word];
+     yield ["without:" + stem(word), "no " + word];

@@ -1,0 +1,195 @@
+{
+  "protocol": {
+    "model": "gpt-6.2-astra",
+    "effort": "low",
+    "entry": "index.html",
+    "cases": [
+      1,
+      3,
+      4,
+      7,
+      8
+    ],
+    "repeats": 1,
+    "fixture": "5d437b9313afc33d611965188852acae28cb14f68f6db125c1a9897d91b6fa42",
+    "sites": {
+      "candidate": "5538b3fce547c3ff52954e69aba87543b22040cd6a59d8c071f09e65e9c30ed2"
+    },
+    "cli": "codex-cli 0.167.1",
+    "candidate": "Package-list landing page, Astra, candidate arm only. Not shipped: four of five sessions needed a third command to find the type page.",
+    "prompt": "Start at index.html. Using only this local API reference, <question> Include a short supporting quotation from the declaration. Cite the exact declaration with its relative URL and briefly identify how you found it.",
+    "grading": "docs/climb/eval/live.py: fixture answer pattern or quoted deciding clause, plus an exact page#fragment citation. Automatic; misses printed for review."
+  },
+  "rows": [
+    {
+      "site": "candidate",
+      "case": 1,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 14.82,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc \"rg -n 'Base64|allclasses|index-all' index.html | head -25; rg --files | rg '/Base64.html\"'$'\"' | head\"",
+          "exit": 0,
+          "outputBytes": 513
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -in 'encodeBase64URLSafeString' index-all.md | cut -c1-600 | head; rg --files | rg -i 'base64\\\\.(html|md)\"'$'\"' | head\"",
+          "exit": 0,
+          "outputBytes": 285
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -A12 '### .*encodeBase64URLSafeString' org/apache/commons/codec/binary/Base64.md | tail -18\"",
+          "exit": 0,
+          "outputBytes": 477
+        }
+      ],
+      "usage": {
+        "input_tokens": 75865,
+        "cached_input_tokens": 70528,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 335,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "[`Base64.encodeBase64URLSafeString(byte[])`](org/apache/commons/codec/binary/Base64.html#encodeBase64URLSafeString%28byte%5B%5D%29) returns a `String`, as its declaration shows: `public static String encodeBase64URLSafeString(byte[] binaryData)`. The description says it uses a \u201cURL-safe variation of the base64 algorithm but does not chunk the output\u201d and adds, \u201cNo padding is added.\u201d\n\nI followed the `index-all.md` link from `index.html`, found the method by name, and checked its declaration in the `Base64` class reference.",
+      "correct": true,
+      "cited": "org/apache/commons/codec/binary/Base64.html#encodeBase64URLSafeString(byte[])",
+      "grounded": true
+    },
+    {
+      "site": "candidate",
+      "case": 3,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 11.86,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc \"head -c 2500 index.html; rg -il 'like vowels' | head -20\"",
+          "exit": 0,
+          "outputBytes": 2500
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -in 'duplicate|vowel' \"'$(rg --files | rg '\"'/Soundex.md\"'$'\"') | head -25; rg 'US_ENGLISH_SIMPLIFIED' index-all.md | head -c 800\"",
+          "exit": 0,
+          "outputBytes": 3144
+        }
+      ],
+      "usage": {
+        "input_tokens": 58342,
+        "cached_input_tokens": 45568,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 258,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "**`Soundex.US_ENGLISH_SIMPLIFIED`** is the encoder instance. Its declaration says, \u201cThis treats H and W the same as vowels (AEIOUY).\u201d It adds that \u201cthey do act as separators when dropping duplicate codes.\u201d\n\nStarting at `index.html`, I used the linked `index-all.md` to locate the field, then checked its description. [Exact declaration: `org/apache/commons/codec/language/Soundex.html#US_ENGLISH_SIMPLIFIED`](org/apache/commons/codec/language/Soundex.html#US_ENGLISH_SIMPLIFIED)",
+      "correct": true,
+      "cited": "org/apache/commons/codec/language/Soundex.html#US_ENGLISH_SIMPLIFIED",
+      "grounded": true
+    },
+    {
+      "site": "candidate",
+      "case": 4,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 14.7,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc \"rg -o 'href=\\\"[\"'^\"]+\"[''^>]*>(Hex|All Classes[''^<]*|[''^<]*binary[''^<]*)'\"' index.html | head -30; rg --files | rg '/Hex.html\"'$'\"'\"",
+          "exit": 1,
+          "outputBytes": 0
+        },
+        {
+          "command": "/bin/zsh -lc 'head -c 3500 index.html; rg --files | head -40'",
+          "exit": 0,
+          "outputBytes": 5294
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -i 'remaining|encodeHex\\\\(ByteBuffer\\\\)' org/apache/commons/codec/binary/Hex.md | head -24; rg 'encodeHex\\\\(ByteBuffer\\\\)' index-all.md |head -2\"",
+          "exit": 0,
+          "outputBytes": 5655
+        }
+      ],
+      "usage": {
+        "input_tokens": 79178,
+        "cached_input_tokens": 75392,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 301,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "After `Hex.encodeHex(ByteBuffer)` succeeds, **zero bytes remain** in the input buffer. The declaration says, \u201cafter this method the value `remaining()` will be zero.\u201d [Exact declaration](org/apache/commons/codec/binary/Hex.html#encodeHex(java.nio.ByteBuffer))\n\nI started at `index.html`, followed its link to `index-all.md`, and opened the entry for `Hex.encodeHex(ByteBuffer)`.",
+      "correct": true,
+      "cited": "org/apache/commons/codec/binary/Hex.html#encodeHex(java.nio.ByteBuffer)",
+      "grounded": true
+    },
+    {
+      "site": "candidate",
+      "case": 7,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 16.0,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc \"rg -n 'Base64|package-summary|index-all' index.html | head -25; rg --files | rg 'Base64.Builder.html'\"",
+          "exit": 1,
+          "outputBytes": 1298
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -io '.{0,200}setDecodeTableFormat.{0,220}' index-all.md | head; rg -l 'setDecodeTableFormat' | head -20\"",
+          "exit": 0,
+          "outputBytes": 364
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -A16 '\"'^###.*setDecodeTableFormat|''^.*Sets the format of the decoding table'\"' org/apache/commons/codec/binary/Base64.Builder.md | tail -30\"",
+          "exit": 0,
+          "outputBytes": 1750
+        }
+      ],
+      "usage": {
+        "input_tokens": 76731,
+        "cached_input_tokens": 70784,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 326,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "No. The declaration says, \u201cThis method does not modify behavior on encoding operations.\u201d Passing `null` resets the decoding table to `Base64.DecodeTableFormat.MIXED`, which accepts both standard and URL-safe Base64 in lenient mode.\n\nI followed the `index-all.md` link in `index.html` and searched for `setDecodeTableFormat` to find the exact declaration. [Base64.Builder.setDecodeTableFormat(Base64.DecodeTableFormat)](org/apache/commons/codec/binary/Base64.Builder.html#setDecodeTableFormat(org.apache.commons.codec.binary.Base64.DecodeTableFormat))",
+      "correct": true,
+      "cited": "org/apache/commons/codec/binary/Base64.Builder.html#setDecodeTableFormat(org.apache.commons.codec.binary.Base64.DecodeTableFormat)",
+      "grounded": true
+    },
+    {
+      "site": "candidate",
+      "case": 8,
+      "repeat": 1,
+      "exit": 0,
+      "wallSeconds": 15.59,
+      "tools": [
+        {
+          "command": "/bin/zsh -lc \"ls; head -c 3500 index.html; rg --files | rg 'URLCodec.html'\"",
+          "exit": 1,
+          "outputBytes": 3720
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -i 'urlcodec.decodeurl|decodeUrl\\\\(' index-all.md | cut -c1-550 | head; rg --files | rg -i '/urlcodec' | head\"",
+          "exit": 0,
+          "outputBytes": 526
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -in 'plus|decodeUrl\\\\(BitSet' org/apache/commons/codec/net/URLCodec.md\"",
+          "exit": 0,
+          "outputBytes": 4098
+        }
+      ],
+      "usage": {
+        "input_tokens": 79352,
+        "cached_input_tokens": 76160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 319,
+        "reasoning_output_tokens": 0
+      },
+      "answer": "`URLCodec.decodeUrl(BitSet, byte[])` turns a literal `+` into a space **only when the safe set marks space safe and leaves `+` unmarked**. A `null` bitset uses the default safe set, which also converts `+` to space.\n\nThe declaration says, \u201cA plus sign marked safe is copied literally. Otherwise, a plus sign becomes a space only if space is marked safe.\u201d\n\nFrom `index.html`, I followed `index-all.md` and selected the two-argument overload. Its exact declaration URL is `org/apache/commons/codec/net/URLCodec.html#decodeUrl(java.util.BitSet,byte[])`.",
+      "correct": true,
+      "cited": "org/apache/commons/codec/net/URLCodec.html#decodeUrl(java.util.BitSet,byte[])",
+      "grounded": true
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+--- a/packages/apidocs/src/markdown.ts
++++ b/packages/apidocs/src/markdown.ts
+@@ -254,6 +254,35 @@
+     if (facts.length) rows.push(row(memberTitle(m), facts.join(" "), m.anchor));
+   }
+   return rows;
++}
++
++// The overview links to the first overload. Shared labels apply to every overload of that name.
++function operationGlance(type: Type, dest: typeof markdownDestination, compact: boolean): string | undefined {
++  const groups = new Map<string, Member[]>();
++  for (const member of type.members ?? []) {
++    if (member.implicit || (member.kind !== "method" && member.kind !== "function")) continue;
++    const group = groups.get(member.name);
++    if (group) group.push(member);
++    else groups.set(member.name, [member]);
++  }
++  if (groups.size <= 8) return undefined;
++
++  const rows: string[] = [];
++  let hasDeprecated = false;
++  for (const [name, members] of groups) {
++    const types = new Set(members.map(m => tokenText(m.returns?.type)));
++    const result = tokenText(members[0].returns?.type);
++    const parts = [`- [${codeSpan(name)}](${dest("#" + fragment(members[0].anchor))})`];
++    if (types.size === 1 && result) parts.push((compact ? "→ " : "returns ") + codeSpan(result));
++    if (members.length > 1) parts.push(compact ? `×${members.length}` : `${members.length} overloads`);
++    if (members.every(m => m.deprecated)) {
++      parts.push(compact ? "🚫" : "deprecated");
++      hasDeprecated = true;
++    }
++    rows.push(parts.join(" "));
++  }
++  const legend = compact ? "→ return type · × overload count" + (hasDeprecated ? " · 🚫 deprecated" : "") + "\n\n" : "";
++  return legend + rows.join("\n");
+ }
+ 
+ export function typeMarkdown(site: Site, type: Type, symbols: SymbolMode = "utf", dest = markdownDestination): string {
+@@ -267,7 +296,8 @@
+   const crumbs = [{ label: site.model.module.name, page: INDEX }, { label: entry.pkg.name, page: packagePage(entry.pkg) }];
+   const parts = [`# ${withSym(symbols, typeSymbolKey(type.kind, isThrowable(type)), type.name)}`, location(md, crumbs), facts.join(" "), signature(md, type.signature, type.annotations)];
+   const contracts = contractRows(type, "markdown", dest);
+-  if (contracts.length) parts.splice(1, 0, "## API at a glance\n\n" + contracts.map(row => "- " + row).join("\n"));
++  const glance = operationGlance(type, dest, false) ?? contracts.map(row => "- " + row).join("\n");
++  if (glance) parts.splice(1, 0, "## API at a glance\n\n" + glance);
+   if (type.ancestors?.length) {
+     parts.push("Inheritance: " + [...type.ancestors].reverse().map(ref => link(md, ref)).join(" > ") + ` > ${codeSpan(type.name.split(".").pop()!)}`);
+   }
