@@ -1,0 +1,606 @@
+{
+  "teacher": "minishlab/potion-base-2M@389b9f64be5aa4ae7a6bc6fe95ef20ce485ae5da",
+  "probeSha256": "1364c63065a7f59c7ad549e21ddc4c6fc7224f12479a2d3830cf8552cbac9544",
+  "sites": {
+    "codec": {
+      "sizes": {
+        "16": {
+          "bytes": 91048,
+          "gzip": 71848,
+          "rows": 1014,
+          "words": 2510
+        },
+        "32": {
+          "bytes": 147432,
+          "gzip": 121839,
+          "rows": 1014,
+          "words": 2510
+        }
+      },
+      "times": {
+        "16": {
+          "warmMedianMs": 0.11037500000000477,
+          "warmP95Ms": 0.1407080000000036
+        },
+        "32": {
+          "warmMedianMs": 0.12466600000001904,
+          "warmP95Ms": 0.1705829999999935
+        }
+      },
+      "items": [
+        {
+          "set": "original",
+          "id": 1,
+          "query": "Which method returns a URL-safe Base64 string without padding or chunking, rather than returning bytes?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 23,
+            "hybrid16": 2,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 2,
+          "query": "Which factory method obtains a SHA3-384 MessageDigest?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 2,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 3,
+          "query": "Which named phonetic encoder instance treats H and W like vowels that separate duplicate codes?",
+          "ranks": {
+            "lexical": 2,
+            "dense16": 20,
+            "hybrid16": 5,
+            "dense32": 3,
+            "hybrid32": 2
+          }
+        },
+        {
+          "set": "original",
+          "id": 4,
+          "query": "What happens to the number of remaining bytes after Hex.encodeHex(ByteBuffer) succeeds?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 3,
+            "hybrid16": 1,
+            "dense32": 3,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 5,
+          "query": "What checked exception does Hex.decodeHex(char[], byte[], int) throw for an odd number of input digits?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 3,
+            "hybrid16": 1,
+            "dense32": 3,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 6,
+          "query": "With PercentCodec(byte[], boolean), what character represents a space if plusForSpace is true?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 8,
+            "hybrid16": 1,
+            "dense32": 2,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 7,
+          "query": "Does Base64.Builder.setDecodeTableFormat change encoding, and what table applies if null is passed?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 5,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 8,
+          "query": "When does URLCodec.decodeUrl(BitSet, byte[]) turn a plus into a space instead of preserving the plus?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 2,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 9,
+          "query": "What is the documented outcome if Charsets.toCharset(String) is passed null instead of a charset name?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 3,
+            "hybrid16": 1,
+            "dense32": 2,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 10,
+          "query": "Why was Soundex.setMaxLength(int) deprecated?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 6,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "paraphrase",
+          "id": 1,
+          "query": "How can I produce a single web-friendly base-64 text value with no trailing equals signs or line breaks?",
+          "ranks": {
+            "lexical": null,
+            "dense16": 30,
+            "hybrid16": null,
+            "dense32": 25,
+            "hybrid32": null
+          }
+        },
+        {
+          "set": "paraphrase",
+          "id": 3,
+          "query": "Which pronunciation key makes H and W interrupt runs of repeated consonant sounds?",
+          "ranks": {
+            "lexical": 17,
+            "dense16": 25,
+            "hybrid16": 7,
+            "dense32": 13,
+            "hybrid32": 4
+          }
+        },
+        {
+          "set": "paraphrase",
+          "id": 4,
+          "query": "When turning a NIO buffer into hexadecimal characters, is any unread input left afterwards?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": null,
+            "hybrid16": 3,
+            "dense32": 30,
+            "hybrid32": 3
+          }
+        },
+        {
+          "set": "paraphrase",
+          "id": 10,
+          "query": "Why is changing the length of a Soundex key discouraged?",
+          "ranks": {
+            "lexical": 3,
+            "dense16": null,
+            "hybrid16": 20,
+            "dense32": null,
+            "hybrid32": 17
+          }
+        }
+      ]
+    },
+    "commonmark": {
+      "sizes": {
+        "16": {
+          "bytes": 58193,
+          "gzip": 46781,
+          "rows": 661,
+          "words": 1599
+        },
+        "32": {
+          "bytes": 94353,
+          "gzip": 79242,
+          "rows": 661,
+          "words": 1599
+        }
+      },
+      "times": {
+        "16": {
+          "warmMedianMs": 0.07233300000001464,
+          "warmP95Ms": 0.08441600000000449
+        },
+        "32": {
+          "warmMedianMs": 0.07495799999998098,
+          "warmP95Ms": 0.08362499999998363
+        }
+      },
+      "items": [
+        {
+          "set": "original",
+          "id": 1,
+          "query": "Can the same Parser.parse(String) method be called concurrently on one Parser instance?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 12,
+            "hybrid16": 2,
+            "dense32": 3,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 2,
+          "query": "Which checked exception can Parser.parseReader(Reader) propagate when reading fails?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 1,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 3,
+          "query": "Which IncludeSourceSpans constant collects spans for both block and inline nodes?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 1,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 4,
+          "query": "What integer removes the parser's limit on nested inline nodes in Parser.Builder.maxInlineNesting(int)?",
+          "ranks": {
+            "lexical": 2,
+            "dense16": 2,
+            "hybrid16": 2,
+            "dense32": 2,
+            "hybrid32": 2
+          }
+        },
+        {
+          "set": "original",
+          "id": 5,
+          "query": "Which HtmlRenderer.Builder method can drop the paragraph tag from a single-paragraph document?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 1,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 6,
+          "query": "Does HtmlRenderer.Builder.percentEncodeUrls(boolean) double-encode URL components that already use percent escapes?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 1,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 7,
+          "query": "When multiple HtmlRenderer.Builder.nodeRendererFactory registrations render the same node type, which factory takes precedence?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 1,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 8,
+          "query": "What is the replacement for TextContentRenderer.Builder.stripNewlines(boolean) when all newlines must be stripped?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 1,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 9,
+          "query": "Which LineBreakRendering mode places a blank line between blocks and respects loose lists?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 5,
+            "hybrid16": 2,
+            "dense32": 4,
+            "hybrid32": 2
+          }
+        },
+        {
+          "set": "original",
+          "id": 10,
+          "query": "In SourceSpan.getInputIndex(), does the returned offset count from the start of the line or from the start of the whole input?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 1,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 11,
+          "query": "What does Scanner.find(char) return if the character does not occur after the current position?",
+          "ranks": {
+            "lexical": 3,
+            "dense16": 1,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 12,
+          "query": "Can Scanner.next(String) match text that crosses a newline?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 1,
+            "hybrid16": 1,
+            "dense32": 3,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 13,
+          "query": "What newline does MarkdownRenderer.Builder.lineSeparator(String) use by default on all operating systems?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 1,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "paraphrase",
+          "id": 1,
+          "query": "Is sharing a parser between worker threads safe when the input is a string?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 9,
+            "hybrid16": 1,
+            "dense32": 4,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "paraphrase",
+          "id": 5,
+          "query": "How can HTML output skip wrapping a lone paragraph in a p element?",
+          "ranks": {
+            "lexical": 2,
+            "dense16": 2,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "paraphrase",
+          "id": 6,
+          "query": "If a hyperlink already contains an escaped octet, will rendering escape the percent sign again?",
+          "ranks": {
+            "lexical": 3,
+            "dense16": null,
+            "hybrid16": 11,
+            "dense32": 14,
+            "hybrid32": 5
+          }
+        },
+        {
+          "set": "paraphrase",
+          "id": 11,
+          "query": "I am searching ahead for a character in the parser scanner. How do I tell that it was absent?",
+          "ranks": {
+            "lexical": 21,
+            "dense16": 29,
+            "hybrid16": 12,
+            "dense32": 10,
+            "hybrid32": 11
+          }
+        }
+      ]
+    },
+    "jcommander": {
+      "sizes": {
+        "16": {
+          "bytes": 30987,
+          "gzip": 25440,
+          "rows": 325,
+          "words": 867
+        },
+        "32": {
+          "bytes": 50059,
+          "gzip": 42498,
+          "rows": 325,
+          "words": 867
+        }
+      },
+      "times": {
+        "16": {
+          "warmMedianMs": 0.02879200000000992,
+          "warmP95Ms": 0.03366700000003675
+        },
+        "32": {
+          "warmMedianMs": 0.03270799999995688,
+          "warmP95Ms": 0.03762499999999136
+        }
+      },
+      "items": [
+        {
+          "set": "original",
+          "id": 1,
+          "query": "Which builder method disables treating an @file argument as a file of command-line options?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 1,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 2,
+          "query": "What does JCommander.getMainParameterValue() return when no main parameter is defined?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 1,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 3,
+          "query": "Which method reports whether a parameter received a value during command-line parsing?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 16,
+            "hybrid16": 4,
+            "dense32": 2,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 4,
+          "query": "Does DefaultUsageFormatter.wrapDescription(StringBuilder, int, String) automatically insert leading spaces before the description?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 1,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 5,
+          "query": "In DefaultListConverter(IParameterSplitter, IStringConverter), what is the splitter used for?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 1,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 6,
+          "query": "What is the option name passed to EnumConverter(String, Class) used for?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 1,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 7,
+          "query": "Does UnixStyleUsageFormatter.appendAllParametersDetails(StringBuilder, int, String, List) add indentation to only the first line or to every line?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 4,
+            "hybrid16": 2,
+            "dense32": 3,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "original",
+          "id": 8,
+          "query": "What does Parameterized.findFieldGenericType() return when there is no applicable collection generic type?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 1,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        },
+        {
+          "set": "paraphrase",
+          "id": 1,
+          "query": "How can my command accept an argument beginning with @ verbatim instead of loading options from disk?",
+          "ranks": {
+            "lexical": null,
+            "dense16": 23,
+            "hybrid16": null,
+            "dense32": 10,
+            "hybrid32": 29
+          }
+        },
+        {
+          "set": "paraphrase",
+          "id": 2,
+          "query": "If there is no positional argument configured, what does the main argument accessor give back?",
+          "ranks": {
+            "lexical": 5,
+            "dense16": 38,
+            "hybrid16": 7,
+            "dense32": 25,
+            "hybrid32": 2
+          }
+        },
+        {
+          "set": "paraphrase",
+          "id": 3,
+          "query": "How do I distinguish an option the user actually supplied from one left at its default?",
+          "ranks": {
+            "lexical": null,
+            "dense16": null,
+            "hybrid16": null,
+            "dense32": null,
+            "hybrid32": null
+          }
+        },
+        {
+          "set": "paraphrase",
+          "id": 8,
+          "query": "How do I discover the element type of a collection field, and what comes back when there is none?",
+          "ranks": {
+            "lexical": 1,
+            "dense16": 1,
+            "hybrid16": 1,
+            "dense32": 1,
+            "hybrid32": 1
+          }
+        }
+      ]
+    }
+  }
+}

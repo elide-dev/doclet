@@ -1,0 +1,18 @@
+diff --git a/packages/apidocs/src/components/chrome.tsx b/packages/apidocs/src/components/chrome.tsx
+index 068f912..1c7523e 100644
+--- a/packages/apidocs/src/components/chrome.tsx
++++ b/packages/apidocs/src/components/chrome.tsx
+@@ -304,11 +304,11 @@ export function headData(ctx: PageContext, props: Pick<ShellProps, "title" | "de
+     ...(has.markdown ? [{ rel: "alternate", type: "text/markdown", href: `${name}.md`, title: "This page as Markdown" }] : []),
+     ...(hasIndex ? [{ rel: "index", type: has.markdown ? "text/markdown" : "text/html",
+       href: `${root}${INDEX_ALL_PAGE}${has.markdown ? ".md" : ".html"}`,
+-      title: has.markdown ? "Find Type.member or behavior. Check declaring type and overload." : "Alphabetical declaration index" }] : []),
++      title: has.markdown ? "Declaration lookup in Markdown. Search Type.member or a distinctive behavior term." : "Alphabetical declaration index" }] : []),
+     ...(has.llms
+       ? [
+           { rel: "help", type: "text/plain", href: `${root}llms.txt`, title: "Documentation index (llms.txt)" },
+-          { rel: "describedby", type: "text/plain", href: `${root}llms-full.txt`, title: "Complete documentation (llms-full.txt)" },
++          { rel: "describedby", type: "text/plain", href: `${root}llms-full.txt`, title: "Bulk download of the entire reference (llms-full.txt)" },
+         ]
+       : []),
+     ...(formats.contracts ? [{ rel: "describedby", type: "application/x-ndjson", href: `${root}contracts.ndjson`, title: "Structured declaration contracts" }] : []),

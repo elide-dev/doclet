@@ -1,0 +1,33 @@
+--- a/packages/apidocs/src/markdown.ts
++++ b/packages/apidocs/src/markdown.ts
+@@ -381,6 +381,30 @@
+ 
+ // Add a short complete condition where the summary alone is least informative.
+ function indexEvidence(member: Member): string {
++  const primary = shortIndexEvidence(member);
++  const compact = (value: string) => value.trim().replace(/\s+/g, " ");
++  const summary = summaryText(member.doc);
++  const notes = (member.params ?? []).flatMap(param => {
++    const text = compact(blockText(param.doc));
++    return text && text.length <= 140 ? [`${codeSpan(param.name)}: ${esc(text)}`] : [];
++  });
++  const paragraphs = (member.doc?.body ?? []).flatMap((block, i) => {
++    if (block.kind !== "paragraph") return [];
++    const prose = compact(blockText([block]));
++    const text = i === 0 && prose.startsWith(summary) ? prose.slice(summary.length).trim() : prose;
++    return text && text.length <= 380 ? [esc(text)] : [];
++  });
++
++  let suffix = primary;
++  for (const fact of [...notes, ...paragraphs]) {
++    if (!suffix.includes(fact) && suffix.length + fact.length <= 517) {
++      suffix += " · " + fact;
++    }
++  }
++  return suffix;
++}
++
++function shortIndexEvidence(member: Member): string {
+   const summary = summaryText(member.doc);
+   const compact = (value: string) => value.trim().replace(/\s+/g, " ");
+   const deprecation = compact(blockText(member.deprecated?.doc));

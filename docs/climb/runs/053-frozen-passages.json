@@ -1,0 +1,407 @@
+{
+  "codec": {
+    "entries": 1014,
+    "vectors": 5616,
+    "items": [
+      {
+        "set": "original",
+        "id": 1,
+        "query": "Which method returns a URL-safe Base64 string without padding or chunking, rather than returning bytes?",
+        "declaration": 1,
+        "sentence": 6,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 2
+      },
+      {
+        "set": "original",
+        "id": 2,
+        "query": "Which factory method obtains a SHA3-384 MessageDigest?",
+        "declaration": 1,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 3,
+        "query": "Which named phonetic encoder instance treats H and W like vowels that separate duplicate codes?",
+        "declaration": 3,
+        "sentence": 3,
+        "declarationHybrid": 2,
+        "sentenceHybrid": 2
+      },
+      {
+        "set": "original",
+        "id": 4,
+        "query": "What happens to the number of remaining bytes after Hex.encodeHex(ByteBuffer) succeeds?",
+        "declaration": 3,
+        "sentence": 3,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 5,
+        "query": "What checked exception does Hex.decodeHex(char[], byte[], int) throw for an odd number of input digits?",
+        "declaration": 3,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 6,
+        "query": "With PercentCodec(byte[], boolean), what character represents a space if plusForSpace is true?",
+        "declaration": 2,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 7,
+        "query": "Does Base64.Builder.setDecodeTableFormat change encoding, and what table applies if null is passed?",
+        "declaration": 1,
+        "sentence": 3,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 8,
+        "query": "When does URLCodec.decodeUrl(BitSet, byte[]) turn a plus into a space instead of preserving the plus?",
+        "declaration": 1,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 9,
+        "query": "What is the documented outcome if Charsets.toCharset(String) is passed null instead of a charset name?",
+        "declaration": 2,
+        "sentence": 2,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 10,
+        "query": "Why was Soundex.setMaxLength(int) deprecated?",
+        "declaration": 1,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "paraphrase",
+        "id": 1,
+        "query": "How can I produce a single web-friendly base-64 text value with no trailing equals signs or line breaks?",
+        "declaration": 25,
+        "sentence": null,
+        "declarationHybrid": null,
+        "sentenceHybrid": null
+      },
+      {
+        "set": "paraphrase",
+        "id": 3,
+        "query": "Which pronunciation key makes H and W interrupt runs of repeated consonant sounds?",
+        "declaration": 13,
+        "sentence": 25,
+        "declarationHybrid": 4,
+        "sentenceHybrid": 5
+      },
+      {
+        "set": "paraphrase",
+        "id": 4,
+        "query": "When turning a NIO buffer into hexadecimal characters, is any unread input left afterwards?",
+        "declaration": 30,
+        "sentence": null,
+        "declarationHybrid": 3,
+        "sentenceHybrid": 9
+      },
+      {
+        "set": "paraphrase",
+        "id": 10,
+        "query": "Why is changing the length of a Soundex key discouraged?",
+        "declaration": null,
+        "sentence": null,
+        "declarationHybrid": 17,
+        "sentenceHybrid": 12
+      }
+    ]
+  },
+  "commonmark": {
+    "entries": 661,
+    "vectors": 1911,
+    "items": [
+      {
+        "set": "original",
+        "id": 1,
+        "query": "Can the same Parser.parse(String) method be called concurrently on one Parser instance?",
+        "declaration": 3,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 2,
+        "query": "Which checked exception can Parser.parseReader(Reader) propagate when reading fails?",
+        "declaration": 1,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 3,
+        "query": "Which IncludeSourceSpans constant collects spans for both block and inline nodes?",
+        "declaration": 1,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 4,
+        "query": "What integer removes the parser's limit on nested inline nodes in Parser.Builder.maxInlineNesting(int)?",
+        "declaration": 2,
+        "sentence": 1,
+        "declarationHybrid": 2,
+        "sentenceHybrid": 2
+      },
+      {
+        "set": "original",
+        "id": 5,
+        "query": "Which HtmlRenderer.Builder method can drop the paragraph tag from a single-paragraph document?",
+        "declaration": 1,
+        "sentence": 2,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 2
+      },
+      {
+        "set": "original",
+        "id": 6,
+        "query": "Does HtmlRenderer.Builder.percentEncodeUrls(boolean) double-encode URL components that already use percent escapes?",
+        "declaration": 1,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 7,
+        "query": "When multiple HtmlRenderer.Builder.nodeRendererFactory registrations render the same node type, which factory takes precedence?",
+        "declaration": 1,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 8,
+        "query": "What is the replacement for TextContentRenderer.Builder.stripNewlines(boolean) when all newlines must be stripped?",
+        "declaration": 1,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 9,
+        "query": "Which LineBreakRendering mode places a blank line between blocks and respects loose lists?",
+        "declaration": 4,
+        "sentence": 3,
+        "declarationHybrid": 2,
+        "sentenceHybrid": 2
+      },
+      {
+        "set": "original",
+        "id": 10,
+        "query": "In SourceSpan.getInputIndex(), does the returned offset count from the start of the line or from the start of the whole input?",
+        "declaration": 1,
+        "sentence": 2,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 11,
+        "query": "What does Scanner.find(char) return if the character does not occur after the current position?",
+        "declaration": 1,
+        "sentence": 2,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 2
+      },
+      {
+        "set": "original",
+        "id": 12,
+        "query": "Can Scanner.next(String) match text that crosses a newline?",
+        "declaration": 3,
+        "sentence": 2,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 13,
+        "query": "What newline does MarkdownRenderer.Builder.lineSeparator(String) use by default on all operating systems?",
+        "declaration": 1,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "paraphrase",
+        "id": 1,
+        "query": "Is sharing a parser between worker threads safe when the input is a string?",
+        "declaration": 4,
+        "sentence": 2,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "paraphrase",
+        "id": 5,
+        "query": "How can HTML output skip wrapping a lone paragraph in a p element?",
+        "declaration": 1,
+        "sentence": 3,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 2
+      },
+      {
+        "set": "paraphrase",
+        "id": 6,
+        "query": "If a hyperlink already contains an escaped octet, will rendering escape the percent sign again?",
+        "declaration": 14,
+        "sentence": 15,
+        "declarationHybrid": 5,
+        "sentenceHybrid": 4
+      },
+      {
+        "set": "paraphrase",
+        "id": 11,
+        "query": "I am searching ahead for a character in the parser scanner. How do I tell that it was absent?",
+        "declaration": 10,
+        "sentence": 12,
+        "declarationHybrid": 11,
+        "sentenceHybrid": 14
+      }
+    ]
+  },
+  "jcommander": {
+    "entries": 325,
+    "vectors": 881,
+    "items": [
+      {
+        "set": "original",
+        "id": 1,
+        "query": "Which builder method disables treating an @file argument as a file of command-line options?",
+        "declaration": 1,
+        "sentence": 3,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 2,
+        "query": "What does JCommander.getMainParameterValue() return when no main parameter is defined?",
+        "declaration": 1,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 3,
+        "query": "Which method reports whether a parameter received a value during command-line parsing?",
+        "declaration": 2,
+        "sentence": 5,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 4,
+        "query": "Does DefaultUsageFormatter.wrapDescription(StringBuilder, int, String) automatically insert leading spaces before the description?",
+        "declaration": 1,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 5,
+        "query": "In DefaultListConverter(IParameterSplitter, IStringConverter), what is the splitter used for?",
+        "declaration": 1,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 6,
+        "query": "What is the option name passed to EnumConverter(String, Class) used for?",
+        "declaration": 1,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 7,
+        "query": "Does UnixStyleUsageFormatter.appendAllParametersDetails(StringBuilder, int, String, List) add indentation to only the first line or to every line?",
+        "declaration": 3,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "original",
+        "id": 8,
+        "query": "What does Parameterized.findFieldGenericType() return when there is no applicable collection generic type?",
+        "declaration": 1,
+        "sentence": 1,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 1
+      },
+      {
+        "set": "paraphrase",
+        "id": 1,
+        "query": "How can my command accept an argument beginning with @ verbatim instead of loading options from disk?",
+        "declaration": 10,
+        "sentence": 8,
+        "declarationHybrid": 29,
+        "sentenceHybrid": 27
+      },
+      {
+        "set": "paraphrase",
+        "id": 2,
+        "query": "If there is no positional argument configured, what does the main argument accessor give back?",
+        "declaration": 25,
+        "sentence": 27,
+        "declarationHybrid": 2,
+        "sentenceHybrid": 6
+      },
+      {
+        "set": "paraphrase",
+        "id": 3,
+        "query": "How do I distinguish an option the user actually supplied from one left at its default?",
+        "declaration": null,
+        "sentence": null,
+        "declarationHybrid": null,
+        "sentenceHybrid": null
+      },
+      {
+        "set": "paraphrase",
+        "id": 8,
+        "query": "How do I discover the element type of a collection field, and what comes back when there is none?",
+        "declaration": 1,
+        "sentence": 7,
+        "declarationHybrid": 1,
+        "sentenceHybrid": 2
+      }
+    ]
+  }
+}

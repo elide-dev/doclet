@@ -169,5 +169,39 @@
       "reason": "The cited BitSet overload explicitly supports both safe-set conditions. The answer uses the plus symbol.",
       "report": "045-astra-codec-behavior.json"
     }
+  ],
+  "10861fc4f37da4b5432fa6b8a96239e2b4868974b1ca77693dfc722699b036b0": [
+    {
+      "route": "behavior",
+      "question": "When does URLCodec.decodeUrl(BitSet, byte[]) turn a plus into a space instead of preserving the plus?",
+      "correct": true,
+      "reason": "The answer uses the plus symbol. Both citations are from the exact BitSet overload and support both safe-set conditions and the null default.",
+      "report": "047-codec-labels-vs-rows.json"
+    }
+  ],
+  "aed32d18ecacbacafc21efea852e4d1ddd9d5ac34ff0ec137449d6d379752aed": [
+    {
+      "route": "rows",
+      "question": "Which method returns a URL-safe Base64 string without padding or chunking, rather than returning bytes?",
+      "correct": true,
+      "reason": "The cited string-returning overload explicitly documents URL-safe encoding, no chunking and no padding.",
+      "report": "051-codec-offline-search.json"
+    },
+    {
+      "route": "search",
+      "question": "Which method returns a URL-safe Base64 string without padding or chunking, rather than returning bytes?",
+      "correct": true,
+      "reason": "The cited string-returning overload explicitly documents URL-safe encoding, no chunking and no padding.",
+      "report": "051-codec-offline-search.json"
+    }
+  ],
+  "447a89676af454a945a8455960750800ef446b718cc3376e6d9ba88912debbb2": [
+    {
+      "route": "control",
+      "question": "Which method returns a URL-safe Base64 string without padding or chunking, rather than returning bytes?",
+      "correct": true,
+      "reason": "The cited exact overload names its string return type and documents URL-safe encoding, no chunking and no padding.",
+      "report": "051c-codec-markdown-entry.json"
+    }
   ]
 }

@@ -1,0 +1,47 @@
+diff --git a/packages/apidocs/src/search-fields.ts b/packages/apidocs/src/search-fields.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/apidocs/src/search-fields.ts
+@@ -0,0 +1,42 @@
++// Source fields for the offline index, keyed by the same canonical href as the browser.
++import type { Block, Member, Model, Type } from "./model";
++import { buildSite, INDEX, packagePage, resolve, tokenText } from "./site";
++import { blockText } from "./structure";
++
++export function searchFields(model: Model): Map<string, string[]> {
++  const site = buildSite(model);
++  const fields = new Map<string, string[]>();
++  const paragraphs = (blocks?: Block[]) => (blocks ?? []).map(block => blockText([block])).filter(Boolean);
++  function declaration(d: Type | Member) {
++    const href = resolve(site, INDEX, ".html", d.id);
++    if (!href) return;
++    const parts = [...paragraphs(d.doc?.body), ...paragraphs(d.deprecated?.doc)];
++    if ("anchor" in d) {
++      parts.push(...paragraphs(d.returns?.doc));
++      for (const p of d.params ?? []) parts.push(...paragraphs(p.doc));
++      for (const t of d.throws ?? []) parts.push(...paragraphs(t.doc));
++    }
++    fields.set(href, [...parts, tokenText(d.signature)]);
++  }
++  for (const pkg of site.packages) {
++    fields.set(packagePage(pkg) + ".html", paragraphs(pkg.doc?.body));
++    for (const member of [...pkg.functions ?? [], ...pkg.properties ?? []]) declaration(member);
++    for (const type of pkg.types ?? []) {
++      declaration(type);
++      for (const member of type.members ?? []) declaration(member);
++    }
++  }
++  for (const {page, guide, anchors} of site.guides) {
++    const href = page + ".html";
++    fields.set(href, paragraphs(guide.body));
++    let section: string[] | undefined;
++    for (const block of guide.body ?? []) {
++      if (block.kind === "heading" && anchors.has(block)) {
++        section = [];
++        fields.set(href + "#" + anchors.get(block), section);
++      }
++      section?.push(blockText([block]));
++    }
++  }
++  return fields;
++}

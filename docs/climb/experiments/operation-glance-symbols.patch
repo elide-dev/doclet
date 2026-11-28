@@ -1,0 +1,11 @@
+--- a/packages/apidocs/src/markdown.ts
++++ b/packages/apidocs/src/markdown.ts
+@@ -296,7 +296,7 @@
+   const crumbs = [{ label: site.model.module.name, page: INDEX }, { label: entry.pkg.name, page: packagePage(entry.pkg) }];
+   const parts = [`# ${withSym(symbols, typeSymbolKey(type.kind, isThrowable(type)), type.name)}`, location(md, crumbs), facts.join(" "), signature(md, type.signature, type.annotations)];
+   const contracts = contractRows(type, "markdown", dest);
+-  const glance = operationGlance(type, dest, false) ?? contracts.map(row => "- " + row).join("\n");
++  const glance = operationGlance(type, dest, symbols !== "none") ?? contracts.map(row => "- " + row).join("\n");
+   if (glance) parts.splice(1, 0, "## API at a glance\n\n" + glance);
+   if (type.ancestors?.length) {
+     parts.push("Inheritance: " + [...type.ancestors].reverse().map(ref => link(md, ref)).join(" > ") + ` > ${codeSpan(type.name.split(".").pop()!)}`);

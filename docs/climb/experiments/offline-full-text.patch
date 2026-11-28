@@ -1,0 +1,222 @@
+diff --git a/packages/apidocs/src/client/behaviors.tsx b/packages/apidocs/src/client/behaviors.tsx
+index 4babc9b..9b382b9 100644
+--- a/packages/apidocs/src/client/behaviors.tsx
++++ b/packages/apidocs/src/client/behaviors.tsx
+@@ -14,6 +14,7 @@ import { type Entry, search } from "./search";
+ declare global {
+   interface Window {
+     apidocsSearch?: Entry[];
++    apidocsFullText?: import("../full-text").FullTextIndex;
+   }
+ }
+ 
+@@ -186,7 +187,7 @@ export function searchBox(signal?: AbortSignal) {
+     } catch {
+       entries = [];
+     }
+-    items = search(entries, input.value);
++    items = search(entries, input.value, 40, window.apidocsFullText);
+     active = 0;
+     show();
+   };
+diff --git a/packages/apidocs/src/client/search.ts b/packages/apidocs/src/client/search.ts
+index cc2bfa4..26d2c9d 100644
+--- a/packages/apidocs/src/client/search.ts
++++ b/packages/apidocs/src/client/search.ts
+@@ -1,5 +1,7 @@
+ /** Search ranking, shared by the client bundle and its tests. */
+ 
++import { type FullTextIndex, fullTextHits } from "../full-text";
++
+ /** A search index entry: [label, kind, path from the site root, context, summary]. */
+ export type Entry = [label: string, kind: string, path: string, context: string, summary: string];
+ 
+@@ -7,7 +9,7 @@ export type Entry = [label: string, kind: string, path: string, context: string,
+ const KIND_RANK: Record<string, number> = { guide: 0, section: 3, package: 0, method: 3, function: 3, field: 4, property: 4, constructor: 5, enumConstant: 4, annotationElement: 4 };
+ 
+ /** Ranks entries: exact name, prefix, word start, substring; types before members; shorter first. */
+-export function search(entries: Entry[], query: string, limit = 40): Entry[] {
++export function search(entries: Entry[], query: string, limit = 40, fullText?: FullTextIndex): Entry[] {
+   const q = query.trim().toLowerCase();
+   if (!q) return [];
+   const scored: [number, Entry][] = [];
+@@ -26,7 +28,11 @@ export function search(entries: Entry[], query: string, limit = 40): Entry[] {
+     scored.push([score * 10 + (KIND_RANK[entry[1]] ?? 1) + Math.min(label.length, 80) / 100, entry]);
+   }
+   scored.sort((a, b) => a[0] - b[0]);
+-  return scored.slice(0, limit).map(s => s[1]);
++  const named = scored.slice(0, limit).map(s => s[1]);
++  if (!fullText || named.length === limit) return named;
++  const taken = new Set(named);
++  const extra = fullTextHits(fullText, query, limit).map(id => entries[id]!).filter(e => e && !taken.has(e));
++  return named.concat(extra).slice(0, limit);
+ }
+ 
+ function wordStart(label: string, q: string): boolean {
+diff --git a/packages/apidocs/src/full-text.ts b/packages/apidocs/src/full-text.ts
+new file mode 100644
+index 0000000..b30b4d3
+--- /dev/null
++++ b/packages/apidocs/src/full-text.ts
+@@ -0,0 +1,70 @@
++// Positions are indices in the existing search result table. Each integer stores a
++// delta document ID and a four-bit term frequency. No source prose is duplicated.
++export interface FullTextIndex {
++  lengths: number[];
++  mean: number;
++  postings: Record<string, number[]>;
++}
++
++const STOP = new Set("a an and are as at be by can do does for from how i if in into is it of on or that the this to what when which with".split(" "));
++
++export function absenceAliases(text: string): string[] {
++  const terms = new Set<string>();
++  for (const m of text.matchAll(/(?:^|[.!?]\s+)no ([a-z][a-z-]*(?: [a-z][a-z-]*){0,2}) (?:is|are) (?:added|applied|emitted|inserted|included)\.(?=\s|$)/gi)) {
++    terms.add("without " + m[1]!.toLowerCase());
++  }
++  return [...terms];
++}
++
++function stem(word: string): string {
++  if (word.length > 5 && word.endsWith("ing")) return word.slice(0, -3).replace(/([bdgmnprt])\1$/, "$1");
++  if (word.length > 4 && word.endsWith("s") && !word.endsWith("ss")) return word.slice(0, -1);
++  return word;
++}
++
++function terms(text: string): string[] {
++  const split = text.replace(/([A-Z])([A-Z][a-z])/g, "$1 $2").replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase();
++  const result = (split.match(/[\p{L}\p{N}]+/gu) ?? []).filter(x => !STOP.has(x)).map(stem);
++  for (const phrase of [split, ...absenceAliases(text)]) {
++    for (const m of phrase.matchAll(/\bwithout ([a-z][a-z-]*)/g)) result.push("without:" + stem(m[1]!));
++  }
++  return result;
++}
++
++export function buildFullText(documents: string[]): FullTextIndex {
++  const lengths: number[] = [];
++  const postings = new Map<string, number[]>();
++  const lastId = new Map<string, number>();
++  for (const [id, text] of documents.entries()) {
++    const tokens = terms(text);
++    lengths.push(tokens.length);
++    const frequencies = new Map<string, number>();
++    for (const term of tokens) frequencies.set(term, (frequencies.get(term) ?? 0) + 1);
++    for (const [term, frequency] of frequencies) {
++      const packed = (id - (lastId.get(term) ?? 0)) * 16 + Math.min(15, frequency);
++      const list = postings.get(term);
++      if (list) list.push(packed);
++      else postings.set(term, [packed]);
++      lastId.set(term, id);
++    }
++  }
++  return { lengths, mean: lengths.reduce((a, b) => a + b, 0) / (lengths.length || 1) || 1, postings: Object.fromEntries(postings) };
++}
++
++// BM25 over source-backed terms. Preserve separate IDs even for adjacent overloads.
++export function fullTextHits(index: FullTextIndex, query: string, limit: number): number[] {
++  const scores = new Map<number, number>();
++  for (const term of new Set(terms(query))) {
++    if (!Object.hasOwn(index.postings, term)) continue;
++    const list = index.postings[term]!;
++    const idf = Math.log1p((index.lengths.length - list.length + 0.5) / (list.length + 0.5));
++    let id = 0;
++    for (const packed of list) {
++      id += Math.floor(packed / 16);
++      const tf = packed % 16;
++      const norm = 1.2 * (0.25 + 0.75 * index.lengths[id]! / index.mean);
++      scores.set(id, (scores.get(id) ?? 0) + idf * tf * 2.2 / (tf + norm));
++    }
++  }
++  return [...scores].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, limit).map(([id]) => id);
++}
+diff --git a/packages/apidocs/src/markdown.ts b/packages/apidocs/src/markdown.ts
+index 620b053..71db2f6 100644
+--- a/packages/apidocs/src/markdown.ts
++++ b/packages/apidocs/src/markdown.ts
+@@ -3,6 +3,7 @@
+  * (signature, description, parameters, returns, throws, notes, see also), with
+  * links to the other Markdown files. Written for agents and plain-text readers.
+  */
++import { absenceAliases } from "./full-text";
+ import type { AdmonitionTone, Block, Inline, Member, Package, Param, Thrown, Token, Type } from "./model";
+ import { deprecatedGroups, guideEntries as guideEntriesForIndex, type IndexEntry, letterGroups, packageRows, typeRows } from "./index-data";
+ import { DEPRECATED_PAGE, INDEX_ALL_PAGE, PACKAGES_PAGE, TYPES_PAGE } from "./site";
+@@ -292,6 +293,11 @@ export function typeMarkdown(site: Site, type: Type, symbols: SymbolMode = "utf"
+   return join(parts);
+ }
+ 
++function searchTerms(text: string): string {
++  const aliases = absenceAliases(text);
++  return aliases.length ? "Search terms: " + aliases.join(", ") : "";
++}
++
+ function memberMarkdown(md: Md, member: Member): string {
+   const title = memberTitle(member);
+   const facts: string[] = [];
+@@ -303,6 +309,7 @@ function memberMarkdown(md: Md, member: Member): string {
+     facts.join(" "),
+     deprecation(md, member.deprecated),
+     blocks(md, member.doc?.body, 4),
++    searchTerms(blockText(member.doc?.body)),
+     member.doc?.inheritedFrom ? `Description copied from ${link(md, member.doc.inheritedFrom)}.` : "",
+     paramList(md, "Type parameters", member.typeParams?.filter(p => p.doc?.length).map(p => ({ name: `<${p.name}>`, type: [], doc: p.doc }))),
+     member.receiver ? `**Receiver** ${tokens(md, member.receiver.type)}${nullness(member.receiver.nullness)}: ${oneLine(md, member.receiver.doc)}` : "",
+@@ -418,7 +425,8 @@ function entryLine(md: Md, entry: IndexEntry, qualified = false): string {
+   const removal = entry.deprecation ? (entry.deprecation.forRemoval ? " (deprecated for removal)" : " (deprecated)") : "";
+   const summary = entry.summary?.length ? `: ${inlines(md, entry.summary)}` : "";
+   const evidence = qualified && entry.member ? indexEvidence(entry.member) : "";
+-  return `- ${label}, ${esc(where)}${removal}${summary}${evidence}`;
++  const aliases = qualified && entry.member ? searchTerms(blockText(entry.member.doc?.body)) : "";
++  return `- ${label}, ${esc(where)}${removal}${summary}${evidence}${aliases ? " · " + aliases : ""}`;
+ }
+ 
+ export function packagesIndexMarkdown(site: Site, symbols: SymbolMode = "utf"): string {
+diff --git a/packages/apidocs/src/render.tsx b/packages/apidocs/src/render.tsx
+index b5831bf..edc1892 100644
+--- a/packages/apidocs/src/render.tsx
++++ b/packages/apidocs/src/render.tsx
+@@ -5,6 +5,7 @@
+  * script) are references to the renderer's assets directory, which the caller
+  * copies: { asset: "apidocs.css" } means <assets>/apidocs.css.
+  */
++import { buildFullText } from "./full-text";
+ import { declarationContracts } from "./contracts";
+ import { renderToString } from "preact-render-to-string";
+ import { DeprecatedPage, IndexAllPage, PackagesIndexPage, TypesIndexPage } from "./indexes";
+@@ -15,7 +16,7 @@ import type { Model } from "./model";
+ import { GuidePage } from "./narrative";
+ import { IndexPage, NotFoundPage, PackagePage, TypePage } from "./pages";
+ import { buildSite, DEPRECATED_PAGE, INDEX, INDEX_ALL_PAGE, indexPages, isThrowable, overviewGuide, PACKAGES_PAGE, packagePage, type Site, TYPES_PAGE, typePage } from "./site";
+-import { inlineText, summaryText, typeKindWord } from "./structure";
++import { blockText, inlineText, summaryText, typeKindWord } from "./structure";
+ import { type SymbolKey, type SymbolMode, typeSymbolKey, withSym } from "./symbols";
+ import { resolveTheme, type Theme, type ThemeLink, themeCss } from "./theme";
+ import { bundleDestination, markdownDestination, safeUrl } from "./url";
+@@ -241,6 +242,7 @@ interface ListedPage {
+  */
+ export function searchIndex(site: Site): string {
+   const items: string[][] = [];
++  const descriptions = new Map<string, string>();
+   for (const entry of site.guides) {
+     const file = `${entry.page}.html`;
+     items.push([entry.guide.title, "guide", file, entry.group ?? "Guides", oneLine(inlineText(entry.guide.summary))]);
+@@ -255,10 +257,18 @@ export function searchIndex(site: Site): string {
+         const label = member.kind === "field" || member.kind === "enumConstant" || member.kind === "property"
+           ? member.name : `${member.name}(${(member.params ?? []).map(p => p.type.map(t => t.text).join("")).join(", ")})`;
+         items.push([label, member.kind, `${page}.html#${member.anchor.replace(/[<> %"]/g, c => encodeURIComponent(c))}`, type.name, summaryText(member.doc)]);
++        descriptions.set(items[items.length - 1]![2]!, [
++          blockText(member.doc?.body), blockText(member.deprecated?.doc), blockText(member.returns?.doc),
++          ...(member.params ?? []).map(p => blockText(p.doc)), ...(member.throws ?? []).map(t => blockText(t.doc)),
++          (member.signature ?? []).map(t => t.text).join(""),
++        ].join(" "));
+       }
+     }
+   }
+-  return `window.apidocsSearch=${JSON.stringify(items).replace(/</g, "\\u003c")};\n`;
++  const fullText = buildFullText(items.map(([label, , path, owner, summary]) =>
++    [owner, label, label, summary, descriptions.get(path!)].join(" ")));
++  const scriptValue = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
++  return `window.apidocsSearch=${scriptValue(items)};\nwindow.apidocsFullText=${scriptValue(fullText)};\n`;
+ }
+ 
+ /** sitemap.xml: each URL (relative to base), with the theme's lastModified as every entry's lastmod when there is one. */

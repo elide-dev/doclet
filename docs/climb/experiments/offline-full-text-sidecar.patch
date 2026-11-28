@@ -1,0 +1,160 @@
+diff --git a/packages/apidocs/src/astro/resolve.ts b/packages/apidocs/src/astro/resolve.ts
+index 7fbf4a8..fd15c3b 100644
+--- a/packages/apidocs/src/astro/resolve.ts
++++ b/packages/apidocs/src/astro/resolve.ts
+@@ -32,6 +32,7 @@ export function textFiles(model: Model, themeInput?: Theme): string[] {
+     // A guides-only site has no packages for javadoc -link to find, so it has no element-list.
+     ...(site.packages.length > 0 || !site.guides.length ? ["element-list"] : []),
+     "assets/search-index.js",
++    "assets/full-text.js",
+     "assets/search-index.json",
+     "assets/theme.css",
+     ...(!theme || theme.logo?.light ? ["assets/logo-light.svg"] : []),
+diff --git a/packages/apidocs/src/astro/text.ts b/packages/apidocs/src/astro/text.ts
+index fd56b72..0706ddb 100644
+--- a/packages/apidocs/src/astro/text.ts
++++ b/packages/apidocs/src/astro/text.ts
+@@ -5,7 +5,7 @@
+  * Astro form.
+  */
+ import type { Model } from "../model";
+-import { render, safeTheme, searchIndex, sitemap } from "../render";
++import { render, safeTheme, searchAssets, searchIndex, sitemap } from "../render";
+ import { resolveTheme, type Theme, themeCss } from "../theme";
+ import type { Entry } from "../client/search";
+ import { siteOf } from "./pages";
+@@ -98,6 +98,8 @@ export function renderText(model: Model, path: string, themeInput?: Theme | stri
+         return JSON.stringify(model);
+       case "assets/search-index.js":
+         return searchIndex(site);
++      case "assets/full-text.js":
++        return searchAssets(site).terms;
+       case "assets/search-index.json":
+         return JSON.stringify(searchEntries(model));
+       case "assets/theme.css":
+diff --git a/packages/apidocs/src/client/behaviors.tsx b/packages/apidocs/src/client/behaviors.tsx
+index 9b382b9..970c923 100644
+--- a/packages/apidocs/src/client/behaviors.tsx
++++ b/packages/apidocs/src/client/behaviors.tsx
+@@ -117,6 +117,18 @@ export function loadIndex(): Promise<Entry[]> {
+   });
+ }
+ 
++let loadingFullText: Promise<void> | undefined;
++function loadFullText(): Promise<void> {
++  if (window.apidocsFullText) return Promise.resolve();
++  return loadingFullText ??= new Promise<void>((resolve, reject) => {
++    const script = document.createElement("script");
++    script.src = `${siteRoot()}assets/full-text.js`;
++    script.onload = () => resolve();
++    script.onerror = () => { loadingFullText = undefined; reject(new Error("Full-text index unavailable")); };
++    document.head.appendChild(script);
++  });
++}
++
+ /** The result rows, linked from the site root. Shared by the static search box and the Astro search island. */
+ export function Results({ items, active, query, root }: { items: Entry[]; active: number; query: string; root: string }) {
+   if (!items.length) return <li class="search-empty" role="presentation">No declarations match “{query}”.</li>;
+@@ -187,7 +199,13 @@ export function searchBox(signal?: AbortSignal) {
+     } catch {
+       entries = [];
+     }
+-    items = search(entries, input.value, 40, window.apidocsFullText);
++    const query = input.value;
++    const named = search(entries, query);
++    if (query.trim() && named.length < 40) {
++      try { await loadFullText(); } catch { /* Name search remains available offline on a partial copy. */ }
++    }
++    if (query !== input.value) return;
++    items = window.apidocsFullText ? search(entries, query, 40, window.apidocsFullText) : named;
+     active = 0;
+     show();
+   };
+diff --git a/packages/apidocs/src/render.tsx b/packages/apidocs/src/render.tsx
+index edc1892..2e2ddbc 100644
+--- a/packages/apidocs/src/render.tsx
++++ b/packages/apidocs/src/render.tsx
+@@ -38,7 +38,7 @@ export type Output = Record<string, string | AssetRef>;
+ export type RenderOptions = Outputs;
+ 
+ /** The renderer's own assets, copied into every site. */
+-const STATIC_ASSETS = ["apidocs.css", "apidocs.js"];
++const STATIC_ASSETS = ["apidocs.css", "apidocs.js", "search.mjs"];
+ 
+ export function render(modelInput: Model | string, themeInput?: Theme | string, options: RenderOptions = {}): Output {
+   const model: Model = typeof modelInput === "string" ? JSON.parse(modelInput) : modelInput;
+@@ -125,7 +125,9 @@ export function render(modelInput: Model | string, themeInput?: Theme | string,
+   // A guides-only site has no packages for -link to find, so it has no element-list.
+   const modulePrefix = model.module.javaModule ? [`module:${model.module.javaModule}`] : [];
+   if (site.packages.length > 0 || !site.guides.length) out["element-list"] = [...modulePrefix, ...site.packages.map(p => p.name).filter(Boolean)].join("\n") + "\n";
+-  out["assets/search-index.js"] = searchIndex(site);
++  const search = searchAssets(site);
++  out["assets/search-index.js"] = search.names;
++  out["assets/full-text.js"] = search.terms;
+   if (site.packages.length > 0 || site.guides.length > 0) {
+     const ctx: PageContext = { site, theme, page: INDEX, language: site.language, nav: "split", outputs };
+     out[`assets/${NAV_SCRIPT}`] = navScript(renderToString(<Ctx.Provider value={ctx}><NavTree shared /></Ctx.Provider>));
+@@ -240,7 +242,7 @@ interface ListedPage {
+  * The search index, as a script that assigns a global (browsers block fetch on
+  * file://). Entries: [label, kind, path from the root, context, summary].
+  */
+-export function searchIndex(site: Site): string {
++export function searchAssets(site: Site) {
+   const items: string[][] = [];
+   const descriptions = new Map<string, string>();
+   for (const entry of site.guides) {
+@@ -268,7 +270,11 @@ export function searchIndex(site: Site): string {
+   const fullText = buildFullText(items.map(([label, , path, owner, summary]) =>
+     [owner, label, label, summary, descriptions.get(path!)].join(" ")));
+   const scriptValue = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
+-  return `window.apidocsSearch=${scriptValue(items)};\nwindow.apidocsFullText=${scriptValue(fullText)};\n`;
++  return { names: `window.apidocsSearch=${scriptValue(items)};\n`, terms: `window.apidocsFullText=${scriptValue(fullText)};\n` };
++}
++
++export function searchIndex(site: Site): string {
++  return searchAssets(site).names;
+ }
+ 
+ /** sitemap.xml: each URL (relative to base), with the theme's lastModified as every entry's lastmod when there is one. */
+diff --git a/packages/apidocs/src/search-cli.ts b/packages/apidocs/src/search-cli.ts
+new file mode 100644
+index 0000000..e19bd56
+--- /dev/null
++++ b/packages/apidocs/src/search-cli.ts
+@@ -0,0 +1,26 @@
++// Standalone companion to a downloaded static site; bundle to assets/search.mjs.
++import { existsSync, readFileSync } from "node:fs";
++import { search, type Entry } from "./client/search";
++import type { FullTextIndex } from "./full-text";
++
++function readIndex<T>(file: string, binding: string): T {
++  const script = readFileSync(new URL(file, import.meta.url), "utf8");
++  const prefix = `window.${binding}=`;
++  if (!script.startsWith(prefix) || !script.endsWith(";\n")) throw new Error(`Invalid search index: ${file}`);
++  return JSON.parse(script.slice(prefix.length, -2));
++}
++
++const query = process.argv.slice(2).join(" ").trim();
++if (!query) {
++  console.error('Usage: node assets/search.mjs "search terms"');
++  process.exitCode = 2;
++} else {
++  const entries = readIndex<Entry[]>("search-index.js", "apidocsSearch");
++  const data = readIndex<FullTextIndex>("full-text.js", "apidocsFullText");
++  for (const [label, kind, href, owner, summary] of search(entries, query, 5, data)) {
++    const [page, fragment] = href.split("#");
++    const twin = page!.replace(/\.html$/, ".md");
++    const markdown = existsSync(new URL("../" + twin, import.meta.url)) ? twin + (fragment ? "#" + fragment : "") : undefined;
++    console.log(JSON.stringify({ owner, label, kind, href, markdown, summary }));
++  }
++}
+--- a/packages/apidocs/scripts/assets.ts
++++ b/packages/apidocs/scripts/assets.ts
+@@ -21,3 +21,7 @@
+   const family = file.replace(/-latin-.*$/, "");
+   copyFileSync(require.resolve(`@fontsource-variable/${family}/files/${file}`), pkg(`dist/assets/${font.asset}`));
+ }
++
++const cli = await Bun.build({ entrypoints: [pkg("src/search-cli.ts")], target: "node", format: "esm",
++  outdir: pkg("dist/assets"), naming: "search.mjs" });
++if (!cli.success) throw new AggregateError(cli.logs, "Offline search CLI build failed");
