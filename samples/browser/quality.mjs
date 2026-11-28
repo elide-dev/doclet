@@ -121,18 +121,26 @@ try {
     assert.equal(markdown, await response.text());
     if (memberAnchors.length) {
       const markdownAnchors = await page.evaluate(source =>
-        [...source.matchAll(/^### [^\n]+\n(<a id="[^"\n]+"><\/a>)$/gm)].map(match =>
+        [...source.matchAll(/^### [^\n]+\n(<a id="[^"\n]+"><\/a>)/gm)].map(match =>
           new DOMParser().parseFromString(match[1], "text/html").querySelector("a").id),
       markdown);
       assert.deepEqual(markdownAnchors.sort(), memberAnchors.sort(), resource);
-      const glance = markdown.split("## API at a glance\n\n")[1].split("\n\n")[0];
-      const linked = [...glance.matchAll(/^- \[.+?\]\(#([^\s)]+)\):/gm)]
-        .map(match => decodeURIComponent(match[1]));
+      // Each member is one line: its anchor, signature and documentation, then the address of its HTML declaration.
+      const root = new URL(resource.split("/").slice(0, 2).join("/") + "/", base);
+      const lines = markdown.split("\n").filter(line => line.startsWith("<a id="));
+      assert.equal(lines.length, markdownAnchors.length, resource);
+      for (const line of lines) {
+        assert.match(line, /^<a id="[^"]+"><\/a>`[^`]+`\. /, resource);
+        const cited = line.match(/ Cite: `([^`]+)`$/)?.[1];
+        assert.ok(cited, line);
+        assert.equal(new URL(cited, root).pathname, new URL(resource, base).pathname, line);
+        assert.ok(memberAnchors.includes(cited.slice(cited.indexOf("#") + 1)), cited);
+      }
       const expected = resource === java
         ? ["<init>(java.lang.String,java.util.List)", "defaults(java.lang.String)"]
         : ["greet()"];
-      for (const anchor of expected) assert.ok(linked.includes(anchor), anchor);
-      for (const anchor of linked) assert.ok(markdownAnchors.includes(anchor), anchor);
+      for (const anchor of expected) assert.ok(lines.some(line => line.endsWith("#" + anchor + "`")), anchor);
+      assert.ok(!markdown.includes("## API at a glance"), resource);
     }
     const jsonld = await page
       .locator('script[type="application/ld+json"]')

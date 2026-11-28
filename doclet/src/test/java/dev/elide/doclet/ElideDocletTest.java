@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.regex.Pattern;
 import javax.tools.ToolProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -57,9 +58,12 @@ class ElideDocletTest {
   @Test
   void sharesTheNavigatorBetweenPages(@TempDir Path directory) throws Exception {
     var docs = generate(directory, List.of());
+    // Pages end a line inside each block tag, so the tag name and its attributes may be a line
+    // apart.
     assertTrue(
-        Files.readString(docs.resolve("default-package/Book.html"))
-            .contains("<script src=\"../assets/nav.js\"></script>"));
+        Pattern.compile("<script\\s+src=\"\\.\\./assets/nav\\.js\"></script>")
+            .matcher(Files.readString(docs.resolve("default-package/Book.html")))
+            .find());
     assertTrue(Files.readString(docs.resolve("assets/nav.js")).startsWith("window.apidocsNav="));
   }
 

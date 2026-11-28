@@ -21,6 +21,7 @@ grep -Fq 'Example API. Named ö and ü, numeric 🙂 and 🙂.' "$work/docs/defa
 test -s "$work/docs/api.json"
 test -s "$work/docs/assets/apidocs.css"
 test -s "$work/docs/assets/apidocs.js"
+python3 tests/search/check.py "$work/docs"
 python3 - "$work/docs/contracts.ndjson" <<'PY'
 import json, re, sys
 from pathlib import Path
@@ -34,14 +35,11 @@ assert {row["href"] for row in overloads} == {
     "default-package/Example.html#select(int,int,int,java.util.Date)",
 }
 md = (index.parent / "default-package/Example.md").read_text()
-glance = md.split("## API at a glance\n\n", 1)[1].split("\n\n", 1)[0]
-links = re.findall(r"^- \[`(select[^\n]+?)`\]\(#([^ )]+)\): (.+)$", glance, re.M)
-assert len(links) == 2 and links[0][0] == links[1][0], links
-for _, target, summary in links:
-    anchor = unquote(target)
-    assert f'<a id="{anchor}"></a>' in md, target
-    expected_type = {"Selects a utility date.": "java.util.Date", "Selects a database date.": "java.sql.Date"}[summary]
-    assert anchor == f"select(int,int,int,{expected_type})", (summary, target)
+# Each overload is one Markdown line under its own anchor, carrying the same fragment as its contract.
+for row in overloads:
+    anchor = row["href"].split("#", 1)[1]
+    line, = [text for text in md.splitlines() if text.startswith(f'<a id="{anchor}"></a>')]
+    assert row["summary"] in line and line.endswith(f"Cite: `{row['href']}`"), line
 PY
 
 echo '/** Unknown &docletTestUnknown;. */ public class Invalid {}' > "$work/Invalid.java"

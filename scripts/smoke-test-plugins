@@ -40,6 +40,8 @@ PYTHON
   grep -Fq 'Finds a book by title.' "$1/example/Example.md"
   test -s "$1/assets/search-index.js"
   test -s "$1/llms.txt"
+  grep -Fq 'Finds a book by title. ' "$1/example/Example.md"
+  grep -Fq 'Cite: `example/Example.html#find(java.lang.String)`' "$1/example/Example.md"
 }
 
 check_brand() {
