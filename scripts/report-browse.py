@@ -119,7 +119,7 @@ def markdown(report, partial=False, traces=False, corrections=None):
         ("Mean actions to evidence, grounded cases", "mean_grounded"),
         ("Mean actions to evidence, misses charged", "mean_charged"),
         ("Visible tokens to evidence, misses charged", "charged_visible"),
-        ("All visible observation tokens", "observation_tokens"), ("Luna turns", "model_turns"),
+        ("All visible observation tokens", "observation_tokens"), ("Model turns", "model_turns"),
         ("Provider input tokens", "input_tokens"), ("Cached input tokens", "cached_input_tokens"),
         ("Uncached input tokens", "uncached_input_tokens"),
         ("Provider output tokens", "output_tokens"), ("Fetches", "fetches"), ("Bytes fetched", "bytes"),

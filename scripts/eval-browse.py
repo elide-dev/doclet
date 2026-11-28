@@ -159,6 +159,7 @@ def main():
     parser.add_argument("--cases", nargs="+", type=int, help="One-based fixture positions (default: all)")
     parser.add_argument("--window-chars", type=int, default=1800)
     parser.add_argument("--max-steps", type=int, default=6, help="Navigation actions, then one final answer turn")
+    parser.add_argument("--model", default="gpt-6-luna", choices=("gpt-6-luna", "gpt-6.2-sol", "gpt-6.2-astra"))
     parser.add_argument("--offset", type=int, default=0)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--resume", action="store_true", help="Resume a matching run after completed trials")
@@ -179,7 +180,7 @@ def main():
         parser.error("Case numbers must be distinct and in the supplied fixture")
     if args.max_steps < 0 or args.window_chars < 256:
         parser.error("Choose a nonnegative action budget and a window of at least 256 characters")
-    report = dict(model="gpt-6-luna", effort="low", protocol="model-directed HTML navigation",
+    report = dict(model=args.model, effort="low", protocol="model-directed HTML navigation",
                   revision=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
                   cli=subprocess.check_output(["codex","--version"],text=True).strip(),
                   source_sha256={p.name: sha256(p.read_bytes()).hexdigest() for p in (
@@ -207,7 +208,7 @@ def main():
             if (number, arm) in done:
                 continue
             row = run_question(fixture[number-1], Navigator(sites[arm], window_chars=args.window_chars),
-                               LunaSession, count_tokens, args.max_steps)
+                               lambda instructions: LunaSession(instructions, model=args.model), count_tokens, args.max_steps)
             row.update(site=arm, case=number)
             report["results"].append(row)
             report["metrics"][arm] = summarize([r for r in report["results"] if r["site"] == arm])

@@ -16,7 +16,8 @@ EFFORT = "low"
 class LunaSession:
     """A fresh native Codex thread per reader. Each turn receives only new observations."""
 
-    def __init__(self, instructions):
+    def __init__(self, instructions, model=MODEL):
+        self.model = model
         self.instructions = instructions
         self.thread_id = None
         self.work = None
@@ -55,7 +56,7 @@ class LunaSession:
         if self.thread_id:
             command.append("resume")
         command += ["--json", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
-                    "-m", MODEL, "-c", f'model_reasoning_effort="{EFFORT}"',
+                    "-m", self.model, "-c", f'model_reasoning_effort="{EFFORT}"',
                     "-c", f'model_instructions_file={json.dumps(str(self.policy))}',
                     "-c", 'web_search="disabled"', "-c", "suppress_unstable_features_warning=true",
                     "--enable", "skip_host_skill_discovery"]
@@ -103,7 +104,7 @@ class LunaSession:
         if delta["input_tokens"] < delta["cached_input_tokens"] or delta["input_tokens"] == 0:
             raise RuntimeError("Invalid per-turn input token counters")
         self.usage = usage
-        cost = dict(model=MODEL, effort=EFFORT, input_tokens=delta["input_tokens"], cached_input_tokens=delta["cached_input_tokens"],
+        cost = dict(model=self.model, effort=EFFORT, input_tokens=delta["input_tokens"], cached_input_tokens=delta["cached_input_tokens"],
                     output_tokens=delta["output_tokens"], cache_write_tokens=delta["cache_write_input_tokens"],
                     reasoning_output_tokens=delta["reasoning_output_tokens"], wall_ms=wall_ms)
         item_types = {event["item"]["type"] for event in events

@@ -175,3 +175,37 @@ uv run --no-project --with tiktoken==0.12.0 python scripts/eval-browse.py \
 With the literal queries Luna used successfully in run 038 for Base64, Hex and the Soundex setter, the enriched index can expose all required evidence in the first 1,800-character view of that file for all three declarations. The original index required a follow-up read in those three cases. This offline check establishes what the new rows contain. Only a model-selected citation receives credit in run 041.
 
 For a shipping implementation, the contract suffix belongs after the whole logical Markdown row. In the run 041 reconstruction, two Codec constructor summaries contain a code span across a physical newline. The experimental script inserted the suffix at the end of the first physical line for those rows. The upstream renderer prototype appends after the complete summary and preserves the original code span. Reproduce it by also applying [index-evidence.patch](experiments/index-evidence.patch) after the compact-entry patch, before building the experimental bundle. Its Codec site SHA-256 is `3a26f3bf172c76694571ef957c7783bb40dfc6a411247de121bab5ec8de2ac7b`. This candidate was built and frozen before any reserved-case run. The two affected overloads are `DecoderException(Throwable)` and `EncoderException(Throwable)`.
+
+## Selective evidence on alphabetical Markdown rows
+
+Run 042 changes only `index-all.md`. The candidate adds at most one documented field to an existing, overload-specific row. It prioritizes a complete deprecation reason (220 characters), supplementary prose for a field or enum constant (220 characters), then the documented condition for a single exception (160 characters). Longer fields stay at the exact declaration link. Ordinary summaries and canonical links remain in each row. The Codec index grows from 194,887 to 226,748 bytes. The broader evidence prototype from run 041 grew to 298,916 bytes and also used a compact HTML entry.
+
+To reproduce, apply [index-evidence-selective.patch](experiments/index-evidence-selective.patch) after the production renderer patch in a scratch components checkout. Build and render the same Codec model using the commands above with the compact-entry patch omitted. Save the output to `.dev/discovery-markdown-042/codec`.
+
+Run the frozen reader at `a32952f` with `--cases 1 3 5 8 10 --offset 0` and sites in this order: `javadoc=.dev/eval-codec/javadoc`, `indexed=.dev/discovery-indexed/codec`, and `selective=.dev/discovery-markdown-042/codec`. This repeats five development questions with Luna low. For a reserved-case run, require more grounded answers, fewer total model tokens and shorter total wall time than stock Javadoc, plus at least as many grounded answers as the shipped Doclet.
+
+The candidate grounded 3/5 versus 4/5 for Javadoc and 2/5 for the shipped index. It used 182,120 total model tokens and 62.93 seconds versus Javadoc's 384,158 and 98.52. Luna cited the enriched Hex exception and Soundex setter rows directly. It guessed the wrong Soundex constant on the behavior-only question without a citation. Three out-of-browser attempts are charged misses in the controls, two for shipped and one for Javadoc. The candidate missed the accuracy gate. The deployed renderer stays on the current index and the reserved questions remain available. [Run 042](runs/042-codec-selective-markdown.json)
+
+## Behavior-focused Markdown across three models
+
+Runs 043–045 apply [behavior-markdown.patch](experiments/behavior-markdown.patch) after the production renderer patch, with the compact-entry patch omitted. Only `index-all.md` and `llms.txt` differ from the shipped Codec site. The index adds short supplementary return behavior to eligible rows and puts the Base64 method's string return type, URL safety, lack of chunking and lack of padding together. The two Soundex constants retain their exact links and documented qualifications. The Markdown index and its link in `llms.txt` suggest searching by a distinctive word when the declaration name is unknown.
+
+Run the previous command with `--model gpt-6-luna`, `--model gpt-6.2-sol` and `--model gpt-6.2-astra` in separate sequential runs. Use the same five development cases (1, 3, 5, 8, 10), stock Javadoc and shipped controls, and `--site behavior=.dev/discovery-markdown-043/codec`. Use low effort for all three. Model selection changes the CLI argument and archive metadata. Each arm gets the same browser, instructions, and six-action budget.
+
+| Model, low effort | Site | Grounded, automatic | Grounded, reviewed | Total model tokens | Wall seconds |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Luna | Stock Javadoc | 3/5 | 3/5 | 393,568 | 104.19 |
+| Luna | Shipped Doclet | 2/5 | 2/5 | 290,517 | 90.82 |
+| Luna | Candidate | 4/5 | 5/5 | 323,479 | 91.41 |
+| Sol | Stock Javadoc | 4/5 | 5/5 | 130,702 | 57.68 |
+| Sol | Shipped Doclet | 2/5 | 5/5 | 119,983 | 51.17 |
+| Sol | Candidate | 4/5 | 5/5 | 143,144 | 59.24 |
+| Astra | Stock Javadoc | 4/5 | 5/5 | 117,657 | 59.43 |
+| Astra | Shipped Doclet | 4/5 | 5/5 | 96,673 | 47.04 |
+| Astra | Candidate | 4/5 | 5/5 | 88,848 | 44.13 |
+
+The reviewed grade accepts equivalent wording when the actual cited declaration establishes all conditions. On Luna, an out-of-browser attempt occurred in each control and counts as a charged miss. Each run's published observations and automatic grades remain in its archive. [Luna](runs/043-luna-codec-behavior.json) · [Sol](runs/044-sol-codec-behavior.json) · [Astra](runs/045-astra-codec-behavior.json) · [Citation reviews](reviews.json)
+
+Run 046 freezes the same candidate for Luna on the five reserved cases (2, 4, 6, 7, 9) and rotates arm order with `--offset 1`. The sources, questions, and site digests are recorded in each archive.
+
+The reserved Luna run grounded 4/5 with the candidate, 3/5 with the shipped site and 4/5 with stock Javadoc. The candidate used 258,283 total tokens and 71.67 seconds versus Javadoc's 424,223 tokens and 104.90 seconds. The candidate's sole miss was a charged out-of-browser stop on the ByteBuffer question. The shipped Base64 builder answer cited the default mode but omitted evidence that passing null selects it. The candidate failed the 100% gate, so the reserved repeat and promotion were skipped. [Reserved Luna run](runs/046-luna-codec-behavior-holdout.json)
