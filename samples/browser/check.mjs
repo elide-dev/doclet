@@ -31,6 +31,8 @@ try {
   await filter.fill("");
   await docs.locator("[data-theme-switch]").click();
   await docs.locator('html[data-theme="light"]').waitFor();
+  // An outlined page offers the shortcuts in its page menu.
+  await docs.locator("details.formats-menu > summary").click();
   await docs.locator("[data-keys-open]").click();
   await docs.locator("dialog[open]").waitFor();
   await page.keyboard.press("Escape");
