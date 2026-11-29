@@ -92,6 +92,8 @@ public final class ExternalRuntime implements RenderEngine {
     if (!outputs.markdown()) command.add("--no-markdown");
     if (!outputs.llms()) command.add("--no-llms");
     if (!outputs.model()) command.add("--no-model");
+    if (outputs.standalone()) command.add("--standalone");
+    if (outputs.precompress()) command.add("--precompress");
     var stdout = Files.createTempFile("apidocs-runner", ".out");
     var stderr = Files.createTempFile("apidocs-runner", ".err");
     try {

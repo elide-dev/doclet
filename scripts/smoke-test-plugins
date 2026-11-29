@@ -58,11 +58,11 @@ assert len([entry for entry in example["doc"]["see"] if entry[0]["target"]["id"]
 long_method = next(m for m in example["members"] if m["name"] == "selectBooksForCollection")
 assert all("\n" not in t["text"] for t in long_method["signature"])
 PYTHON
-  grep -Fq '#345b84'  "$1/assets/theme.css"
+  grep -Fq '#345b84'  "$1/assets/apidocs.css"
 }
 
 check_builtin_theme() {
-  grep -Fq '#246785' "$1/assets/theme.css"
+  grep -Fq '#246785' "$1/assets/apidocs.css"
   test -s "$1/assets/logo-light.svg"
   ! grep -Fq 'Theme gallery' "$1/index.html"
 }

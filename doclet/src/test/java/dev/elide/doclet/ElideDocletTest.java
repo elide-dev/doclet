@@ -33,7 +33,8 @@ class ElideDocletTest {
     var docs =
         generate(directory, List.of("--module-name", "catalogue", "--theme", theme.toString()));
     assertTrue(Files.readString(docs.resolve("index.html")).contains("Catalogue SDK"));
-    assertTrue(Files.readString(docs.resolve("assets/theme.css")).contains("#315723"));
+    // The theme's tokens are the end of the site's one stylesheet.
+    assertTrue(Files.readString(docs.resolve("assets/apidocs.css")).contains("#315723"));
     var model = Files.readString(docs.resolve("api.json"));
     assertTrue(model.contains("\"schema\":\"apidocs/1\""));
     assertTrue(model.contains("\"name\":\"catalogue\""));
@@ -43,7 +44,7 @@ class ElideDocletTest {
   @Test
   void rendersBuiltInThemeByName(@TempDir Path directory) throws Exception {
     var docs = generate(directory, List.of("--module-name", "catalogue", "--theme", "graalvm"));
-    assertTrue(Files.readString(docs.resolve("assets/theme.css")).contains("#246785"));
+    assertTrue(Files.readString(docs.resolve("assets/apidocs.css")).contains("#246785"));
     assertTrue(Files.isRegularFile(docs.resolve("assets/logo-light.svg")));
     var index = Files.readString(docs.resolve("index.html"));
     assertTrue(index.contains("catalogue"));
@@ -72,7 +73,7 @@ class ElideDocletTest {
     // Pages end a line inside each block tag, so the tag name and its attributes may be a line
     // apart.
     assertTrue(
-        Pattern.compile("<script\\s+src=\"\\.\\./assets/nav\\.js\"></script>")
+        Pattern.compile("<script\\s+src=\"?\\.\\./assets/nav\\.js\"?></script>")
             .matcher(Files.readString(docs.resolve("default-package/Book.html")))
             .find());
     assertTrue(Files.readString(docs.resolve("assets/nav.js")).startsWith("window.apidocsNav="));

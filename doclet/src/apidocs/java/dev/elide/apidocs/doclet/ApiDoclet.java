@@ -35,6 +35,8 @@ public class ApiDoclet implements Doclet {
   private boolean writeLlms = true;
   private boolean modelOnly;
   private boolean writeModel = true;
+  private boolean standalone;
+  private boolean precompress;
 
   @Override
   public String getName() {
@@ -144,6 +146,18 @@ public class ApiDoclet implements Doclet {
                 + String.join(", ", Themes.names())
                 + ")",
             value -> theme = Path.of(value)));
+    options.add(
+        new DocletOption(
+            "--standalone",
+            "Self-contained pages: each carries its navigator, styles and scripts",
+            0,
+            v -> standalone = true));
+    options.add(
+        new DocletOption(
+            "--precompress",
+            "Write each text file's Brotli and zstd forms beside it",
+            0,
+            v -> precompress = true));
     options.add(
         new DocletOption(
             "--guides", "Directory of Markdown guides", value -> guides = Path.of(value)));
@@ -289,7 +303,7 @@ public class ApiDoclet implements Doclet {
           theme,
           runtime,
           sourceRef,
-          new RenderEngine.Outputs(writeMarkdown, writeLlms, writeModel));
+          new RenderEngine.Outputs(writeMarkdown, writeLlms, writeModel, standalone, precompress));
       return true;
     } catch (IOException | IllegalStateException e) {
       reporter.print(

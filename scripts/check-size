@@ -14,12 +14,12 @@ const KiB = 1024;
 const BUDGET = {
   // A page's own copy of the navigator: the module's heading, a row per package, and the page's path.
   nav: 8 * KiB,
-  // Everything in a page outside <main>.
-  shell: 15 * KiB,
+  // Everything in a page outside <main>. Pages are outlined: what every page shares is under assets/.
+  shell: 4 * KiB,
   // Inline <svg> in a page: icons repeated per row belong in the stylesheet.
   svg: 3 * KiB,
   // HTML bytes per page, on average.
-  page: 24 * KiB,
+  page: 10 * KiB,
   // Every text file of the site: pages, Markdown, llms files, api.json, scripts and stylesheets.
   site: 768 * KiB,
 };

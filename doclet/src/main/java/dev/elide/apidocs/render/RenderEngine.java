@@ -31,7 +31,8 @@ public interface RenderEngine {
    * {@code outputs} names.
    *
    * @param model the {@code apidocs/1} model file ({@code api.json})
-   * @param theme the theme file, or {@code null} for the neutral default
+   * @param theme the theme file or a preset's name ({@code elide}, {@code neutral}), or {@code
+   *     null} for the neutral default
    * @param out the output directory; created when missing
    * @param sourceRef the value of {@code {ref}} in the theme's source-link template, or {@code
    *     null} for the theme's own
@@ -54,10 +55,39 @@ public interface RenderEngine {
    * @param markdown a Markdown twin of every page
    * @param llms {@code llms.txt} and {@code llms-full.txt}
    * @param model {@code api.json}, the model
+   * @param standalone self-contained pages, each carrying the whole navigator, its stylesheets and
+   *     its scripts; by default pages are outlined and leave those to the shared files under {@code
+   *     assets/}
+   * @param precompress each text file's Brotli ({@code .br}) and zstd ({@code .zst}) forms beside
+   *     it, for a server that sends precompressed files
    */
-  record Outputs(boolean markdown, boolean llms, boolean model) {
-    /** Every optional file: the default. */
-    public static final Outputs ALL = new Outputs(true, true, true);
+  record Outputs(
+      boolean markdown, boolean llms, boolean model, boolean standalone, boolean precompress) {
+    /** Every optional file, with outlined pages: the default. */
+    public static final Outputs ALL = new Outputs(true, true, true, false, false);
+
+    /**
+     * The optional files and the pages' form, without precompressed copies.
+     *
+     * @param markdown a Markdown twin of every page
+     * @param llms {@code llms.txt} and {@code llms-full.txt}
+     * @param model {@code api.json}, the model
+     * @param standalone self-contained pages
+     */
+    public Outputs(boolean markdown, boolean llms, boolean model, boolean standalone) {
+      this(markdown, llms, model, standalone, false);
+    }
+
+    /**
+     * The optional files, with outlined pages.
+     *
+     * @param markdown a Markdown twin of every page
+     * @param llms {@code llms.txt} and {@code llms-full.txt}
+     * @param model {@code api.json}, the model
+     */
+    public Outputs(boolean markdown, boolean llms, boolean model) {
+      this(markdown, llms, model, false, false);
+    }
   }
 
   /**

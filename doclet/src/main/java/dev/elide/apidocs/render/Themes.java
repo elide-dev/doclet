@@ -34,16 +34,19 @@ public final class Themes {
   /** The built-in themes, by the name that selects them. */
   private static final List<String> BUILT_IN = List.of("graalvm");
 
+  /** The renderer's own presets, which it resolves and merges itself. */
+  private static final List<String> PRESETS = List.of("elide", "neutral");
+
   private Themes() {}
 
   /** The names of the built-in themes. */
   public static List<String> names() {
-    return BUILT_IN;
+    return java.util.stream.Stream.concat(BUILT_IN.stream(), PRESETS.stream()).toList();
   }
 
   /** Whether {@code value} names a built-in theme. */
   public static boolean isBuiltIn(String value) {
-    return value != null && BUILT_IN.contains(value);
+    return value != null && (BUILT_IN.contains(value) || PRESETS.contains(value));
   }
 
   /**
@@ -68,7 +71,7 @@ public final class Themes {
       }
       if (!(parsed instanceof Map<?, ?> map)
           || !(map.get("extends") instanceof String base)
-          || !isBuiltIn(base)) {
+          || !BUILT_IN.contains(base)) {
         return theme;
       }
       @SuppressWarnings("unchecked")
@@ -78,7 +81,14 @@ public final class Themes {
           directory.resolve("theme.json"), write(merged), StandardCharsets.UTF_8);
     }
     var name = theme.toString();
-    if (isBuiltIn(name)) {
+    if (PRESETS.contains(name)) {
+      // The renderer carries the preset: a theme that extends it and changes nothing selects it.
+      return Files.writeString(
+          directory.resolve("theme-" + name + ".json"),
+          "{\"extends\":\"" + name + "\"}",
+          StandardCharsets.UTF_8);
+    }
+    if (BUILT_IN.contains(name)) {
       try (var in = open(name)) {
         var file = directory.resolve("theme-" + name + ".json");
         Files.copy(in, file);
@@ -89,7 +99,7 @@ public final class Themes {
         theme.toString(),
         null,
         "no such theme file or built-in theme; the built-in themes are "
-            + String.join(", ", BUILT_IN));
+            + String.join(", ", names()));
   }
 
   private static InputStream open(String name) {

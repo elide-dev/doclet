@@ -12,6 +12,7 @@ import org.gradle.external.javadoc.StandardJavadocDocletOptions;
 
 /** Applies the shared doclet to existing and future Javadoc tasks. */
 public final class ElideDocletPlugin implements Plugin<Project> {
+
   @Override
   public void apply(Project project) {
     File jar;
@@ -40,6 +41,14 @@ public final class ElideDocletPlugin implements Plugin<Project> {
               options.addStringOption("-theme", file.getAbsolutePath());
               task.getInputs().file(file);
             }
+          }
+          var standalone = project.getProviders().gradleProperty("elideDoclet.standalone");
+          if (standalone.isPresent() && Boolean.parseBoolean(standalone.get())) {
+            options.addBooleanOption("-standalone", true);
+          }
+          var precompress = project.getProviders().gradleProperty("elideDoclet.precompress");
+          if (precompress.isPresent() && Boolean.parseBoolean(precompress.get())) {
+            options.addBooleanOption("-precompress", true);
           }
           var guides = project.getProviders().gradleProperty("elideDoclet.guides");
           if (guides.isPresent()) {
