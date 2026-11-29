@@ -32,7 +32,7 @@ final class Report {
     BLOCK_TAG("block-tag"),
     /** An inline tag the model has no node for. */
     INLINE_TAG("inline-tag"),
-    /** An external {@code {@snippet}}. */
+    /** A {@code {@snippet}} whose external file or region cannot be read. */
     SNIPPET("snippet"),
     /** A reference that does not resolve, or to a declaration the model cannot link to. */
     REFERENCE("reference"),

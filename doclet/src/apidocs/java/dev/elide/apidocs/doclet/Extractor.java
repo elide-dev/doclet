@@ -65,13 +65,30 @@ final class Extractor {
       Linker linker,
       Report report,
       Map<String, Comments.CustomTag> customTags) {
+    this(env, linker, report, customTags, List.of());
+  }
+
+  Extractor(
+      DocletEnvironment env,
+      Linker linker,
+      Report report,
+      Map<String, Comments.CustomTag> customTags,
+      List<java.nio.file.Path> snippetPath) {
     this.env = env;
     this.trees = env.getDocTrees();
     this.elements = env.getElementUtils();
     this.types = env.getTypeUtils();
     this.linker = linker;
     this.report = report;
-    this.comments = new Comments(trees, elements, types, linker, report, customTags);
+    this.comments =
+        new Comments(
+            trees,
+            elements,
+            types,
+            linker,
+            report,
+            customTags,
+            new Snippets(env.getJavaFileManager(), snippetPath));
   }
 
   private Tokens tokens() {
