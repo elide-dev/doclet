@@ -61,6 +61,12 @@ PYTHON
   grep -Fq '#345b84'  "$1/assets/theme.css"
 }
 
+check_builtin_theme() {
+  grep -Fq '#246785' "$1/assets/theme.css"
+  test -s "$1/assets/logo-light.svg"
+  ! grep -Fq 'Theme gallery' "$1/index.html"
+}
+
 if [[ "$consumer" != maven ]]; then
   gradle_args=(-p "$work" --console=plain -PdocletVersion="$version")
   gradle "${gradle_args[@]}" javadoc
@@ -68,6 +74,8 @@ if [[ "$consumer" != maven ]]; then
   gradle "${gradle_args[@]}" "-PelideDoclet.theme=site theme.json" \
     -PelideDoclet.guides=guides -PelideDoclet.signatureFormatter=none -PelideDoclet.problems=warning,reference=error javadoc
   check_brand "$work/build/docs/javadoc"
+  gradle "${gradle_args[@]}" -PelideDoclet.theme=graalvm -PelideDoclet.signatureFormatter=none javadoc
+  check_builtin_theme "$work/build/docs/javadoc"
 fi
 
 if [[ "$consumer" != gradle ]]; then
@@ -80,4 +88,6 @@ if [[ "$consumer" != gradle ]]; then
   mvn "${mvn_args[@]}" -DelideDoclet.theme="$work/site theme.json" \
     -DelideDoclet.guides="$work/guides" -DelideDoclet.signatureFormatter=none -DelideDoclet.problems=warning,reference=error elide-doclet:javadoc
   check_brand "$work/target/reports/apidocs"
+  mvn "${mvn_args[@]}" -DelideDoclet.theme=graalvm -DelideDoclet.signatureFormatter=none elide-doclet:javadoc
+  check_builtin_theme "$work/target/reports/apidocs"
 fi

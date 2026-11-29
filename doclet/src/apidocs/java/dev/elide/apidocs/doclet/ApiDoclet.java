@@ -6,6 +6,7 @@ import dev.elide.apidocs.model.Api;
 import dev.elide.apidocs.model.Guides;
 import dev.elide.apidocs.render.DocumentationSite;
 import dev.elide.apidocs.render.RenderEngine;
+import dev.elide.apidocs.render.Themes;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -136,7 +137,12 @@ public class ApiDoclet implements Doclet {
     options.add(
         new DocletOption("-d", "Documentation output directory", value -> output = Path.of(value)));
     options.add(
-        new DocletOption("--theme", "Renderer theme JSON file", value -> theme = Path.of(value)));
+        new DocletOption(
+            "--theme",
+            "Renderer theme JSON file, or the name of a built-in theme ("
+                + String.join(", ", Themes.names())
+                + ")",
+            value -> theme = Path.of(value)));
     options.add(
         new DocletOption(
             "--guides", "Directory of Markdown guides", value -> guides = Path.of(value)));

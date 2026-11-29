@@ -3,6 +3,7 @@ package dev.elide.doclet;
 import static org.twdata.maven.mojoexecutor.MojoExecutor.*;
 
 import dev.elide.apidocs.model.Api;
+import dev.elide.apidocs.render.Themes;
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -43,7 +44,12 @@ public final class DocletMojo extends AbstractMojo {
         arguments.add("--problems");
         arguments.add(problems.strip());
       }
-      if (theme != null) {
+      if (theme != null && !theme.exists() && Themes.isBuiltIn(theme.getName())) {
+        // Maven resolves the parameter as a file below the project; a missing file with a built-in
+        // theme's name selects that theme from the doclet jar.
+        arguments.add("--theme");
+        arguments.add(theme.getName());
+      } else if (theme != null) {
         arguments.add("--theme");
         arguments.add(quoted(theme.getAbsolutePath()));
         // Maven fingerprints the Javadoc argument file but does not track theme file contents.

@@ -93,6 +93,31 @@ Add the repository and plugin to the consuming POM, then run `mvn elide-doclet:j
 ```
 
 
+## Themes
+
+Without a theme the site uses the neutral built-in look. Pass `--theme` with a theme JSON file to set the logo, colors, CSS, footer and links, or with the name of a theme packaged in the doclet jar. A path to an existing file wins over a name.
+
+| Built-in theme | Look |
+| --- | --- |
+| `graalvm` | GraalVM logo, favicon and colors, with no footer text or links |
+
+| Entry point | Theme |
+| --- | --- |
+| Javadoc | `--theme graalvm` or `--theme site-theme.json` |
+| Gradle properties | `elideDoclet.theme=graalvm` |
+| Maven plugin configuration | `<theme>graalvm</theme>` |
+| Dokka plugin configuration | `"theme": "graalvm"` |
+
+To change part of a built-in theme, name it under `extends` in your theme file. Your members replace the built-in ones; `tokens.light`, `tokens.dark` and `links` merge member by member.
+
+```json
+{
+  "extends": "graalvm",
+  "footer": "Example SDK reference.",
+  "links": {"footer": [{"label": "Source", "url": "https://github.com/example/sdk"}]}
+}
+```
+
 ## Guides and signature layout
 
 Pass a directory of Markdown files to publish narrative pages with the API. For example, `docs/guides/lookup.md` generates `guides/lookup.html` and its Markdown twin.
