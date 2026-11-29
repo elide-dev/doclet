@@ -50,6 +50,7 @@ public class ApiDoclet implements Doclet {
   private String moduleVersion;
   private String title;
   private Path guides;
+  private List<Path> snippetPath = List.of();
   private String signatureFormatter;
   private Report.Severities severities = Report.Severities.STRICT;
 
@@ -140,6 +141,11 @@ public class ApiDoclet implements Doclet {
     options.add(
         new DocletOption(
             "--guides", "Directory of Markdown guides", value -> guides = Path.of(value)));
+    options.add(
+        new DocletOption(
+            "--snippet-path",
+            "Where to find external {@snippet} files",
+            value -> snippetPath = Snippets.parsePath(value)));
     options.add(
         new DocletOption(
             "--signature-formatter",
@@ -240,7 +246,7 @@ public class ApiDoclet implements Doclet {
     }
     var linker = new Linker(environment.getElementUtils(), environment.getTypeUtils(), externals);
     Api.Model model =
-        new Extractor(environment, linker, report, customTags)
+        new Extractor(environment, linker, report, customTags, snippetPath)
             .extract(moduleName, moduleVersion, List.copyOf(externals));
     if (report.downgraded() > 0) {
       report.note(

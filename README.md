@@ -44,6 +44,8 @@ A local HTML file also works. Use `--site-root` for an entry below the documenta
 
 Every page holds only its own path through the navigation tree: its package, that package’s types, and the current type’s nested types. The whole tree is loaded once from `assets/nav.js`, which works from `file://` too, so a page’s size follows its own content rather than the size of the library.
 
+External `{@snippet file=...}` and `{@snippet class=...}` examples resolve as they do in the standard doclet: from the documented package's `snippet-files` directory, or from the roots of `--snippet-path <dir>[:<dir>...]`. A `region` selects the lines between `@start region=...` and its `@end`. Markup comments (`@start`, `@end`, `@highlight`, `@replace`, `@link`) are removed, and `@replace` applies its replacement. A snippet file or region that cannot be found is a `snippet` problem (see `--problems`).
+
 For a standalone model export, use `--model-only`. It writes `api.json` into the output directory and skips the JavaScript runtime. Use an empty directory for a model-only build.
 
 ## Gradle
