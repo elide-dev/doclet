@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.0](https://github.com/elide-dev/doclet/compare/v0.4.0...v0.5.0) (2026-11-29)
+
+
+### Features
+
+* **doclet:** render external snippets from --snippet-path and snippet-files ([#19](https://github.com/elide-dev/doclet/issues/19)) ([bbe038d](https://github.com/elide-dev/doclet/commit/bbe038d194788a8e1a0f8397d09539f1cb3b6515))
+* lean outlined pages tuned for agents, standalone mode, Elide theme, precompression ([7787b75](https://github.com/elide-dev/doclet/commit/7787b75b3e1c1bc6c41ffb289a45629ed34aaf34))
+* outline page assets and add standalone pages, an Elide theme, and precompression ([ff53801](https://github.com/elide-dev/doclet/commit/ff538015d06d5fb845c30b4996f662c2384137b6))
+* package the GraalVM theme and select built-in themes by name ([#18](https://github.com/elide-dev/doclet/issues/18)) ([6677ce9](https://github.com/elide-dev/doclet/commit/6677ce98a4aff0d598ded763b00ac5d838003eef))
+
 ## [0.4.0](https://github.com/elide-dev/doclet/compare/v0.3.0...v0.4.0) (2026-11-28)
 
 
