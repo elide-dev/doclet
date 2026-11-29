@@ -25,7 +25,6 @@ public final class DocletMojo extends AbstractMojo {
   private boolean standalone;
   private boolean precompress;
 
-
   private File guides;
   private String signatureFormatter;
   private String problems;

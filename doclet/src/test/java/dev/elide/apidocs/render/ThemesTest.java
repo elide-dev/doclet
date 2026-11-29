@@ -117,7 +117,8 @@ class ThemesTest {
     // A file that extends a renderer preset is the renderer's to merge, so it passes unchanged.
     var own =
         Files.writeString(
-            directory.resolve("mine.json"), "{\"extends\": \"elide\", \"library\": {\"name\": \"Mine\"}}");
+            directory.resolve("mine.json"),
+            "{\"extends\": \"elide\", \"library\": {\"name\": \"Mine\"}}");
     assertEquals(own, Themes.resolve(own, directory));
   }
 
