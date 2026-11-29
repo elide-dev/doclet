@@ -2,6 +2,8 @@
 
 ## Current end-to-end result
 
+**Update, 2026-11-29:** over HTTP, the generated site now matches or beats stock Javadoc on every measure for all six models tested. [Six models over HTTP](#2026-11-29--six-models-over-http). The paragraphs below describe the state before that round.
+
 The renderer now publishes each declaration as one searchable line, and Luna answers from the generated sites in fewer commands, tokens and seconds than from stock Javadoc. On 20 paired questions across Commons Codec, CommonMark and JCommander, the generated sites took 50 commands, 1,378,965 tokens and 202.86 s against 55 commands, 1,491,529 tokens and 221.99 s, with 18/20 answers grounded on each side after review. Three generations of the generator, each paired on the same questions, agree: over 60 sessions Luna is 8.6% lower on tokens and 6.5% on time. [Run 065](discovery.md#run-065--the-shaping-moved-into-the-renderer)
 
 The project goal of beating stock Javadoc on every measure for every model is not met. Astra is ahead over 20 paired Codec sessions (44 commands against 48, 5.1% fewer tokens, 3.1% less time). Sol is behind (47 against 45, 10% more tokens, 3.4% more time): it answers from stock at the floor of two commands with 4 KB of tool output a session, and the generated landing page returns more to its searches. One generated-site answer in run 065 was wrong, with an invented quotation, after the sentence it needed fell in the clipped part of two large results. The reserved-question gate below has not been run for this generator: the Codec questions were used to shape it, and the CommonMark and JCommander questions had been seen by earlier experiments.
@@ -17,6 +19,22 @@ What remains is the landing page, 24.8 KB for Codec against stock's 5.3 KB, and 
 Earlier runs 043–045 used a six-action text browser, another Markdown candidate and a different five-question set. Run 052 measured retrieval ranks. Run 053's five undirected Luna answers started at `llms.txt`, bypassed the ranker and had no paired stock-Javadoc arm. [Earlier paired trials](discovery.md#behavior-focused-markdown-across-three-models) · [Discovery trials](runs/053-agent-discovery.json)
 
 Routine hosted comparisons use GPT-6 Luna at low effort. Keep GPT-6.2 Astra at ultra effort for a separate, explicitly selected full verification round. Each report records the model used.
+
+## 2026-11-29 · Six models over HTTP
+
+Over HTTP, the generated site now matches or beats stock Javadoc on every measure for every model: GPT-6 Luna, GPT-6.2 Sol and Astra, and Claude Sonnet 5.5, Opus 5.5 and Fable 5.2. On ten Codec questions with a 60-second budget it grounds 80/80 answers against stock's 77/80, with 4.5% fewer input tokens, 9.8% fewer output tokens, 2.7% lower cost and 4.5% less time. The table and protocol are in the [README](../../README.md#results-six-models-over-http); the harness is [experiments/six-model](experiments/six-model/), and every grader change is in its [GRADER.md](experiments/six-model/GRADER.md).
+
+Seven rounds got there; r1 and r2 ran on local files, r3 to r7 over HTTP. Each fix answered a cost visible in the transcripts:
+
+- r3: one line per Markdown member, a compact A to Z index, the entry page listing types, and the address to cite on each member.
+- r4: the entry page dropped from 24.8 KB to 6.8 KB (its type names are linked by script), and `index-all.md` became a directory of one file per first letter, each a few kilobytes. Luna had read a 199 KB index in seven fetches.
+- r5: `href` values keep their quotes. Opus and Fable list a page's links with `grep -o 'href="[^"]*"'`, which found nothing on unquoted attributes and cost them a turn and a whole-page dump.
+- r6: a member's Markdown keeps its anchor, signature, first sentence and address on one line, and the rest follows a sentence per line. Agents grep pages with `-A12` to `-A25` of context, the habit Javadoc's short HTML lines reward. On one-line members that context printed a dozen members. Replaying the 201 recorded commands against three layouts, this layout cut their output by 28% while keeping a bare search's hit citable.
+- r7: the entry page's agent note shows how to read one declaration (`grep -A10 'id=.decode(' Type.md`); Fable had fetched whole Markdown pages. Its examples are now the site's own first method, not a Codec name.
+
+After r7, every page's head links `llms.txt`, `llms-full.txt` and the contracts again, as the AFDocs gate requires, and the brand's name stays readable to screen readers on narrow screens. Neither touches the Markdown the agents read, and the entry page already carried those links.
+
+Local files and javadoc jars have not been measured with this build. Single trials vary: one run whose provider cache misses costs two to three times another, on either site.
 
 ## Accuracy gate for new Markdown candidates
 
