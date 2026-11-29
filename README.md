@@ -119,6 +119,8 @@ Without a theme the site uses the neutral built-in look. Pass `--theme` with a t
 | Built-in theme | Look |
 | --- | --- |
 | `graalvm` | GraalVM logo, favicon and colors, with no footer text or links |
+| `elide` | Elide's colors, JetBrains Mono, logo and mark, and footer links to elide.dev and elide.help ([company and library brands](#company-and-library-brands)) |
+| `neutral` | The default look, named |
 
 | Entry point | Theme |
 | --- | --- |
