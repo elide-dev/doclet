@@ -41,6 +41,17 @@ class ElideDocletTest {
   }
 
   @Test
+  void rendersBuiltInThemeByName(@TempDir Path directory) throws Exception {
+    var docs = generate(directory, List.of("--module-name", "catalogue", "--theme", "graalvm"));
+    assertTrue(Files.readString(docs.resolve("assets/theme.css")).contains("#246785"));
+    assertTrue(Files.isRegularFile(docs.resolve("assets/logo-light.svg")));
+    var index = Files.readString(docs.resolve("index.html"));
+    assertTrue(index.contains("catalogue"));
+    assertFalse(index.contains("Example API"));
+    assertFalse(index.contains("Theme gallery"));
+  }
+
+  @Test
   void leavesOutTheOptionalFilesItIsToldTo(@TempDir Path directory) throws Exception {
     var docs = generate(directory, List.of("--no-markdown", "--no-llms", "--no-model"));
     var page = Files.readString(docs.resolve("default-package/Book.html"));

@@ -24,12 +24,13 @@ package dev.elide.apidocs.dokka
  * }
  * ```
  *
- * `moduleName` defaults to Dokka's own. A link's value is a URL laid out as Javadoc lays out pages,
- * or an object with the URL and its `layout` (`javadoc` or `dokka`). `jsRuntime` falls back to
- * `APIDOCS_JS_RUNTIME`, then to `bun` and `node` on `PATH`. `signatureFormatter` is the Elide
- * executable whose ktfmt (Kotlin) and google-java-format (Java) lay out the signatures, as the
- * doclet's `--signature-formatter` is; `none` keeps every signature on one line, and without it the
- * plugin looks for `elide` on `PATH`. Unknown options are an error.
+ * `moduleName` defaults to Dokka's own. `theme` is a theme file or the name of a built-in theme
+ * such as `graalvm`. A link's value is a URL laid out as Javadoc lays out pages, or an object with
+ * the URL and its `layout` (`javadoc` or `dokka`). `jsRuntime` falls back to `APIDOCS_JS_RUNTIME`,
+ * then to `bun` and `node` on `PATH`. `signatureFormatter` is the Elide executable whose ktfmt
+ * (Kotlin) and google-java-format (Java) lay out the signatures, as the doclet's
+ * `--signature-formatter` is; `none` keeps every signature on one line, and without it the plugin
+ * looks for `elide` on `PATH`. Unknown options are an error.
  */
 internal data class Options(
   val moduleName: String? = null,

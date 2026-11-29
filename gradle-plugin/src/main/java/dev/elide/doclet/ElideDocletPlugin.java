@@ -1,6 +1,7 @@
 package dev.elide.doclet;
 
 import dev.elide.apidocs.model.Api;
+import dev.elide.apidocs.render.Themes;
 import java.io.File;
 import java.net.URISyntaxException;
 import java.util.List;
@@ -32,8 +33,13 @@ public final class ElideDocletPlugin implements Plugin<Project> {
           var theme = project.getProviders().gradleProperty("elideDoclet.theme");
           if (theme.isPresent()) {
             var file = project.file(theme.get());
-            options.addStringOption("-theme", file.getAbsolutePath());
-            task.getInputs().file(file);
+            if (!file.exists() && Themes.isBuiltIn(theme.get())) {
+              // A built-in theme travels in the doclet jar, which is already an input.
+              options.addStringOption("-theme", theme.get());
+            } else {
+              options.addStringOption("-theme", file.getAbsolutePath());
+              task.getInputs().file(file);
+            }
           }
           var guides = project.getProviders().gradleProperty("elideDoclet.guides");
           if (guides.isPresent()) {

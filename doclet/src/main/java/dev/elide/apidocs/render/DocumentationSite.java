@@ -17,7 +17,11 @@ public final class DocumentationSite {
     write(model, output, theme, runtime, sourceRef, RenderEngine.Outputs.ALL);
   }
 
-  /** Writes the site with only the optional files that {@code outputs} names. */
+  /**
+   * Writes the site with only the optional files that {@code outputs} names. {@code theme} is a
+   * theme file or the name of a built-in theme ({@link Themes}), or {@code null} for the neutral
+   * default.
+   */
   public static void write(
       Api.Model model,
       Path output,
@@ -34,7 +38,7 @@ public final class DocumentationSite {
               DocumentationSite.class, Files.createDirectory(work.resolve("renderer")));
       var input = Files.writeString(work.resolve("api.json"), Json.write(model, false));
       new ExternalRuntime(executable, renderer, 1800)
-          .render(input, theme, output, sourceRef, outputs);
+          .render(input, Themes.resolve(theme, work), output, sourceRef, outputs);
     } finally {
       try (var files = Files.walk(work)) {
         for (var file : files.sorted(Comparator.reverseOrder()).toList()) Files.delete(file);
