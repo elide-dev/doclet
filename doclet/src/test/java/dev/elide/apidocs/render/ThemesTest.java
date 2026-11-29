@@ -108,6 +108,20 @@ class ThemesTest {
     assertFalse(Themes.isBuiltIn(null));
   }
 
+  @Test
+  void selectsRendererPresetsByName(@TempDir Path directory) throws Exception {
+    assertTrue(Themes.names().containsAll(List.of("graalvm", "elide", "neutral")));
+    assertTrue(Themes.isBuiltIn("elide"));
+    // The renderer resolves its own presets: the name becomes a theme that extends the preset.
+    assertEquals(Map.of("extends", "elide"), read(Themes.resolve(Path.of("elide"), directory)));
+    // A file that extends a renderer preset is the renderer's to merge, so it passes unchanged.
+    var own =
+        Files.writeString(
+            directory.resolve("mine.json"),
+            "{\"extends\": \"elide\", \"library\": {\"name\": \"Mine\"}}");
+    assertEquals(own, Themes.resolve(own, directory));
+  }
+
   @SuppressWarnings("unchecked")
   private static Map<String, Object> read(Path file) throws Exception {
     return (Map<String, Object>) new Themes.Reader(Files.readString(file)).document();

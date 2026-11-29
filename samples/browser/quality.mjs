@@ -61,8 +61,13 @@ try {
       assert.match(response.headers.get("content-type"), /ndjson/);
       const contracts = await response.text();
       const records = contracts.trim().split("\n").map(JSON.parse);
-      const index = await (await fetch(new URL("index-all.md", module))).text();
-      assert.ok(Buffer.byteLength(index) < Buffer.byteLength(contracts), resource);
+      // index-all.md is a directory of one file per first letter; each file's lines name a declaration, its summary
+      // and the address to cite.
+      const directory = await (await fetch(new URL("index-all.md", module))).text();
+      const parts = [...directory.matchAll(/^- \[[^\]]+\]\((index-all\/[^)]+\.md)\): \d+ declarations?$/gm)].map(m => m[1]);
+      assert.ok(parts.length > 1, resource);
+      const index = (await Promise.all(parts.map(async part => (await fetch(new URL(part, module))).text()))).join("\n");
+      assert.ok(Buffer.byteLength(directory) < Buffer.byteLength(contracts), resource);
       const lookups = resource === java
         ? [
             ["example.runtime.BuildPlan.defaults(String)", "example/runtime/BuildPlan.html#defaults(java.lang.String)"],
@@ -78,19 +83,17 @@ try {
         assert.ok(records.some(record => record.symbol === symbol &&
           decodeURIComponent(record.href) === target), symbol);
         const label = symbol.slice((resource === java ? "example.runtime." : "example.").length);
-        const prefix = "- [`" + label + "`](";
-        const row = index.split("\n").find(line => line.startsWith(prefix));
+        const row = index.split("\n").find(line => line.startsWith("- `" + label + "`"));
         assert.ok(row, symbol);
-        const dest = row.slice(prefix.length).split("), ")[0];
-        assert.equal(decodeURIComponent(dest), target.replace(".html", ".md"), symbol);
+        assert.equal(decodeURIComponent(row.split(" — ").pop()), target, symbol);
       }
       const advertised = await page.locator('head link:is([rel=alternate], [rel=help], [rel=describedby], [rel=index])')
         .evaluateAll(links => links.map(link => new URL(link.href).pathname.split("/").pop()));
       assert.deepEqual(advertised, [resource.split("/").pop().replace(/\.html$/, ".md"),
-        "index-all.md", "llms.txt", "llms-full.txt", "contracts.ndjson", "api.json"]);
-      assert.match(await page.locator('link[rel="index"]').getAttribute("title"), /Type\.member or behavior.*declaring type and overload/);
+        "index-all.md", "llms.txt", "llms-full.txt", "contracts.ndjson"]);
+      assert.match(await page.locator('link[rel="index"]').getAttribute("title"), /first letter's file: index-all\/[A-Z]\.md has \w+/);
       const llms = await (await fetch(new URL("llms.txt", module))).text();
-      assert.match(llms, /\[Alphabetical index\]\(index-all\.md\).*`Type\.member`.*behavior.*declaring type and overload/);
+      assert.match(llms, /\[Alphabetical index\]\(index-all\.md\): one file per first letter.*address to cite.*declaring type and overload/);
       assert.match(llms, /\[Declaration contracts\]\(contracts\.ndjson\).*known `Type\.member`/);
       const anchors = await page.locator("[id]").evaluateAll(nodes => nodes.map(node => node.id));
       const members = records.filter(record => new URL(record.href, module).pathname === new URL(page.url()).pathname);
@@ -142,11 +145,9 @@ try {
       for (const anchor of expected) assert.ok(lines.some(line => line.endsWith("#" + anchor + "`")), anchor);
       assert.ok(!markdown.includes("## API at a glance"), resource);
     }
-    const jsonld = await page
-      .locator('script[type="application/ld+json"]')
-      .first()
-      .textContent();
-    assert.ok(JSON.parse(jsonld)["@context"]);
+    // Structured data needs absolute URLs: pages carry it only when the theme sets baseUrl, and then it must parse.
+    const graphs = page.locator('script[type="application/ld+json"]');
+    if (await graphs.count()) assert.ok(JSON.parse(await graphs.first().textContent())["@context"]);
     const target =
       resource === guide
         ? "BuildPlan.defaults"

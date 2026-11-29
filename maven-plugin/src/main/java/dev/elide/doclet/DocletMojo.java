@@ -22,6 +22,9 @@ import org.apache.maven.project.MavenProject;
 /** Runs Maven's Javadoc goal with the doclet from this plugin's class path. */
 public final class DocletMojo extends AbstractMojo {
   private File theme;
+  private boolean standalone;
+  private boolean precompress;
+
   private File guides;
   private String signatureFormatter;
   private String problems;
@@ -46,7 +49,7 @@ public final class DocletMojo extends AbstractMojo {
       }
       if (theme != null && !theme.exists() && Themes.isBuiltIn(theme.getName())) {
         // Maven resolves the parameter as a file below the project; a missing file with a built-in
-        // theme's name selects that theme from the doclet jar.
+        // theme's name selects that theme from the doclet jar or the renderer.
         arguments.add("--theme");
         arguments.add(theme.getName());
       } else if (theme != null) {
@@ -57,6 +60,8 @@ public final class DocletMojo extends AbstractMojo {
             MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(theme.toPath()));
         arguments.add("# Theme SHA-256: " + HexFormat.of().formatHex(digest));
       }
+      if (standalone) arguments.add("--standalone");
+      if (precompress) arguments.add("--precompress");
       if (guides != null) {
         arguments.add("--guides");
         arguments.add(quoted(guides.getAbsolutePath()));

@@ -42,7 +42,24 @@ python3 scripts/query_docs.py build/docs 'What does Client.connect return?' --ht
 
 A local HTML file also works. Use `--site-root` for an entry below the documentation root. The generated-site reader expects Markdown or a declaration contract index. To query standard Javadoc, pass `--format html`. For an ambiguous lookup, `--candidates 3` returns up to three citable declarations sharing the same excerpt budget.
 
-Every page holds only its own path through the navigation tree: its package, that package’s types, and the current type’s nested types. The whole tree is loaded once from `assets/nav.js`, which works from `file://` too, so a page’s size follows its own content rather than the size of the library.
+Pages are outlined by default: each holds its own content and leaves everything every page shares to files under `assets/`, all of which work from `file://` too.
+
+- The navigation tree comes from `assets/nav.js`. Without JavaScript the navigator is one link to the overview, which lists every package and type.
+- Script-only controls are short custom elements (`<api-search>`, `<api-theme>`, `<api-toggle>`, `<api-filter>`, `<api-formats>`) that `assets/boot.js` expands as the page is parsed, before first paint.
+- Icons, kind glyphs and "No description." come from the stylesheet, and the theme's tokens are the end of the one stylesheet.
+- Markup is minified: attributes are unquoted where HTML allows, and end tags HTML infers are left out. An `id` and an `href` keep their quotes, as agents search for `id="name(params)"` and list links with `grep -o 'href="[^"]*"'`. Each block element still starts a new line, so the head, the breadcrumbs and each declaration can be read a line at a time.
+- The overview lists each package's types by name, and its script links them; a note at the top of the page tells an agent the path rule (`org/example/Type.html`, with `Type.md` beside it) and how to read one declaration.
+- Search engines get structured data on every page when the theme sets `baseUrl`, which its absolute URLs need. Without one, pages carry none.
+
+A page’s size follows its own content rather than the size of the library. On TruffleCEL, the 68 HTML pages total about 600 KB with the default theme (56 KB gzipped, 140 KB of text), against 1.63 MB for stock Javadoc’s 75 (116 KB gzipped, 247 KB of text).
+
+A page states each fact once. A member’s row is its one signature: closed, it shows the return type, name and parameter types; open, the whole declaration, with a button that copies it. A type in the signature shows its card on hover and goes to its page on a click. The row’s summary sentence is drawn from the first sentence of the description it opens to. Parameters and results list only what the signature does not say: their documentation, nullness and defaults. Members are styled by their place in the page, not by classes.
+
+In Markdown, a member's first line holds its anchor, signature, first sentence and the address to cite, so a search for its name or summary returns all four; the rest of its description follows a sentence per line, so a search with lines of context shows that member and not the ones after it. `index-all.md` names one file per first letter (`index-all/D.md` for `decode`), each a few kilobytes of declarations with their summaries and addresses.
+
+For pages that work as single files, pass `--standalone` (Gradle `elideDoclet.standalone=true`, Maven `<standalone>true</standalone>`). Each page then carries the whole navigator, its stylesheets and its scripts, and its favicon and logos as data URLs. Fonts and the search index stay in `assets/`, and a page opened by itself falls back to the reader’s fonts.
+
+For a server that sends precompressed files, pass `--precompress` (Gradle `elideDoclet.precompress=true`, Maven `<precompress>true</precompress>`). Each text file then gets its Brotli (`.br`) and zstd (`.zst`) forms beside it. `.ignore` keeps them out of recursive searches.
 
 External `{@snippet file=...}` and `{@snippet class=...}` examples resolve as they do in the standard doclet: from the documented package's `snippet-files` directory, or from the roots of `--snippet-path <dir>[:<dir>...]`. A `region` selects the lines between `@start region=...` and its `@end`. Markup comments (`@start`, `@end`, `@highlight`, `@replace`, `@link`) are removed, and `@replace` applies its replacement. A snippet file or region that cannot be found is a `snippet` problem (see `--problems`).
 
@@ -102,6 +119,8 @@ Without a theme the site uses the neutral built-in look. Pass `--theme` with a t
 | Built-in theme | Look |
 | --- | --- |
 | `graalvm` | GraalVM logo, favicon and colors, with no footer text or links |
+| `elide` | Elide's colors, JetBrains Mono, logo and mark, and footer links to elide.dev and elide.help ([company and library brands](#company-and-library-brands)) |
+| `neutral` | The default look, named |
 
 | Entry point | Theme |
 | --- | --- |
@@ -190,6 +209,45 @@ The JDK builds standard Javadoc from the same Java sources. Each variant uses th
 
 The offline run measures page and evidence retrieval across all six variants. Account runs also check the answer against the fixture's expected pattern and require the expected evidence in the retrieved page. Inspect the recorded answers when comparing models. To use a different reader, pass `--reader './your-wrapper'` and `--reader-label 'model and settings'`; the wrapper reads a prompt on stdin and writes an answer to stdout. The default report is `.dev/quality/doc-evals.json`.
 
+### Results: six models over HTTP
+
+Each answer is a cold agent: a fresh CLI process with an empty working directory, one of ten [Commons Codec questions](samples/evals/codec/questions.json), a 60-second budget, and the site served over local HTTP, so it can only fetch pages, as it would from a hosted reference. It starts at `index.html` and must quote the declaration and cite its exact address (`Page.html#anchor`). An answer is grounded when it states the right behavior and cites the right overload. Both sites are built from the same sources with JDK 25: stock Javadoc, and this doclet with its defaults. Costs are at API list prices; Claude cache writes are taken at 1.25× input.
+
+| Model | Grounded | Input tokens | Output tokens | Est. cost | Wall time |
+| --- | --- | --- | --- | --- | --- |
+| GPT-6 Luna | 🟢 8/10 → 10/10 | 🟢 1.30M → 1.24M | 🟢 6,558 → 5,599 | 🟢 $0.032 → $0.030 | 🟢 202 s → 178 s |
+| GPT-6.2 Sol | ⚪ 30/30 → 30/30 | ⚪ 2.25M → 2.26M | 🟢 9,245 → 9,236 | ⚪ $0.93 → $0.94 | ⚪ 375 s → 381 s |
+| GPT-6.2 Astra | ⚪ 10/10 → 10/10 | 🟢 760K → 673K | 🟢 3,320 → 3,083 | 🟢 $1.00 → $0.90 | 🟢 167 s → 155 s |
+| Claude Sonnet 5.5 | ⚪ 10/10 → 10/10 | 🟢 297K → 216K | 🟢 8,382 → 6,974 | 🟢 $0.20 → $0.19 | 🟢 103 s → 88 s |
+| Claude Opus 5.5 | 🟢 9/10 → 10/10 | 🟢 236K → 215K | 🟢 8,656 → 7,490 | 🟢 $0.33 → $0.32 | ⚪ 124 s → 126 s |
+| Claude Fable 5.2 | ⚪ 10/10 → 10/10 | ⚪ 293K → 294K | 🟢 9,428 → 8,750 | ⚪ $0.81 → $0.85 | 🟢 115 s → 107 s |
+| **Total** | 🟢 77/80 → 80/80 | 🟢 5.14M → 4.91M | 🟢 45,589 → 41,132 | 🟢 $3.32 → $3.23 | 🟢 1085 s → 1036 s |
+
+🟢 ours better · ⚪ equal or at most 5% worse (a pass) · 🔴 ours worse by more
+
+| Model | Docs | Grounded | Input tokens | Cached input | Output tokens | Est. cost | Wall time |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GPT-6 Luna | Stock Javadoc | 8/10 | 1,304,464 | 1,128,448 | 6,558 | $0.03 | 202 s |
+| GPT-6 Luna | Elide doclet | 10/10 | 1,243,426 | 1,080,576 | 5,599 | $0.03 | 178 s |
+| GPT-6.2 Sol | Stock Javadoc | 30/30 | 2,250,141 | 1,925,760 | 9,245 | $0.93 | 375 s |
+| GPT-6.2 Sol | Elide doclet | 30/30 | 2,263,528 | 1,936,256 | 9,236 | $0.94 | 381 s |
+| GPT-6.2 Astra | Stock Javadoc | 10/10 | 759,578 | 685,568 | 3,320 | $1.00 | 167 s |
+| GPT-6.2 Astra | Elide doclet | 10/10 | 673,202 | 606,464 | 3,083 | $0.90 | 155 s |
+| Claude Sonnet 5.5 | Stock Javadoc | 10/10 | 296,640 | 258,847 | 8,382 | $0.20 | 103 s |
+| Claude Sonnet 5.5 | Elide doclet | 10/10 | 216,300 | 176,694 | 6,974 | $0.19 | 88 s |
+| Claude Opus 5.5 | Stock Javadoc | 9/10 | 235,521 | 211,980 | 8,656 | $0.33 | 124 s |
+| Claude Opus 5.5 | Elide doclet | 10/10 | 214,838 | 189,261 | 7,490 | $0.32 | 126 s |
+| Claude Fable 5.2 | Stock Javadoc | 10/10 | 293,045 | 254,439 | 9,428 | $0.81 | 115 s |
+| Claude Fable 5.2 | Elide doclet | 10/10 | 293,865 | 248,427 | 8,750 | $0.85 | 107 s |
+
+One trial per model, except GPT-6.2 Sol, whose cost was within a cache miss of stock and was run three times. Token counts include cached input. Wall time includes CLI startup, tool calls and hosted inference. Changes to the grader, each accepting a correct answer its pattern had missed, are listed in [GRADER.md](docs/climb/experiments/six-model/GRADER.md).
+
+```sh
+scripts/build-eval-codec
+python3 docs/climb/experiments/six-model/run.py .dev/eval-codec/markdown .dev/eval-codec/javadoc .dev/six-model --http
+python3 docs/climb/experiments/six-model/report.py .dev/six-model --compare
+```
+
 ## Branding
 
 The default theme uses the library name. Supply a JSON theme to change the header, light and dark colors, logos, navigation, footer, and source links. For example, save this as `docs/theme.json`:
@@ -213,6 +271,38 @@ The default theme uses the library name. Supply a JSON theme to change the heade
 | Maven | Add `<configuration><theme>${project.basedir}/docs/theme.json</theme></configuration>` to the plugin |
 
 For a logo, set `logo.light` and `logo.dark` to SVG markup and `logo.alt` to its accessible name. Set `baseUrl` to generate canonical URLs and a sitemap. The renderer accepts the complete [theme definition](https://github.com/elide-dev/components/blob/84a7ea0c8aedf0fa3ee36a40be6c03afbe542671/packages/apidocs/src/theme.ts).
+
+### Company and library brands
+
+A theme can name two brands. `company` is the maker of many libraries: its `name`, `logo`, square `mark` and `url`. `library` is one library's own `name`, `logo` and `mark`. Without a library brand, pages carry the company's logo and use its mark as the favicon. With one, the top bar shows the company's mark, linked to the company's `url`, then the library's logo and name, and the library's mark becomes the favicon. A logo or mark may be SVG markup or the path of an `.svg` file, relative to the theme file.
+
+The `elide` preset is Elide's company brand: Elide's colors, JetBrains Mono, the Elide lockup and mark, and footer links to elide.dev and elide.help. Pass `--theme elide` (Gradle `elideDoclet.theme=elide`, Maven `<theme>elide</theme>`) to use it as is, or extend it for one of Elide's libraries:
+
+```json
+{
+  "extends": "elide",
+  "library": {
+    "name": "TruffleCEL",
+    "logo": { "light": "trufflecel-logo-light.svg", "dark": "trufflecel-logo-dark.svg", "alt": "" },
+    "mark": "trufflecel-mark.svg"
+  }
+}
+```
+
+Leave `logo.alt` empty when the library's name follows the logo, so screen readers do not hear it twice.
+
+### Fonts
+
+A theme may ship font files (`fonts`, as the `elide` preset ships JetBrains Mono) or load families from a font service with `fontStylesheets`, such as Google Fonts:
+
+```json
+{
+  "fontStylesheets": ["https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap"],
+  "tokens": { "light": { "font-sans": "\"Inter\", system-ui, sans-serif" } }
+}
+```
+
+Pages load these stylesheets only when served. Opened from disk, they make no outside requests and use the fallbacks in each family's stack.
 
 ## Standard doclet options
 

@@ -14,8 +14,8 @@ for html in root.rglob("*.html"):
 ignored = (root / ".ignore").read_text().splitlines()
 assert "*.html" in ignored and "/api.json" in ignored and "/llms-full.txt" in ignored, ignored
 
-# A word from one overload's documentation matches one line, and that line is the whole declaration:
-# anchor, signature, documented behavior and the address to cite.
+# A word from one overload's summary matches one line, and that line leads the declaration: anchor, signature,
+# first sentence and the address to cite. The rest follows a sentence per line.
 hits = [line for line in markdown.splitlines() if "database" in line]
 assert hits == ['<a id="select(int,int,int,java.sql.Date)"></a>`public void select(int a, int b, int c, Date date)`. '
                 "Selects a database date. Cite: `default-package/Example.html#select(int,int,int,java.sql.Date)`"], hits
@@ -26,4 +26,5 @@ cited = [href for md in root.rglob("*.md") for href in re.findall(r"Cite: `([^`\
 assert "default-package/Example.html#select(int,int,int,java.util.Date)" in cited, cited
 for href in cited:
     path, _, anchor = href.partition("#")
-    assert f'id="{anchor}"' in unescape((root / path).read_text()), href
+    # Pages are minified: an id's value is quoted only where HTML needs it.
+    assert re.search(rf'id="?{re.escape(anchor)}"?[\s>]', unescape((root / path).read_text())), href

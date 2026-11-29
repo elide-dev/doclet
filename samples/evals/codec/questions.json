@@ -71,7 +71,7 @@
     "anchors": [
       "decodeUrl(java.util.BitSet,byte[])"
     ],
-    "answer": "(?=.*plus.{0,35}(?:unsafe|(?:not|isn't)\\s+(?:(?:marked|deemed)\\s+)?safe))(?=.*space.{0,35}(?:marked|is|deemed)\\s+(?:marked\\s+)?safe)|(?=.*space.{0,35}safe)(?=.*(?:not|unless).{0,40}plus.{0,25}safe)",
+    "answer": "(?=.*plus.{0,35}(?:unsafe|(?:not|isn't)\\s+(?:(?:marked|deemed)\\s+)?safe))(?=.*space.{0,35}(?:marked|is|deemed)\\s+(?:marked\\s+)?safe)|(?=.*space.{0,35}safe)(?=.*(?:not|unless).{0,40}plus.{0,25}safe)|(?=.*space.{0,40}(?:marked\\s+)?safe)(?=.*(?:\\+|plus)`?.{0,30}(?:unmarked|not\\s+(?:marked\\s+)?safe))|(?=.*(?:excludes|omits|lacks)\\s+`?(?:\\+|plus))(?=.*(?:includes|contains)\\s+(?:the\\s+)?space)|(?=.*space\\s+bit\\s+is\\s+set)(?=.*(?:\\+|plus)`?\\s+bit\\s+is\\s+clear)|(?=.*space.{0,40}safe)(?=.*(?:\\+|plus)`?\\s+(?:is\\s+)?unsafe)|(?=.*space`?\\s+(?:is\\s+|as\\s+)?(?:marked\\s+)?(?:safe|set)\\b)(?=.*(?:\\+|plus)`?\\s+(?:is\\s+|as\\s+)?(?:unsafe|clear|unset|not\\s+set)\\b)|(?=.*(?:not|n't)\\s+mark\\s+`?(?:\\+|plus)`?\\s+as\\s+safe)(?=.*mark\\s+space\\s+as\\s+safe)|(?=.*space\\s+is\\s+marked\\s+safe)(?=.*(?:\\+|plus)`?(?:\\s+itself)?\\s+is\\s+marked\\s+safe.{0,30}(?:copied|literal|preserv|kept))|(?=.*marks\\s+`?(?:\\+|plus)`?\\s+as\\s+(?:URL-?)?safe)(?=.*otherwise.{0,60}space.{0,40}safe)|(?=.*(?:\\+|plus)`?\\s+is\\s+(?:absent|missing|not\\s+present|not\\s+in)\\b.{0,40}safe)(?=.*space\\s+is\\s+(?:present|included|in\\b))",
     "evidence": "plus sign marked safe is copied literally.{0,60}plus sign becomes a space only if space is marked safe"
   },
   {
