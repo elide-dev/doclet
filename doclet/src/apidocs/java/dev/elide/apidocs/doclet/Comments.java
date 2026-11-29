@@ -177,6 +177,7 @@ final class Comments {
   private final Report report;
 
   private final Map<String, CustomTag> customTags;
+  private final Snippets snippets;
 
   Comments(DocTrees trees, Elements elements, Types types, Linker linker, Report report) {
     this(trees, elements, types, linker, report, Map.of());
@@ -189,12 +190,24 @@ final class Comments {
       Linker linker,
       Report report,
       Map<String, CustomTag> customTags) {
+    this(trees, elements, types, linker, report, customTags, new Snippets(null, List.of()));
+  }
+
+  Comments(
+      DocTrees trees,
+      Elements elements,
+      Types types,
+      Linker linker,
+      Report report,
+      Map<String, CustomTag> customTags,
+      Snippets snippets) {
     this.trees = trees;
     this.elements = elements;
     this.types = types;
     this.linker = linker;
     this.report = report;
     this.customTags = customTags;
+    this.snippets = snippets;
   }
 
   /**
@@ -749,17 +762,8 @@ final class Comments {
         case SystemPropertyTree property ->
             events.add(new InlineEvent(new Doc.Code(property.getPropertyName().toString())));
         case SnippetTree snippet -> {
-          if (snippet.getBody() == null) {
-            problem(
-                ctx,
-                Report.Problem.SNIPPET,
-                tree,
-                "The API model cannot represent an external {@snippet}; inline its body");
-          } else {
-            var lang = attributes(ctx, snippet.getAttributes()).get("lang");
-            events.add(
-                new BlockEvent(new Doc.CodeBlock(lang, dedent(snippet.getBody().getBody()))));
-          }
+          var block = snippet(ctx, snippet);
+          if (block != null) events.add(new BlockEvent(block));
         }
         case UnknownInlineTagTree unknown ->
             problem(
@@ -880,6 +884,53 @@ final class Comments {
     }
     var scheme = java.util.regex.Pattern.compile("^([^:/?#]*):").matcher(cleaned);
     return !scheme.find() || SAFE_SCHEMES.contains(scheme.group(1).toLowerCase(Locale.ROOT));
+  }
+
+  /**
+   * The code block of a {@code {@snippet}}: its body, or the external file its {@code file} or
+   * {@code class} attribute names, with the markup applied and only its {@code region}; {@code
+   * null}, after reporting the problem, when the snippet cannot be read.
+   */
+  private Doc.CodeBlock snippet(Ctx ctx, SnippetTree snippet) {
+    var attributes = attributes(ctx, snippet.getAttributes());
+    var lang = attributes.get("lang");
+    var region = attributes.get("region");
+    String text;
+    if (snippet.getBody() != null) {
+      text = snippet.getBody().getBody();
+    } else {
+      var file = attributes.get("file");
+      if (file == null && attributes.get("class") != null) {
+        file = Snippets.classFile(attributes.get("class"));
+      }
+      if (file == null) {
+        problem(ctx, Report.Problem.SNIPPET, snippet, "A {@snippet} needs a body, file or class");
+        return null;
+      }
+      try {
+        text = snippets.read(elements.getPackageOf(ctx.owner()), file);
+      } catch (java.io.IOException e) {
+        text = null;
+      }
+      if (text == null) {
+        problem(
+            ctx,
+            Report.Problem.SNIPPET,
+            snippet,
+            "Cannot find the external snippet "
+                + file
+                + " in the package's snippet-files or the --snippet-path");
+        return null;
+      }
+      if (lang == null) lang = Snippets.language(file);
+    }
+    try {
+      return new Doc.CodeBlock(lang, Snippets.process(text, region));
+    } catch (IllegalArgumentException e) {
+      problem(
+          ctx, Report.Problem.SNIPPET, snippet, "Cannot read the {@snippet}: " + e.getMessage());
+      return null;
+    }
   }
 
   private Map<String, String> attributes(Ctx ctx, List<? extends DocTree> attributes) {
