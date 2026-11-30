@@ -46,6 +46,7 @@ try {
   const origin = line.toString().trim().split(" ").at(-1);
   const base = origin + "/catalog/latest/";
   await promisify(execFile)(process.execPath, [local("./agent-gate.mjs"), base]);
+  await promisify(execFile)(process.execPath, [local("./check.mjs"), origin + "/"]);
   const guide = "guides/handbook/guides/runtime-greetings.html";
   const java = "api/java/example/runtime/BuildPlan.html";
   const kotlin = "api/kotlin/example/Greeter.html";

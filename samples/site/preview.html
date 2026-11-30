@@ -61,7 +61,8 @@ function applyScheme() {
   else root.removeAttribute('data-theme');
 }
 function preview() {
-  frame.src = './' + theme.value + '/' + page.value;
+  const destination = new URL('./' + theme.value + '/' + page.value, document.baseURI);
+  if (frame.src !== destination.href) frame.src = destination.href;
   document.querySelector('#config').href = './themes/' + theme.value + '.json';
 }
 theme.addEventListener('change', preview);
