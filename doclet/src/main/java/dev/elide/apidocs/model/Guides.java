@@ -143,6 +143,7 @@ public final class Guides {
             overview,
             guides),
         model.externals(),
-        packages);
+        packages,
+        model.build());
   }
 }

@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+jar=doclet/.dev/artifacts/jar/elide-doclet/elide-doclet.jar
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+mkdir -p "$work/src/example"
+cat > "$work/src/example/Widget.java" <<'JAVA'
+package example;
+/** A widget. */
+public class Widget {
+  /** A nested type. */
+  public static class Nested {}
+}
+JAVA
+cat > "$work/src/module-info.java" <<'JAVA'
+/** Example runtime module. */
+module example.widgets { exports example; }
+JAVA
+
+javac --release 8 -d "$work/base" "$work/src/example/Widget.java"
+javac --release 17 -d "$work/versioned" "$work/src/example/Widget.java"
+javac --release 11 -d "$work/mod" "$work/src/module-info.java" "$work/src/example/Widget.java"
+jmod create --class-path "$work/mod" "$work/widgets.jmod"
+
+cat > "$work/reachability-metadata.json" <<'JSON'
+{
+  "reflection": [{"type": "example.Widget$Nested", "methods": [{"name": "<init>", "parameterTypes": []}],
+                  "condition": {"typeReached": "example.Widget"}}],
+  "resources": [{"glob": "example/*.txt"}]
+}
+JSON
+cat > "$work/coverage.xml" <<'XML'
+<!DOCTYPE report SYSTEM "https://invalid.example/report.dtd">
+<report name="coverage"><counter type="LINE" covered="3" missed="1"/></report>
+XML
+printf '<testsuites><testsuite tests="2" failures="1"><testcase name="first"/></testsuite></testsuites>' > "$work/test results.xml"
+cat > "$work/report.html" <<'HTML'
+<h1>Build report</h1>
+<script>document.title = "Native Image & JVM"; const version = 'report';</script>
+HTML
+printf '{"bomFormat":"CycloneDX"}' > "$work/bom.json"
+python3 - "$work" <<'PYTHON'
+import sys
+from pathlib import Path
+from zipfile import ZipFile
+root = Path(sys.argv[1])
+for name, multi_release in [('widgets.jar', 'true'), ('disabled.jar', 'false')]:
+    with ZipFile(root / name, 'w') as jar:
+        jar.writestr('META-INF/MANIFEST.MF', f'Manifest-Version: 1.0\nMulti-Release: {multi_release}\n\n')
+        for item in (root / 'base').rglob('*.class'):
+            jar.write(item, item.relative_to(root / 'base'))
+        for item in (root / 'versioned').rglob('*.class'):
+            jar.write(item, 'META-INF/versions/17/' + str(item.relative_to(root / 'versioned')))
+        jar.write(root / 'mod/module-info.class', 'module-info.class')
+        if multi_release == 'true':
+            jar.writestr('META-INF/native-image/example/widgets/native-image.properties',
+                         'Args=--features=example.Widget$Nested -H:+ReportExceptionStackTraces\n'
+                         'JavaArgs=-Xmx1g\nImageName=widgets\n')
+            jar.writestr('META-INF/native-image/example/widgets/reflect-config.json',
+                         '[{"name":"example.Widget","allDeclaredMethods":true}]')
+            jar.writestr('META-INF/services/com.oracle.svm.core.feature.AutomaticallyRegisteredFeatureServiceRegistration',
+                         '# Example provider\nexample.Widget$Nested # generated provider\n')
+PYTHON
+
+doclet=(-quiet -doclet dev.elide.doclet.ElideDoclet -docletpath "$jar" --signature-formatter none)
+inputs=(
+  --graalvm-metadata "$work/reachability-metadata.json"
+  --jvm-artifact "$work/widgets.jar"
+  --jvm-artifact "$work/widgets.jmod"
+  --jvm-artifact "$work/disabled.jar"
+  --jvm-artifact "$work/mod"
+  --attachment junit "$work/test results.xml"
+  --attachment coverage "$work/coverage.xml"
+  --attachment native-image "$work/report.html"
+  --attachment sbom "$work/bom.json"
+)
+javadoc "${doclet[@]}" -d "$work/docs" "${inputs[@]}" "$work/src/example/Widget.java"
+javadoc "${doclet[@]}" -d "$work/plain" "$work/src/example/Widget.java"
+javadoc "${doclet[@]}" -d "$work/model" --model-only --js-runtime "$work/no-runtime" \
+  "${inputs[@]}" "$work/src/example/Widget.java"
+
+python3 - "$work" <<'PYTHON'
+import json
+import sys
+from pathlib import Path
+from zipfile import ZipFile
+
+work = Path(sys.argv[1])
+docs = work / 'docs'
+build = json.loads((docs / 'api.json').read_text())['build']
+assert sorted(file.name for file in (work / 'model').iterdir()) == ['api.json']
+assert json.loads((work / 'model/api.json').read_text())['build'] == build
+assert 'build' not in json.loads((work / 'plain/api.json').read_text())
+assert 'Build information' not in (work / 'plain/index.html').read_text()
+assert not (work / 'plain/build-info').exists()
+
+root, release, jmod, disabled, directory = build['classes']['example.Widget$Nested']
+assert [(f.get('release'), f['major'], f['minor']) for f in (root, release, jmod, disabled, directory)] == [
+    (None, 52, 0), (17, 61, 0), (None, 55, 0), (None, 52, 0), (None, 55, 0)
+]
+assert build['artifacts'][0]['multiRelease'] and build['artifacts'][0]['releases'] == [17]
+assert build['artifacts'][1]['format'] == 'jmod'
+assert build['artifacts'][1]['modules'][0]['exports'] == ['example']
+assert 'multiRelease' not in build['artifacts'][2]
+assert build['attachments'][0]['summary'] == {'Tests': '2', 'Failures': '1', 'Errors': '0', 'Skipped': '0'}
+assert build['attachments'][1]['summary'] == {'Lines covered': '3 / 4'}
+assert all('preview' not in build['attachments'][i] for i in (0, 1, 3))
+preview = build['attachments'][2]['preview']
+assert preview == 'build-info/previews/report-3.html'
+assert not (work / 'model' / preview).exists()
+wrapped = (docs / preview).read_text()
+assert 'sandbox="allow-scripts" srcdoc=' in wrapped
+assert 'Content-Security-Policy' in wrapped and "default-src 'none'" in wrapped
+assert '&lt;script&gt;document.title = "Native Image &amp; JVM"; const version = &#39;report&#39;;' in wrapped
+assert '<script>' not in wrapped
+for attachment in build['attachments']:
+    with ZipFile(docs / attachment['file']) as zip:
+        name, = zip.namelist()
+        assert name == attachment['name']
+        assert zip.read(name) == (work / name).read_bytes()
+
+def includes(path, *needles):
+    content = (docs / path).read_text()
+    for needle in needles:
+        assert needle in content, (path, needle)
+
+includes('index.html', 'build-info/native-image.html', 'build-info/jvm-artifacts.html', 'build-info/attachments.html')
+includes('example/Widget.Nested.html', 'bytecode 52.0', 'bytecode 61.0', '../build-info/jvm-artifacts.html#artifact-1')
+includes('example/Widget.Nested.md', 'bytecode 52.0', 'bytecode 61.0')
+includes('build-info/native-image.html', 'Reflection', 'typeReached', 'JavaArgs', '-Xmx1g', 'Automatic feature service providers',
+         'Native Image features', '../example/Widget.Nested.html', 'jvm-artifacts.html#artifact-1', 'Native Image report',
+         '<template><iframe', 'Open full report', 'previews/report-3.html')
+assert 'previews/report-3.html' not in (docs / 'build-info/attachments.html').read_text()
+assert 'document.title =' not in (docs / 'build-info/native-image.html').read_text()
+includes('build-info/jvm-artifacts.html', 'JPMS', 'example.widgets', 'META-INF/versions/17/',
+         'Versioned entries without Multi-Release: true', 'native-image.html#native-source-')
+includes('build-info/attachments.html', 'test results.xml', '3 / 4', 'SBOM', 'downloads/attachment-1.zip')
+includes('build-info/native-image.md', 'typeReached', '../example/Widget.Nested.md', 'previews/report-3.html')
+includes('llms-full.txt', 'build-info/native-image.md', 'build-info/downloads/attachment-1.zip')
+includes('assets/search-index.js', 'build-info/native-image.html')
+PYTHON
+
+# Rebuilding in place removes only the managed build information that is no longer generated.
+printf 'Keep this file.\n' > "$work/docs/build-info/custom.txt"
+javadoc "${doclet[@]}" -d "$work/docs" --no-markdown --standalone \
+  --attachment junit "$work/test results.xml" "$work/src/example/Widget.java"
+test -s "$work/docs/build-info/attachments.html"
+test ! -e "$work/docs/build-info/attachments.md"
+test ! -e "$work/docs/build-info/native-image.html"
+test ! -e "$work/docs/build-info/previews/report-3.html"
+test ! -e "$work/docs/build-info/jvm-artifacts.html"
+test -s "$work/docs/build-info/downloads/attachment-1.zip"
+test ! -e "$work/docs/build-info/downloads/attachment-2.zip"
+javadoc "${doclet[@]}" -d "$work/docs" "$work/src/example/Widget.java"
+test ! -e "$work/docs/build-info/attachments.html"
+test ! -e "$work/docs/build-info/downloads/attachment-1.zip"
+test -s "$work/docs/build-info/custom.txt"

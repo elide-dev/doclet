@@ -14,7 +14,74 @@
         "schema": { "const": "apidocs/1", "description": "The schema name." },
         "module": { "$ref": "#/$defs/Module" },
         "externals": { "type": "array", "items": { "$ref": "#/$defs/External" }, "description": "Where references outside this model point, by name prefix; the first match wins." },
-        "packages": { "type": "array", "items": { "$ref": "#/$defs/Package" }, "description": "The documented packages, sorted by name." }
+        "packages": { "type": "array", "items": { "$ref": "#/$defs/Package" }, "description": "The documented packages, sorted by name." },
+        "build": { "$ref": "#/$defs/BuildInfo" }
+      }
+    },
+    "BuildInfo": {
+      "description": "Optional information from build files supplied by the documentation caller.",
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "nativeConfigs": { "type": "array", "items": { "$ref": "#/$defs/NativeConfig" } },
+        "attachments": { "type": "array", "items": { "$ref": "#/$defs/Attachment" } },
+        "artifacts": { "type": "array", "items": { "$ref": "#/$defs/Artifact" } },
+        "classes": { "type": "object", "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/ClassFile" } } }
+      }
+    },
+    "NativeConfig": {
+      "type": "object", "additionalProperties": false, "required": ["name"],
+      "properties": {
+        "name": { "type": "string" },
+        "artifact": { "type": "string", "description": "The ID of the archive containing this configuration." },
+        "json": { "type": "string", "description": "The source JSON, including GraalVM schema fields unknown to the renderer." },
+        "properties": { "type": "object", "additionalProperties": { "type": "string" } },
+        "features": { "type": "array", "items": { "type": "string" } },
+        "featureProviders": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "Attachment": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "name", "file"],
+      "properties": {
+        "kind": { "type": "string" },
+        "name": { "type": "string" },
+        "file": { "type": "string", "pattern": "^build-info/downloads/attachment-[0-9]+[.]zip$" },
+        "preview": { "type": "string", "pattern": "^build-info/previews/report-[0-9]+[.]html$", "description": "A sandboxed HTML preview for a Native Image build report." },
+        "summary": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "Artifact": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "format"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "format": { "enum": ["jar", "jmod", "classes"] },
+        "modules": { "type": "array", "items": { "$ref": "#/$defs/JavaModule" } },
+        "multiRelease": { "type": "boolean" },
+        "releases": { "type": "array", "items": { "type": "integer" } }
+      }
+    },
+    "JavaModule": {
+      "type": "object", "additionalProperties": false, "required": ["name"],
+      "properties": {
+        "name": { "type": "string" },
+        "release": { "type": "integer" },
+        "version": { "type": "string" },
+        "open": { "type": "boolean" },
+        "mainClass": { "type": "string" },
+        "requires": { "type": "array", "items": { "type": "string" } },
+        "exports": { "type": "array", "items": { "type": "string" } },
+        "opens": { "type": "array", "items": { "type": "string" } },
+        "uses": { "type": "array", "items": { "type": "string" } },
+        "provides": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "ClassFile": {
+      "type": "object", "additionalProperties": false, "required": ["artifact", "major", "minor"],
+      "properties": {
+        "artifact": { "type": "string" },
+        "release": { "type": "integer", "description": "The archive's version directory, if any." },
+        "major": { "type": "integer" },
+        "minor": { "type": "integer" }
       }
     },
     "Module": {

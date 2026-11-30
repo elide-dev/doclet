@@ -29,9 +29,22 @@ public final class Api {
    * @param module the module's name, version and languages
    * @param externals where references outside this model point, by name prefix
    * @param packages the documented packages, sorted by name
+   * @param build optional metadata and attachments from configured build inputs
    */
   public record Model(
-      String schema, Module module, List<External> externals, List<Package> packages) {}
+      String schema,
+      Module module,
+      List<External> externals,
+      List<Package> packages,
+      BuildInfo build) {
+    public Model(String schema, Module module, List<External> externals, List<Package> packages) {
+      this(schema, module, externals, packages, null);
+    }
+
+    public Model withBuild(BuildInfo info) {
+      return new Model(schema, module, externals, packages, info);
+    }
+  }
 
   /**
    * The documented module.
