@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/elide-dev/doclet/compare/v0.5.0...v0.6.0) (2026-11-30)
+
+
+### Features
+
+* draw a link-preview card for each overview, guide, package and type page ([00d1a52](https://github.com/elide-dev/doclet/commit/00d1a5277a1d868782f12897222a0fb41e5d7a1c))
+* draw a link-preview card for each overview, guide, package and type page ([2a00422](https://github.com/elide-dev/doclet/commit/2a0042292724c9ca7872ad6ce0b6b44788434f81))
+
 ## [0.5.0](https://github.com/elide-dev/doclet/compare/v0.4.0...v0.5.0) (2026-11-29)
 
 
