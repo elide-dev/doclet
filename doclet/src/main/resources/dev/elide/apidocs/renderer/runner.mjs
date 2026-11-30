@@ -22,6 +22,7 @@
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { brotliCompressSync, constants, zstdCompressSync } from "node:zlib";
 import { dirname, isAbsolute, join, normalize, resolve, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 /** The optional outputs each --no-<name> flag leaves out, as render()'s options name them. */
 const FLAGS = { "no-markdown": "markdown", "no-llms": "llms", "no-model": "model" };
@@ -123,9 +124,27 @@ try {
     if (content === undefined) return undefined;
     return typeof content === "string" ? content : readFileSync(inside(resolve(options.assets), content.asset), "utf8") + (content.append ?? "");
   };
+  // Link-preview cards, drawn together by Takumi (social/takumi.mjs and its WebAssembly, beside this runner), which
+  // loads only for a site that has them.
+  const cards = Object.entries(files).filter(([, c]) => typeof c !== "string" && c.card);
+  const drawn = new Map();
+  if (cards.length) {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const { rasterize } = await import(pathToFileURL(join(here, "social", "takumi.mjs")).href);
+    const fonts = new Map();
+    const font = name => fonts.get(name) ?? fonts.set(name, readFileSync(inside(resolve(options.assets), name))).get(name);
+    const pngs = await rasterize(readFileSync(join(here, "social", "takumi.wasm")),
+      cards.map(([, c]) => ({ card: c.card, font: font(c.font), family: c.family, width: 1200, height: 630 })));
+    cards.forEach(([path], i) => drawn.set(path, pngs[i]));
+  }
   for (let [path, content] of Object.entries(files)) {
     const target = inside(out, path);
     mkdirSync(dirname(target), { recursive: true });
+    if (drawn.has(path)) {
+      writeFileSync(target, drawn.get(path));
+      count++;
+      continue;
+    }
     if (options.outputs.standalone && typeof content === "string" && path.endsWith(".html")) content = inlineAssets(content, read);
     // Every page at its fewest bytes (src/minify.ts), after the standalone page has taken in its assets.
     if (typeof content === "string" && path.endsWith(".html") && api.minifyHtml) content = api.minifyHtml(content);

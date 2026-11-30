@@ -42,6 +42,26 @@ class ElideDocletTest {
   }
 
   @Test
+  void drawsLinkPreviewCards(@TempDir Path directory) throws Exception {
+    var theme =
+        Files.writeString(
+            directory.resolve("theme.json"),
+            """
+            {"extends":"elide","baseUrl":"https://docs.example.dev/catalogue/"}
+            """);
+    var docs =
+        generate(directory, List.of("--module-name", "catalogue", "--theme", theme.toString()));
+    // A page someone may share has its own card, which its head names; Takumi draws it as a PNG.
+    var card = docs.resolve("social/default-package/Book.png");
+    var bytes = Files.readAllBytes(card);
+    assertTrue(bytes.length > 1000 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G');
+    assertTrue(
+        Files.readString(docs.resolve("default-package/Book.html"))
+            .contains("https://docs.example.dev/catalogue/social/default-package/Book.png"));
+    assertTrue(Files.isRegularFile(docs.resolve("social/index.png")));
+  }
+
+  @Test
   void rendersBuiltInThemeByName(@TempDir Path directory) throws Exception {
     var docs = generate(directory, List.of("--module-name", "catalogue", "--theme", "graalvm"));
     assertTrue(Files.readString(docs.resolve("assets/apidocs.css")).contains("#246785"));
