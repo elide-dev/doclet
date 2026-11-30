@@ -9,9 +9,16 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(new URL("preview.html", process.argv[2]).href);
   const docs = page.frameLocator("#reference");
-  for (const theme of await page.locator("#theme option").evaluateAll(options => options.map(o => o.value))) {
+  const selectTheme = async theme => {
     await page.selectOption("#theme", theme);
-    await page.waitForFunction(theme => document.querySelector("iframe").contentDocument?.URL.includes("/" + theme + "/"), theme);
+    await page.waitForFunction(theme => {
+      const documentInFrame = document.querySelector("#reference").contentDocument;
+      return documentInFrame?.readyState === "complete" &&
+        new URL(documentInFrame.URL).pathname.includes("/" + theme + "/");
+    }, theme);
+  };
+  for (const theme of await page.locator("#theme option").evaluateAll(options => options.map(o => o.value))) {
+    await selectTheme(theme);
     const target = docs.locator('main a[href="Target.html"]').first();
     await target.hover();
     const card = docs.locator("#apidocs-card:popover-open");
@@ -20,6 +27,7 @@ try {
     await target.press("Escape");
     await card.waitFor({ state: "hidden" });
   }
+  await selectTheme("elide");
   const search = docs.locator("[data-search] input");
   await search.fill("BuildStep");
   await docs.locator("#apidocs-result-0").waitFor();
@@ -36,7 +44,15 @@ try {
   await docs.locator("[data-keys-open]").click();
   await docs.locator("dialog[open]").waitFor();
   await page.keyboard.press("Escape");
-  await page.selectOption("#theme", "elide");
+  // Re-selecting the active controls must not reset a page reached through the reference itself.
+  assert.equal(await page.evaluate(() => {
+    const observer = new MutationObserver(() => {});
+    observer.observe(document.querySelector("#reference"), { attributeFilter: ["src"] });
+    document.querySelector("#theme").dispatchEvent(new Event("change"));
+    const changes = observer.takeRecords().length;
+    observer.disconnect();
+    return changes;
+  }), 0);
   await page.selectOption("#page", "example/runtime/PlanCatalog.html");
   await docs.getByText("safe for concurrent use", { exact: true }).waitFor();
   await page.selectOption("#page", "build-info/native-image.html");
