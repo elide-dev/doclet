@@ -7,7 +7,6 @@ package dev.elide.apidocs.doclet;
 
 import dev.elide.apidocs.model.Api.Token;
 import dev.elide.apidocs.model.Api.TokenKind;
-import java.lang.annotation.Documented;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -37,17 +36,31 @@ final class Tokens {
   private final Linker linker;
   private final Elements elements;
   private final Report report;
+  private final AnnotationPolicy policy;
+  private final String nullnessScope;
   private final List<Token> out = new ArrayList<>();
 
-  private Tokens(Linker linker, Elements elements, Report report) {
+  private Tokens(
+      Linker linker,
+      Elements elements,
+      Report report,
+      AnnotationPolicy policy,
+      String nullnessScope) {
     this.linker = linker;
     this.elements = elements;
     this.report = report;
+    this.policy = policy;
+    this.nullnessScope = nullnessScope;
   }
 
   /** A token list builder. */
-  static Tokens builder(Linker linker, Elements elements, Report report) {
-    return new Tokens(linker, elements, report);
+  static Tokens builder(
+      Linker linker,
+      Elements elements,
+      Report report,
+      AnnotationPolicy policy,
+      String nullnessScope) {
+    return new Tokens(linker, elements, report, policy, nullnessScope);
   }
 
   List<Token> build() {
@@ -82,7 +95,9 @@ final class Tokens {
   private Tokens add(Token token) {
     if (token.kind() == TokenKind.PUNCT
         && !out.isEmpty()
-        && out.getLast().kind() == TokenKind.PUNCT) {
+        && out.getLast().kind() == TokenKind.PUNCT
+        && token.nullnessSource() == null
+        && out.getLast().nullnessSource() == null) {
       out.set(out.size() - 1, Token.of(TokenKind.PUNCT, out.getLast().text() + token.text()));
     } else {
       out.add(token);
@@ -92,49 +107,76 @@ final class Tokens {
 
   /** A reference to a type by its declaration, shown as its name inside its package. */
   Tokens typeName(TypeElement type) {
+    return typeName(type, linker.typeName(type), null);
+  }
+
+  private Tokens typeName(TypeElement type, String name, String source) {
     var ref = linker.ref(type, null);
-    return add(new Token(TokenKind.TYPE, linker.typeName(type), ref.id(), ref.url()));
+    return add(new Token(TokenKind.TYPE, name, ref.id(), ref.url(), null, source));
   }
 
   /** A type use: documented type annotations, the type and its arguments. */
   Tokens type(TypeMirror type) {
-    return type(type, false);
+    return type(type, false, true);
   }
 
-  /** A type use; {@code varargs} writes an array's last dimension as {@code ...}. */
-  Tokens type(TypeMirror type, boolean varargs) {
-    if (type.getKind() != TypeKind.ARRAY) {
+  /** Render nested defaults when the root's nullness is modeled separately or intrinsic. */
+  Tokens typeWithNestedDefaults(TypeMirror type) {
+    return typeWithNestedDefaults(type, false);
+  }
+
+  Tokens typeWithNestedDefaults(TypeMirror type, boolean varargs) {
+    return type(type, varargs, false);
+  }
+
+  private Tokens type(TypeMirror type, boolean varargs, boolean defaultRoot) {
+    var source =
+        defaultRoot && nullnessScope != null
+            ? NullnessRules.resolve(type, null, nullnessScope, false).source()
+            : null;
+    if (type.getKind() != TypeKind.ARRAY && !(type instanceof DeclaredType)) {
       annotations(type.getAnnotationMirrors(), " ");
     }
     switch (type.getKind()) {
-      case DECLARED -> {
+      case DECLARED, ERROR -> {
         var declared = (DeclaredType) type;
-        typeName((TypeElement) declared.asElement());
+        var element = (TypeElement) declared.asElement();
+        var enclosing = declared.getEnclosingType();
+        boolean qualified =
+            element.getEnclosingElement() instanceof TypeElement
+                && type.getAnnotationMirrors().stream().anyMatch(policy::visible);
+        if (enclosing instanceof DeclaredType outer
+            && (qualified
+                || !outer.getTypeArguments().isEmpty()
+                || outer.getAnnotationMirrors().stream().anyMatch(policy::visible)
+                || outer.getEnclosingType() instanceof DeclaredType)) {
+          typeWithNestedDefaults(enclosing).punct(".");
+          qualified = true;
+        } else if (qualified) {
+          typeName((TypeElement) element.getEnclosingElement()).punct(".");
+        }
+        annotations(type.getAnnotationMirrors(), " ");
+        typeName(
+            element,
+            qualified ? element.getSimpleName().toString() : linker.typeName(element),
+            source);
         var args = declared.getTypeArguments();
         if (!args.isEmpty()) {
           punct("<");
-          for (int i = 0; i < args.size(); i++) {
-            if (i > 0) {
-              punct(", ");
-            }
-            type(args.get(i));
-          }
+          join(args, ", ");
           punct(">");
         }
       }
-      case ARRAY -> {
-        type(((ArrayType) type).getComponentType());
-        if (!type.getAnnotationMirrors().isEmpty()) {
-          punct(" ");
-          annotations(type.getAnnotationMirrors(), " ");
-        }
-        punct(varargs ? "..." : "[]");
-      }
+      case ARRAY -> array(type, varargs, defaultRoot);
       case TYPEVAR ->
           add(
-              Token.of(
+              new Token(
                   TokenKind.TYPE_PARAM,
-                  ((TypeVariable) type).asElement().getSimpleName().toString()));
+                  ((TypeVariable) type).asElement().getSimpleName().toString(),
+                  null,
+                  null,
+                  null,
+                  source));
       case WILDCARD -> {
         var wildcard = (WildcardType) type;
         punct("?");
@@ -149,7 +191,7 @@ final class Tokens {
       case VOID -> keyword("void");
       default -> {
         if (type.getKind().isPrimitive()) {
-          keyword(type.toString());
+          keyword(type.getKind().name().toLowerCase(java.util.Locale.ROOT));
         } else {
           report.error(
               (javax.lang.model.element.Element) null,
@@ -159,6 +201,34 @@ final class Tokens {
       }
     }
     return this;
+  }
+
+  private void array(TypeMirror type, boolean varargs, boolean defaultRoot) {
+    List<TypeMirror> dimensions = new ArrayList<>();
+    while (type instanceof ArrayType array) {
+      dimensions.add(type);
+      type = array.getComponentType();
+    }
+    type(type);
+    for (int i = 0; i < dimensions.size(); i++) {
+      var dimension = dimensions.get(i);
+      var mirrors = dimension.getAnnotationMirrors();
+      if (mirrors.stream().anyMatch(policy::visible)) {
+        punct(" ").annotations(mirrors, " ");
+      }
+      var source =
+          nullnessScope != null && (i > 0 || defaultRoot)
+              ? NullnessRules.resolve(dimension, null, nullnessScope, false).source()
+              : null;
+      add(
+          new Token(
+              TokenKind.PUNCT,
+              varargs && i == dimensions.size() - 1 ? "..." : "[]",
+              null,
+              null,
+              null,
+              source));
+    }
   }
 
   private void join(List<? extends TypeMirror> types, String separator) {
@@ -212,17 +282,12 @@ final class Tokens {
   /** The documented annotations of {@code mirrors}, each followed by {@code separator}. */
   Tokens annotations(List<? extends AnnotationMirror> mirrors, String separator) {
     for (var mirror : mirrors) {
-      if (documented(mirror)) {
+      if (policy.visible(mirror)) {
         annotation(mirror);
         punct(separator);
       }
     }
     return this;
-  }
-
-  /** Whether an annotation is part of the API contract: its type is {@code @Documented}. */
-  static boolean documented(AnnotationMirror mirror) {
-    return mirror.getAnnotationType().asElement().getAnnotation(Documented.class) != null;
   }
 
   /**
@@ -231,7 +296,14 @@ final class Tokens {
   Tokens annotation(AnnotationMirror mirror) {
     var type = (TypeElement) mirror.getAnnotationType().asElement();
     var ref = linker.ref(type, null);
-    add(new Token(TokenKind.ANNOTATION, "@" + linker.typeName(type), ref.id(), ref.url()));
+    add(
+        new Token(
+            TokenKind.ANNOTATION,
+            "@" + linker.typeName(type),
+            ref.id(),
+            ref.url(),
+            policy.label(mirror),
+            null));
     Map<? extends ExecutableElement, ? extends AnnotationValue> values = mirror.getElementValues();
     if (values.isEmpty()) {
       return this;
@@ -247,20 +319,49 @@ final class Tokens {
       if (!(values.size() == 1 && name.equals("value"))) {
         param(name).punct(" = ");
       }
-      literal(entry.getValue().toString());
+      annotationValue(entry.getValue());
     }
     return punct(")");
   }
 
-  /** The documented annotations of an element, each as tokens. */
-  List<List<Token>> annotationList(Element element) {
+  Tokens annotationValue(AnnotationValue value) {
+    return switch (value.getValue()) {
+      case AnnotationMirror nested -> annotation(nested);
+      case TypeMirror type -> type(type, false, false).punct(".").keyword("class");
+      case VariableElement constant ->
+          typeName((TypeElement) constant.getEnclosingElement())
+              .punct(".")
+              .name(constant.getSimpleName().toString());
+      case List<?> entries -> {
+        punct("{");
+        for (int i = 0; i < entries.size(); i++) {
+          if (i > 0) punct(", ");
+          annotationValue((AnnotationValue) entries.get(i));
+        }
+        yield punct("}");
+      }
+      default -> literal(value.toString());
+    };
+  }
+
+  /** Annotations present on a declaration; omit mirrors already rendered on its type. */
+  List<List<Token>> annotationList(Element element, TypeMirror type) {
+    if (element == null) return List.of();
+    while (type instanceof ArrayType array) type = array.getComponentType();
+    var typeAnnotations = type == null ? List.of() : type.getAnnotationMirrors();
     List<List<Token>> list = new ArrayList<>();
     for (var mirror : element.getAnnotationMirrors()) {
-      if (documented(mirror)) {
-        list.add(builder(linker, elements, report).annotation(mirror).build());
+      if (policy.visible(mirror)
+          && typeAnnotations.stream()
+              .noneMatch(other -> other.toString().equals(mirror.toString()))) {
+        list.add(builder(linker, elements, report, policy, null).annotation(mirror).build());
       }
     }
     return list;
+  }
+
+  List<List<Token>> annotationList(Element element) {
+    return annotationList(element, null);
   }
 
   /**

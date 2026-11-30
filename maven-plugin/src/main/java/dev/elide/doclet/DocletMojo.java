@@ -34,6 +34,8 @@ public final class DocletMojo extends AbstractMojo {
   private List<String> attachments = List.of();
   private String signatureFormatter;
   private String problems;
+  private List<String> specialAnnotations;
+  private boolean showAllAnnotations;
   private MavenProject project;
   private MavenSession session;
   private BuildPluginManager pluginManager;
@@ -66,6 +68,13 @@ public final class DocletMojo extends AbstractMojo {
             MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(theme.toPath()));
         arguments.add("# Theme SHA-256: " + HexFormat.of().formatHex(digest));
       }
+      if (specialAnnotations != null) {
+        for (var entry : specialAnnotations) {
+          arguments.add("--special-annotation");
+          arguments.add(quotedArgument(entry));
+        }
+      }
+      if (showAllAnnotations) arguments.add("--show-all-annotations");
       if (standalone) arguments.add("--standalone");
       if (precompress) arguments.add("--precompress");
       if (guides != null) {
@@ -173,7 +182,10 @@ public final class DocletMojo extends AbstractMojo {
   }
 
   private static String quoted(String value) {
-    String path = value.replace(File.separatorChar, '/');
-    return "\"" + path.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+    return quotedArgument(value.replace(File.separatorChar, '/'));
+  }
+
+  private static String quotedArgument(String value) {
+    return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
   }
 }

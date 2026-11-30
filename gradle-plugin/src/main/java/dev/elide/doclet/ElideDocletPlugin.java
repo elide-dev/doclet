@@ -101,6 +101,16 @@ public final class ElideDocletPlugin implements Plugin<Project> {
                     .toList();
             options.addMultilineMultiValueOption("-attachment").setValue(values);
           }
+          var special = project.getProviders().gradleProperty("elideDoclet.specialAnnotations");
+          if (special.isPresent()) {
+            options
+                .addMultilineStringsOption("-special-annotation")
+                .setValue(List.of(special.get().split(",")));
+          }
+          var all = project.getProviders().gradleProperty("elideDoclet.showAllAnnotations");
+          if (all.isPresent() && Boolean.parseBoolean(all.get())) {
+            options.addBooleanOption("-show-all-annotations", true);
+          }
           task.getOptions().setDocletpath(List.of(jar));
           task.getInputs().file(jar);
         });

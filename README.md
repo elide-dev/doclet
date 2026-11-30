@@ -65,6 +65,51 @@ External `{@snippet file=...}` and `{@snippet class=...}` examples resolve as th
 
 For a standalone model export, use `--model-only`. It writes `api.json` into the output directory and skips the JavaScript runtime. Use an empty directory for a model-only build.
 
+### Java annotation contracts
+
+The Javadoc frontend renders `@Documented` annotations on declarations and type uses, including packages, modules, type parameters, record components, parameters and explicit receivers. It also highlights recognized contract annotations even when their types lack `@Documented`. These include JCIP and JSR-305 concurrency annotations, Android thread restrictions, blocking and non-blocking annotations, and Error Prone return-value contracts.
+
+Register a project-specific annotation with the repeatable `--special-annotation` option. Match the annotation by its fully qualified Java name and supply the label to show in the docs.
+
+```sh
+javadoc ... --special-annotation 'com.example.HotPath=hot path' \
+  --special-annotation 'com.example.RequiresLock=requires lock'
+```
+
+Use `--show-all-annotations` to include other annotations visible to Javadoc, including annotations without `@Documented`.
+
+Set `annotation-label` under `tokens.light` and `tokens.dark` in your theme JSON for the shared badge color. Use `annotations` to override individual annotations by fully qualified name. This works for built-ins such as `@ThreadSafe` and `@NullMarked`, as well as annotations registered with `--special-annotation`. Each entry can set `label`, `light`, or `dark` independently. Label text also appears in Markdown.
+
+```json
+{
+  "tokens": {
+    "light": { "annotation-label": "#7541a8" },
+    "dark": { "annotation-label": "#dab6ff" }
+  },
+  "annotations": {
+    "net.jcip.annotations.ThreadSafe": {
+      "label": "safe for concurrent use",
+      "light": "#14683b",
+      "dark": "#9be5b5"
+    },
+    "org.jspecify.annotations.NullMarked": { "label": "non-null by default" },
+    "com.example.HotPath": { "dark": "#ffc980" }
+  }
+}
+```
+
+For Gradle, set `elideDoclet.specialAnnotations=com.example.HotPath=hot path,com.example.RequiresLock=requires lock` and optionally `elideDoclet.showAllAnnotations=true` in `gradle.properties`. For Maven, set the equivalent options in the plugin's `<configuration>`.
+
+```xml
+<specialAnnotations>
+  <annotation>com.example.HotPath=hot path</annotation>
+  <annotation>com.example.RequiresLock=requires lock</annotation>
+</specialAnnotations>
+<showAllAnnotations>true</showAllAnnotations>
+```
+
+The doclet uses the nearest JSpecify `@NullMarked` or `@NullUnmarked` declaration to resolve defaults. Implied nullness for parameters, record components, returns and fields includes the source of the rule in the model and Markdown, and in the HTML badge's tooltip. Nested type uses carry their defaults in the model and in HTML signature tooltips. An explicit qualifier can override the default, and an unqualified type-variable use can depend on the substituted type argument. [JSpecify nullness specification](https://jspecify.dev/docs/spec/)
+
 ## Gradle
 
 For a released version, add the public Elide Maven repository to the top-level `pluginManagement` block in `settings.gradle.kts`.
@@ -193,7 +238,7 @@ Without a theme the site uses the neutral built-in look. Pass `--theme` with a t
 | Maven plugin configuration | `<theme>graalvm</theme>` |
 | Dokka plugin configuration | `"theme": "graalvm"` |
 
-To change part of a built-in theme, name it under `extends` in your theme file. Your members replace the built-in ones; `tokens.light`, `tokens.dark` and `links` merge member by member.
+To change part of a built-in theme, name it under `extends` in your theme file. Your members replace the built-in ones; `tokens.light`, `tokens.dark`, `annotations` and `links` merge member by member.
 
 ```json
 {

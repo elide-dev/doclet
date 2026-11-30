@@ -72,8 +72,10 @@ if [[ "$consumer" != maven ]]; then
   gradle "${gradle_args[@]}" javadoc
   check_docs "$work/build/docs/javadoc"
   gradle "${gradle_args[@]}" "-PelideDoclet.theme=site theme.json" \
-    -PelideDoclet.guides=guides -PelideDoclet.signatureFormatter=none -PelideDoclet.problems=warning,reference=error javadoc
+    '-PelideDoclet.specialAnnotations=java.lang.SuppressWarnings=warnings suppressed,java.lang.Deprecated=obsolete' \
+    -PelideDoclet.showAllAnnotations=true -PelideDoclet.guides=guides -PelideDoclet.signatureFormatter=none -PelideDoclet.problems=warning,reference=error javadoc
   check_brand "$work/build/docs/javadoc"
+  grep -Fq 'warnings suppressed' "$work/build/docs/javadoc/example/Example.html"
   gradle "${gradle_args[@]}" -PelideDoclet.theme=graalvm -PelideDoclet.signatureFormatter=none javadoc
   check_builtin_theme "$work/build/docs/javadoc"
 fi
@@ -85,6 +87,7 @@ if [[ "$consumer" != gradle ]]; then
   mvn_args=(-B -q -f "$work/pom.xml" -Dmaven.repo.local="$m2" -Ddoclet.version="$version")
   mvn "${mvn_args[@]}" elide-doclet:javadoc
   check_docs "$work/target/reports/apidocs"
+  grep -Fq 'warnings suppressed' "$work/target/reports/apidocs/example/Example.html"
   mvn "${mvn_args[@]}" -DelideDoclet.theme="$work/site theme.json" \
     -DelideDoclet.guides="$work/guides" -DelideDoclet.signatureFormatter=none -DelideDoclet.problems=warning,reference=error elide-doclet:javadoc
   check_brand "$work/target/reports/apidocs"

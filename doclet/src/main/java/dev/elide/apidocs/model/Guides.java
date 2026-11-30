@@ -131,7 +131,8 @@ public final class Guides {
               types,
               pkg.functions(),
               pkg.properties(),
-              pkg.typeAliases()));
+              pkg.typeAliases(),
+              pkg.annotations()));
     }
     return new Api.Model(
         model.schema(),
@@ -141,7 +142,8 @@ public final class Guides {
             module.javaModule(),
             module.languages(),
             overview,
-            guides),
+            guides,
+            module.annotations()),
         model.externals(),
         packages,
         model.build());

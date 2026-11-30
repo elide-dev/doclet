@@ -1,6 +1,7 @@
 package example;
 
 /** Demonstrates the published doclet. */
+@SuppressWarnings("unused")
 public interface Example {
   /**
    * Finds a book by title.

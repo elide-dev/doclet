@@ -90,6 +90,7 @@
       "additionalProperties": false,
       "required": ["name"],
       "properties": {
+        "annotations": { "type": "array", "items": { "$ref": "#/$defs/Tokens" } },
         "name": { "type": "string", "description": "The module's name, as pages show it." },
         "version": { "type": "string", "description": "The module's version." },
         "javaModule": { "type": "string", "description": "The named JPMS module the packages belong to; absent for the unnamed module." },
@@ -132,6 +133,7 @@
       "additionalProperties": false,
       "required": ["id", "name"],
       "properties": {
+        "annotations": { "type": "array", "items": { "$ref": "#/$defs/Tokens" } },
         "id": { "type": "string", "description": "The package's id: its qualified name." },
         "name": { "type": "string", "description": "The qualified name; empty for the unnamed package." },
         "doc": { "$ref": "#/$defs/Doc" },
@@ -187,6 +189,7 @@
       "additionalProperties": false,
       "required": ["id", "anchor", "kind", "name", "signature"],
       "properties": {
+        "nullnessSource": { "type": "string", "description": "Rule or enclosing declaration that implies nullness." },
         "id": { "type": "string", "description": "<type id>#<anchor> for Java, Dokka's DRI for Kotlin." },
         "anchor": { "type": "string", "description": "The fragment on its page; for Java the JDK doclet's, such as read(java.io.InputStream)." },
         "kind": { "$ref": "#/$defs/MemberKind" },
@@ -238,6 +241,7 @@
       "additionalProperties": false,
       "required": ["name", "type"],
       "properties": {
+        "nullnessSource": { "type": "string", "description": "Rule or enclosing declaration that implies nullness." },
         "name": { "type": "string" },
         "type": { "$ref": "#/$defs/Tokens" },
         "varargs": { "type": "boolean" },
@@ -253,6 +257,7 @@
       "additionalProperties": false,
       "required": ["name"],
       "properties": {
+        "annotations": { "type": "array", "items": { "$ref": "#/$defs/Tokens" } },
         "name": { "type": "string" },
         "bounds": { "type": "array", "items": { "$ref": "#/$defs/Tokens" } },
         "doc": { "$ref": "#/$defs/Blocks" }
@@ -264,6 +269,7 @@
       "additionalProperties": false,
       "required": ["type"],
       "properties": {
+        "nullnessSource": { "type": "string", "description": "Rule or enclosing declaration that implies nullness." },
         "type": { "$ref": "#/$defs/Tokens" },
         "nullness": { "$ref": "#/$defs/Nullness" },
         "doc": { "$ref": "#/$defs/Blocks" }
@@ -333,6 +339,8 @@
       "additionalProperties": false,
       "required": ["kind", "text"],
       "properties": {
+        "annotationLabel": { "type": "string", "description": "Display label for a recognized annotation contract." },
+        "nullnessSource": { "type": "string", "description": "Rule or enclosing declaration that implies nullness." },
         "kind": { "$ref": "#/$defs/TokenKind" },
         "text": { "type": "string" },
         "ref": { "type": "string", "description": "The target's model id, for a type or annotation." },

@@ -57,6 +57,7 @@ public class ApiDoclet implements Doclet {
   private Path guides;
   private List<Path> snippetPath = List.of();
   private String signatureFormatter;
+  private final AnnotationPolicy annotations = new AnnotationPolicy();
   private Report.Severities severities = Report.Severities.STRICT;
 
   /** {@code -link} and {@code -linkoffline}: each site's URL and where its package list is. */
@@ -190,6 +191,17 @@ public class ApiDoclet implements Doclet {
             2,
             "<kind> <path>",
             args -> buildInputs.attachment(args.get(0), Path.of(args.get(1)))));
+    options.add(
+        new DocletOption(
+            "--special-annotation",
+            "Highlight an annotation (fully.qualified.Name=label, repeatable)",
+            annotations::register));
+    options.add(
+        new DocletOption(
+            "--show-all-annotations",
+            "Include annotations without @Documented",
+            0,
+            v -> annotations.showAll()));
     options.add(new DocletOption("--js-runtime", "Path to Node or Bun", value -> runtime = value));
     options.add(
         new DocletOption("--source-ref", "Revision for source links", value -> sourceRef = value));
@@ -285,7 +297,7 @@ public class ApiDoclet implements Doclet {
     }
     var linker = new Linker(environment.getElementUtils(), environment.getTypeUtils(), externals);
     Api.Model model =
-        new Extractor(environment, linker, report, customTags, snippetPath)
+        new Extractor(environment, linker, report, customTags, snippetPath, annotations)
             .extract(moduleName, moduleVersion, List.copyOf(externals));
     if (report.downgraded() > 0) {
       report.note(

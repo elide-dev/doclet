@@ -1,0 +1,772 @@
+diff --git a/packages/apidocs/schema/apidocs-1.schema.json b/packages/apidocs/schema/apidocs-1.schema.json
+index 53e6bf8..5e50a0c 100644
+--- a/packages/apidocs/schema/apidocs-1.schema.json
++++ b/packages/apidocs/schema/apidocs-1.schema.json
+@@ -90,6 +90,7 @@
+       "additionalProperties": false,
+       "required": ["name"],
+       "properties": {
++        "annotations": { "type": "array", "items": { "$ref": "#/$defs/Tokens" } },
+         "name": { "type": "string", "description": "The module's name, as pages show it." },
+         "version": { "type": "string", "description": "The module's version." },
+         "javaModule": { "type": "string", "description": "The named JPMS module the packages belong to; absent for the unnamed module." },
+@@ -132,6 +133,7 @@
+       "additionalProperties": false,
+       "required": ["id", "name"],
+       "properties": {
++        "annotations": { "type": "array", "items": { "$ref": "#/$defs/Tokens" } },
+         "id": { "type": "string", "description": "The package's id: its qualified name." },
+         "name": { "type": "string", "description": "The qualified name; empty for the unnamed package." },
+         "doc": { "$ref": "#/$defs/Doc" },
+@@ -187,6 +189,7 @@
+       "additionalProperties": false,
+       "required": ["id", "anchor", "kind", "name", "signature"],
+       "properties": {
++        "nullnessSource": { "type": "string", "description": "Rule or enclosing declaration that implies nullness." },
+         "id": { "type": "string", "description": "<type id>#<anchor> for Java, Dokka's DRI for Kotlin." },
+         "anchor": { "type": "string", "description": "The fragment on its page; for Java the JDK doclet's, such as read(java.io.InputStream)." },
+         "kind": { "$ref": "#/$defs/MemberKind" },
+@@ -238,6 +241,7 @@
+       "additionalProperties": false,
+       "required": ["name", "type"],
+       "properties": {
++        "nullnessSource": { "type": "string", "description": "Rule or enclosing declaration that implies nullness." },
+         "name": { "type": "string" },
+         "type": { "$ref": "#/$defs/Tokens" },
+         "varargs": { "type": "boolean" },
+@@ -253,6 +257,7 @@
+       "additionalProperties": false,
+       "required": ["name"],
+       "properties": {
++        "annotations": { "type": "array", "items": { "$ref": "#/$defs/Tokens" } },
+         "name": { "type": "string" },
+         "bounds": { "type": "array", "items": { "$ref": "#/$defs/Tokens" } },
+         "doc": { "$ref": "#/$defs/Blocks" }
+@@ -264,6 +269,7 @@
+       "additionalProperties": false,
+       "required": ["type"],
+       "properties": {
++        "nullnessSource": { "type": "string", "description": "Rule or enclosing declaration that implies nullness." },
+         "type": { "$ref": "#/$defs/Tokens" },
+         "nullness": { "$ref": "#/$defs/Nullness" },
+         "doc": { "$ref": "#/$defs/Blocks" }
+@@ -333,6 +339,8 @@
+       "additionalProperties": false,
+       "required": ["kind", "text"],
+       "properties": {
++        "annotationLabel": { "type": "string", "description": "Display label for a recognized annotation contract." },
++        "nullnessSource": { "type": "string", "description": "Rule or enclosing declaration that implies nullness." },
+         "kind": { "$ref": "#/$defs/TokenKind" },
+         "text": { "type": "string" },
+         "ref": { "type": "string", "description": "The target's model id, for a type or annotation." },
+diff --git a/packages/apidocs/src/astro/pages.tsx b/packages/apidocs/src/astro/pages.tsx
+index e923317..11edf37 100644
+--- a/packages/apidocs/src/astro/pages.tsx
++++ b/packages/apidocs/src/astro/pages.tsx
+@@ -14,6 +14,7 @@ import { GuidePage } from "../narrative";
+ import { IndexPage, NotFoundPage, PackagePage, TypePage } from "../pages";
+ import { SCHEMA } from "../render";
+ import { buildSite, DEPRECATED_PAGE, INDEX, INDEX_ALL_PAGE, indexPages, PACKAGES_PAGE, packagePage, type Site, TYPES_PAGE, typePage } from "../site";
++import type { Theme } from "../theme";
+ import type { SymbolMode } from "../symbols";
+
+ /** A page of a site: its path without an extension, its code language, and how to render it. */
+@@ -22,7 +23,7 @@ export interface SitePage {
+   language: string;
+   html: () => VNode;
+   /** The Markdown twin, its frontmatter naming `canonical` as the page's URL when given. */
+-  markdown: (symbols: SymbolMode, canonical?: string) => string;
++  markdown: (symbols: SymbolMode, canonical?: string, theme?: Theme) => string;
+ }
+
+ interface Built {
+@@ -61,8 +62,8 @@ function notFoundPage(site: Site): SitePage {
+ /** Every page, in render()'s order: the overview, the guides, each package and its types, the index pages. */
+ function sitePages(site: Site): SitePage[] {
+   const pages: SitePage[] = [];
+-  const twin = (meta: TwinMeta, body: (s: SymbolMode) => string) => (s: SymbolMode, canonical?: string) => frontmatter(site, meta, canonical) + body(s);
+-  pages.push({ page: INDEX, language: site.language, html: () => <IndexPage />, markdown: twin(moduleTwin(site), s => indexMarkdown(site, s)) });
++  const twin = (meta: TwinMeta, body: (s: SymbolMode, theme?: Theme) => string) => (s: SymbolMode, canonical?: string, theme?: Theme) => frontmatter(site, meta, canonical) + body(s, theme);
++  pages.push({ page: INDEX, language: site.language, html: () => <IndexPage />, markdown: twin(moduleTwin(site), (s, theme) => indexMarkdown(site, s, undefined, theme)) });
+   for (const entry of site.guides) {
+     // The overview guide is the index page.
+     if (entry.page === INDEX) continue;
+@@ -74,9 +75,9 @@ function sitePages(site: Site): SitePage[] {
+       markdown: twin(indexTwin(title, title), () => buildMarkdown(site, page, markdownDestination)) });
+   }
+   for (const pkg of site.packages) {
+-    pages.push({ page: packagePage(pkg), language: site.language, html: () => <PackagePage pkg={pkg} />, markdown: twin(packageTwin(pkg), s => packageMarkdown(site, pkg, s)) });
++    pages.push({ page: packagePage(pkg), language: site.language, html: () => <PackagePage pkg={pkg} />, markdown: twin(packageTwin(pkg), (s, theme) => packageMarkdown(site, pkg, s, undefined, theme)) });
+     for (const type of pkg.types ?? []) {
+-      pages.push({ page: typePage(pkg, type), language: type.language, html: () => <TypePage type={type} />, markdown: twin(typeTwin(type), s => typeMarkdown(site, type, s)) });
++      pages.push({ page: typePage(pkg, type), language: type.language, html: () => <TypePage type={type} />, markdown: twin(typeTwin(type), (s, theme) => typeMarkdown(site, type, s, undefined, theme)) });
+     }
+   }
+   for (const { page } of indexPages(site)) {
+diff --git a/packages/apidocs/src/astro/text.ts b/packages/apidocs/src/astro/text.ts
+index 2d3531d..ce03617 100644
+--- a/packages/apidocs/src/astro/text.ts
++++ b/packages/apidocs/src/astro/text.ts
+@@ -88,7 +88,7 @@ export function renderText(model: Model, path: string, themeInput?: Theme | stri
+     if (path.endsWith(".md")) {
+       const page = path.slice(0, -".md".length);
+       // The frontmatter's canonical URL is the page's, in the Astro form.
+-      return pages.get(page)?.markdown(theme.symbols ?? "utf", theme.baseUrl ? theme.baseUrl + pageUrl(page) : undefined) ??
++      return pages.get(page)?.markdown(theme.symbols ?? "utf", theme.baseUrl ? theme.baseUrl + pageUrl(page) : undefined, theme) ??
+         indexPart(site, page, theme.symbols ?? "utf");
+     }
+     switch (path) {
+diff --git a/packages/apidocs/src/components/declaration.tsx b/packages/apidocs/src/components/declaration.tsx
+index 27d2bfc..00801c5 100644
+--- a/packages/apidocs/src/components/declaration.tsx
++++ b/packages/apidocs/src/components/declaration.tsx
+@@ -8,7 +8,7 @@ import { renderToString } from "preact-render-to-string";
+ import { Ctx, type PageContext, usePage } from "../context";
+ import type { Block, Deprecation, Doc, Member, Note, Nullness, Param, Ref, Thrown, Token, TypeParam } from "../model";
+ import { fragment, refLabel, resolve, resolveRef } from "../site";
+-import { sourceUrl } from "../theme";
++import { annotationLabel, annotationName, NULL_MARKED, sourceUrl, type Theme } from "../theme";
+ import { safeUrl } from "../url";
+ import { Badge, Blocks, Cell, Inlines, TokenList, withoutImpliedVisibility } from "./doc";
+ import { rowView } from "../row";
+@@ -53,11 +53,34 @@ export function DeprecationBanner({ deprecation }: { deprecation: Deprecation |
+   );
+ }
+
+-export function NullnessBadge({ nullness }: { nullness: Nullness | undefined }) {
++export function NullnessBadge({ nullness, source }: { nullness?: Nullness; source?: string }) {
+   if (!nullness) return null;
+-  return nullness === "nullable"
+-    ? <Badge tone="nullable" title="May be null">nullable</Badge>
+-    : <Badge tone="non-null" title="Never null">non-null</Badge>;
++  const label = nullness === "nullable" ? "nullable" : "non-null";
++  return <Badge tone={label} title={source ? `Implied by ${source}` : nullness === "nullable" ? "May be null" : "Never null"}>
++    {label}{source && <> (implied)<span class="visually-hidden"> by {source}</span></>}
++  </Badge>;
++}
++
++export function AnnotationBadge({ token, title }: { token: Token; title: string }) {
++  const { theme } = usePage();
++  const label = annotationLabel(theme, token);
++  if (!label) return null;
++  const tone = token.ref === NULL_MARKED ? "annotation-null-marked" : "annotation";
++  return <Badge tone={tone} title={title} annotation={annotationName(theme, token.ref)}>{label}</Badge>;
++}
++
++export function NullMarkedBadge() {
++  return <AnnotationBadge token={{ kind: "annotation", text: "@NullMarked", ref: NULL_MARKED, annotationLabel: "null-marked" }}
++    title="JSpecify non-null default" />;
++}
++
++export function AnnotationBadges({ annotations }: { annotations?: Token[][] }) {
++  return <>{annotations?.map((tokens, i) => tokens[0] &&
++    <AnnotationBadge key={i} token={tokens[0]} title={tokens.map(t => t.text).join("")} />)}</>;
++}
++
++function hasAnnotationBadge(theme: Theme, annotations?: Token[][]): boolean {
++  return !!annotations?.some(tokens => annotationLabel(theme, tokens[0]));
+ }
+
+ interface Fact {
+@@ -99,11 +122,13 @@ export function FactTable({ title, facts: all, names = true, typed = true, level
+ }
+
+ export function TypeParams({ params, level }: { params: TypeParam[] | undefined; level?: number }) {
+-  const documented = (params ?? []).filter(p => p.doc?.length);
+-  return <FactTable title="Type parameters" level={level} facts={documented.map(p => ({ name: `<${p.name}>`, doc: p.doc }))} />;
++  const { theme } = usePage();
++  const documented = (params ?? []).filter(p => p.doc?.length || hasAnnotationBadge(theme, p.annotations));
++  return <FactTable title="Type parameters" level={level} facts={documented.map(p => ({ name: `<${p.name}>`, doc: p.doc, marked: hasAnnotationBadge(theme, p.annotations), badges: <AnnotationBadges annotations={p.annotations} /> }))} />;
+ }
+
+ export function Params({ params, title = "Parameters", ids, level }: { params: Param[] | undefined; title?: string; ids?: boolean; level?: number }) {
++  const { theme } = usePage();
+   return (
+     <FactTable
+       title={title}
+@@ -112,8 +137,8 @@ export function Params({ params, title = "Parameters", ids, level }: { params: P
+       facts={(params ?? []).map(p => ({
+         id: ids ? `param-${p.name}` : undefined,
+         name: p.name,
+-        badges: <>{p.defaultValue && <code class="default-arg" title="Default argument">= {p.defaultValue}</code>}<NullnessBadge nullness={p.nullness} /></>,
+-        marked: !!(p.defaultValue || p.nullness),
++        badges: <>{p.defaultValue && <code class="default-arg" title="Default argument">= {p.defaultValue}</code>}<NullnessBadge nullness={p.nullness} source={p.nullnessSource} /><AnnotationBadges annotations={p.annotations} /></>,
++        marked: !!(p.defaultValue || p.nullness || hasAnnotationBadge(theme, p.annotations)),
+         doc: p.doc,
+       }))}
+     />
+@@ -179,7 +204,8 @@ export function MemberDetail({ member, overload }: { member: Member; overload?:
+   // A result described in the words of the description says nothing more.
+   const returnsDoc = member.returns?.doc?.length && squash(blockText(member.returns.doc)) !== squash(blockText(doc?.body)) ? member.returns.doc : undefined;
+   const badges = [
+-    field && member.constant === undefined && member.nullness && <NullnessBadge key="n" nullness={member.nullness} />,
++    hasAnnotationBadge(ctx.theme, member.annotations) && <AnnotationBadges key="a" annotations={member.annotations} />,
++    field && member.constant === undefined && member.nullness && <NullnessBadge key="n" nullness={member.nullness} source={member.nullnessSource} />,
+     member.implicit && <Badge key="i" title="Declared by the compiler">implicit</Badge>,
+     member.since && <Badge key="s" tone="since" title={`Since ${member.since}`}>since {member.since}</Badge>,
+     member.source && sourceUrl(ctx.theme, member.source.path, member.source.line) && <SourceLink key="l" path={member.source.path} line={member.source.line} />,
+@@ -230,7 +256,7 @@ export function MemberDetail({ member, overload }: { member: Member; overload?:
+           title="Returns"
+           names={false}
+           typed={false}
+-          facts={[{ badges: <NullnessBadge nullness={member.returns.nullness} />, marked: !!member.returns.nullness, doc: returnsDoc }]}
++          facts={[{ badges: <NullnessBadge nullness={member.returns.nullness} source={member.returns.nullnessSource} />, marked: !!member.returns.nullness, doc: returnsDoc }]}
+         />
+       )}
+       {field && member.type && member.constant !== undefined && (
+@@ -239,7 +265,7 @@ export function MemberDetail({ member, overload }: { member: Member; overload?:
+           names={false}
+           typed={false}
+           facts={[{
+-            badges: <NullnessBadge nullness={member.nullness} />,
++            badges: <NullnessBadge nullness={member.nullness} source={member.nullnessSource} />,
+             doc: [{ kind: "paragraph", children: [{ kind: "text", text: "Constant: " }, { kind: "code", text: member.constant }] }],
+           }]}
+         />
+diff --git a/packages/apidocs/src/components/doc.tsx b/packages/apidocs/src/components/doc.tsx
+index 9f1df4c..430a417 100644
+--- a/packages/apidocs/src/components/doc.tsx
++++ b/packages/apidocs/src/components/doc.tsx
+@@ -1,5 +1,6 @@
+ /** Documentation trees, signatures and code blocks as static markup. */
+ import type { ComponentChildren, JSX } from "preact";
++import { annotationLabel } from "../theme";
+ import { usePage } from "../context";
+ import { ADMONITION_LABEL, optionalEnd, splitAngles } from "../structure";
+ import { Callout } from "./callout";
+@@ -159,6 +160,7 @@ export function TokenList({ tokens, plain, cardTitle, declared }: { tokens: Toke
+   let title = cardTitle;
+   for (let i = 0; i < list.length; i++) {
+     const token = list[i]!;
++    const hint = token.nullnessSource ? `Non-null by default through ${token.nullnessSource}` : annotationLabel(ctx.theme, token);
+     const end = optionalEnd(list, i);
+     if (end !== undefined) {
+       const inner = list.slice(i + 2, end);
+@@ -173,12 +175,12 @@ export function TokenList({ tokens, plain, cardTitle, declared }: { tokens: Toke
+       const resolved = resolveToken(ctx.site, ctx.page, ".html", token);
+       const cardHref = (head && resolveToken(ctx.site, ctx.page, ".html", head)) || undefined;
+       const attrs = { "data-card-href": cardHref ?? (plain ? resolved : undefined), "data-card-title": cardHref ? card : undefined };
+-      out.push(<a key={i} href={resolved && !plain ? resolved : undefined} {...attrs}>{token.text}</a>);
++      out.push(<a key={i} title={hint} href={resolved && !plain ? resolved : undefined} {...attrs}>{token.text}</a>);
+       continue;
+     }
+     switch (token.kind) {
+       // A long type may wrap after the "<" of its type arguments, rather than wherever the line runs out.
+-      case "punct": out.push(token.text); if (token.text === "<" && !plain) out.push(<wbr key={`w${i}`} />); break;
++      case "punct": out.push(hint ? <span key={i} title={hint}>{token.text}</span> : token.text); if (token.text === "<" && !plain) out.push(<wbr key={`w${i}`} />); break;
+       case "type":
+       case "annotation": {
+         // A type is an <a>: a link, or without href (not a link, so allowed in a disclosure's summary) a name that
+@@ -192,8 +194,8 @@ export function TokenList({ tokens, plain, cardTitle, declared }: { tokens: Toke
+         // has its own title (an Optional's argument) still says where its card is.
+         // One outside the site says where it leads (data-href), which a click follows (client/cards.ts).
+         const outside = !!resolved && /^[a-z][a-z0-9+.-]*:/i.test(resolved);
+-        if (plain) out.push(<a key={i} class={cls} data-card-href={named ? resolved : undefined} data-card-title={resolved ? named : undefined} data-href={outside && !named ? resolved : undefined}>{token.text}</a>);
+-        else out.push(<a key={i} class={cls} href={resolved} data-card-title={resolved ? named : undefined}>{token.text}</a>);
++        if (plain) out.push(<a key={i} class={cls} title={hint} data-card-href={named ? resolved : undefined} data-card-title={resolved ? named : undefined} data-href={outside && !named ? resolved : undefined}>{token.text}</a>);
++        else out.push(<a key={i} class={cls} title={hint} href={resolved} data-card-title={resolved ? named : undefined}>{token.text}</a>);
+         break;
+       }
+       // Code's parts by element, which the stylesheet colors in code: a keyword is <i> (visibility, which reads as
+@@ -201,7 +203,7 @@ export function TokenList({ tokens, plain, cardTitle, declared }: { tokens: Toke
+       case "keyword": out.push(VISIBILITY.has(token.text) ? <i key={i} class="v">{token.text}</i> : <i key={i}>{token.text}</i>); break;
+       case "name": out.push(<b key={i}>{token.text}</b>); break;
+       case "param": out.push(<var key={i}>{token.text}</var>); break;
+-      default: out.push(<span key={i} class={TOKEN_CLASS[token.kind]}>{token.text}</span>);
++      default: out.push(<span key={i} title={hint} class={TOKEN_CLASS[token.kind]}>{token.text}</span>);
+     }
+   }
+   return <>{out}</>;
+@@ -246,6 +248,6 @@ export function Signature({ tokens, annotations, large }: { tokens: Token[]; ann
+   );
+ }
+
+-export function Badge({ tone, children, title }: { tone?: string; children: ComponentChildren; title?: string }) {
+-  return <span class={tone ? `badge badge-${tone}` : "badge"} title={title}>{children}</span>;
++export function Badge({ tone, children, title, annotation }: { tone?: string; children: ComponentChildren; title?: string; annotation?: string }) {
++  return <span class={tone ? `badge badge-${tone}` : "badge"} title={title} data-annotation={annotation}>{children}</span>;
+ }
+diff --git a/packages/apidocs/src/markdown.ts b/packages/apidocs/src/markdown.ts
+index ea37e5a..2062153 100644
+--- a/packages/apidocs/src/markdown.ts
++++ b/packages/apidocs/src/markdown.ts
+@@ -4,6 +4,7 @@
+  * links to the other Markdown files. Written for agents and plain-text readers.
+  */
+ import { artifactLabel, ARTIFACTS_PAGE, BUILD_PAGES, buildPages, bytecodeLabel, classFiles } from "./build-data";
++import { annotationLabel, type Theme } from "./theme";
+ import type { AdmonitionTone, Block, Inline, Member, Package, Param, Thrown, Token, Type } from "./model";
+ import { deprecatedGroups, guideEntries as guideEntriesForIndex, type IndexEntry, letterGroups, packageRows, typeRows } from "./index-data";
+ import { DEPRECATED_PAGE, exampleMember, INDEX_ALL_PAGE, PACKAGES_PAGE, TYPES_PAGE } from "./site";
+@@ -14,6 +15,7 @@ import { markdownDestination, safeUrl } from "./url";
+ import { ADMONITION_LABEL, blockText, inlineText, memberGroups, memberTitle, summaryText, typeGroups, typeKindWord } from "./structure";
+
+ interface Md {
++  theme?: Theme;
+   site: Site;
+   page: string;
+   language: string;
+@@ -154,14 +156,32 @@ function signature(md: Md, list: Token[], annotations?: Token[][]): string {
+   return fence(lines.join("\n"), md.language);
+ }
+
+-function nullness(n: string | undefined): string {
+-  return n === "nullable" ? " (nullable)" : n === "nonNull" ? " (non-null)" : "";
++function nullness(n: string | undefined, source?: string): string {
++  const label = n === "nullable" ? "nullable" : n === "nonNull" ? "non-null" : "";
++  return label ? ` (${label}${source ? `, implied by ${esc(source)}` : ""})` : "";
++}
++
++function annotationLabels(md: Md, annotations?: Token[][]): string {
++  return (annotations ?? []).flatMap(tokens => {
++    const label = annotationLabel(md.theme, tokens[0]);
++    return label ? [esc(label)] : [];
++  }).join(", ");
++}
++
++function annotationFacts(md: Md, annotations?: Token[][]): string {
++  const labels = annotationLabels(md, annotations);
++  return labels ? `Annotation contracts include ${labels}.` : "";
++}
++
++function annotationNote(md: Md, annotations?: Token[][]): string {
++  const labels = annotationLabels(md, annotations);
++  return labels ? ` (${labels})` : "";
+ }
+
+ function paramList(md: Md, title: string, params: Param[] | undefined): string {
+   if (!params?.length) return "";
+   return `**${title}**\n\n` + params.map(p =>
+-    `- ${codeSpan(p.name)}${p.type.length ? ` ${tokens(md, p.type)}` : ""}${p.defaultValue ? ` = ${codeSpan(p.defaultValue)}` : ""}${nullness(p.nullness)}: ${oneLine(md, p.doc)}`).join("\n");
++    `- ${codeSpan(p.name)}${p.type.length ? ` ${tokens(md, p.type)}` : ""}${p.defaultValue ? ` = ${codeSpan(p.defaultValue)}` : ""}${nullness(p.nullness, p.nullnessSource)}${annotationNote(md, p.annotations)}: ${oneLine(md, p.doc)}`).join("\n");
+ }
+
+ function oneLine(md: Md, doc: Block[] | undefined): string {
+@@ -198,14 +218,15 @@ function join(parts: string[]): string {
+   return parts.filter(p => p && p.trim()).join("\n\n") + "\n";
+ }
+
+-export function indexMarkdown(site: Site, symbols: SymbolMode = "utf", dest = markdownDestination): string {
+-  const md: Md = { site, page: INDEX, language: site.language, symbols, dest };
++export function indexMarkdown(site: Site, symbols: SymbolMode = "utf", dest = markdownDestination, theme?: Theme): string {
++  const md: Md = { site, page: INDEX, language: site.language, symbols, dest, theme };
+   const m = site.model.module;
+   const overview = overviewGuide(site);
+   // An overview guide is the overview's text, as on the HTML page; the package lists follow when there are any.
+   const parts = overview
+     ? [guideMarkdown(site, overview, symbols, dest).trimEnd()]
+     : [`# ${withSym(symbols, "module", `${m.name}${m.version ? ` ${m.version}` : ""}`)}`, location(md, []), m.doc ? blocks(md, m.doc.body) : `${site.packages.length === 0 && site.guides.length > 0 ? "Documentation" : "API reference"} for ${esc(m.name)}.`];
++  if (m.annotations?.length) parts.push(signature(md, [], m.annotations), annotationFacts(md, m.annotations));
+   if (site.guides.length && !overview) parts.push(guideListMarkdown(site, INDEX, dest));
+   const build = buildPages(site.model);
+   if (build.length) parts.push("## Build information\n\n" + build.map(page =>
+@@ -224,13 +245,13 @@ export function indexMarkdown(site: Site, symbols: SymbolMode = "utf", dest = ma
+   return join(parts);
+ }
+
+-export function packageMarkdown(site: Site, pkg: Package, symbols: SymbolMode = "utf", dest = markdownDestination): string {
++export function packageMarkdown(site: Site, pkg: Package, symbols: SymbolMode = "utf", dest = markdownDestination, theme?: Theme): string {
+   const page = packagePage(pkg);
+-  const md: Md = { site, page, language: site.language, symbols, dest };
++  const md: Md = { site, page, language: site.language, symbols, dest, theme };
+   const facts = [`Package in ${esc(site.model.module.name)}.`];
+   if (pkg.since) facts.push(`Since ${esc(pkg.since)}.`);
+-  if (pkg.nullMarked) facts.push("Null-marked: types are non-null unless annotated.");
+-  const parts = [`# ${withSym(symbols, "package", pkg.name)}`, location(md, [{ label: site.model.module.name, page: INDEX }]), facts.join(" "), deprecation(md, pkg.deprecated), blocks(md, pkg.doc?.body), notes(md, pkg.doc?.notes), see(md, pkg.doc?.see)];
++  if (pkg.nullMarked) facts.push("Reference types generally default to non-null in this null-marked scope.");
++  const parts = [`# ${withSym(symbols, "package", pkg.name)}`, location(md, [{ label: site.model.module.name, page: INDEX }]), facts.join(" "), pkg.annotations?.length ? signature(md, [], pkg.annotations) : "", annotationFacts(md, pkg.annotations), deprecation(md, pkg.deprecated), blocks(md, pkg.doc?.body), notes(md, pkg.doc?.notes), see(md, pkg.doc?.see)];
+   for (const group of typeGroups((pkg.types ?? []).filter(t => !t.enclosing))) {
+     parts.push(`## ${group.title}\n\n` + group.types.map(type =>
+       `- [${codeSpan(type.name)}](${dest(relative(page, typePage(pkg, type), ".md"))}): ${esc(summaryText(type.doc)) || "No description."}`).join("\n"));
+@@ -279,20 +300,20 @@ export function contractRows(type: Type, format: "plain" | "markdown" = "plain",
+   return rows;
+ }
+
+-export function typeMarkdown(site: Site, type: Type, symbols: SymbolMode = "utf", dest = markdownDestination): string {
++export function typeMarkdown(site: Site, type: Type, symbols: SymbolMode = "utf", dest = markdownDestination, theme?: Theme): string {
+   const entry = site.types.get(type.id)!;
+   const page = entry.page;
+-  const md: Md = { site, page, language: type.language, symbols, dest };
++  const md: Md = { site, page, language: type.language, symbols, dest, theme };
+   const facts = [`${capitalize(typeKindWord(type))} in [${codeSpan(entry.pkg.name)}](${dest(relative(page, packagePage(entry.pkg), ".md"))}).`];
+   if (type.since) facts.push(`Since ${esc(type.since)}.`);
+-  if (type.nullMarked) facts.push("Null-marked: types are non-null unless annotated.");
++  if (type.nullMarked) facts.push("Reference types generally default to non-null in this null-marked scope.");
+   if (type.enclosing) facts.push(`Nested in ${link(md, { id: type.enclosing })}.`);
+   for (const { artifact, file } of classFiles(site, type)) {
+     const href = relative(page, ARTIFACTS_PAGE, ".html") + "#" + encodeURIComponent(artifact.id);
+     facts.push(`[${codeSpan(artifactLabel(artifact))}](${dest(href)}) · ${file.release ? `Java ${file.release} entry · ` : ""}${bytecodeLabel(file)}.`);
+   }
+   const crumbs = [{ label: site.model.module.name, page: INDEX }, { label: entry.pkg.name, page: packagePage(entry.pkg) }];
+-  const parts = [`# ${withSym(symbols, typeSymbolKey(type.kind, isThrowable(type)), type.name)}`, location(md, crumbs), facts.join(" "), signature(md, type.signature, type.annotations)];
++  const parts = [`# ${withSym(symbols, typeSymbolKey(type.kind, isThrowable(type)), type.name)}`, location(md, crumbs), facts.join(" "), annotationFacts(md, type.annotations), signature(md, type.signature, type.annotations)];
+   if (type.ancestors?.length) {
+     parts.push("Inheritance: " + [...type.ancestors].reverse().map(ref => link(md, ref)).join(" > ") + ` > ${codeSpan(type.name.split(".").pop()!)}`);
+   }
+@@ -351,7 +372,6 @@ function memberMarkdown(page: Md, member: Member): string {
+   const kept: string[] = [];
+   const text = (doc: Block[] | undefined) => lineText(md, doc, kept);
+   const sentence = (value: string) => (!value || /[.!?:]$/.test(value) ? value : value + ".");
+-  const documented = <T extends { doc?: Block[] }>(list: T[] | undefined) => (list ?? []).filter(item => item.doc?.length);
+   const facts = (title: string, entries: string[]) => (entries.length ? `${title}: ${entries.join(" ")}` : "");
+   const typed = (type: Token[] | undefined) => (type?.length ? ` ${tokens(md, type)}` : "");
+   const signatureLine = [...(member.annotations ?? []).map(tokenText), tokenText(member.signature)].join(" ").replace(/\s+/g, " ").trim();
+@@ -367,13 +387,16 @@ function memberMarkdown(page: Md, member: Member): string {
+   const rest = [
+     deprecated ? sentence(`${deprecated.forRemoval ? "Deprecated for removal" : "Deprecated"}${deprecated.since ? ` since ${deprecated.since}` : ""}`) + " " + sentence(text(deprecated.doc)) : "",
+     sentence(text(member.doc?.body)),
++    annotationFacts(md, member.annotations),
+     member.doc?.inheritedFrom ? `Description copied from ${link(md, member.doc.inheritedFrom)}.` : "",
+-    facts("Type parameters", documented(member.typeParams).map(p => `${codeSpan(`<${p.name}>`)}: ${sentence(text(p.doc))}`)),
++    facts("Type parameters", (member.typeParams ?? []).filter(p => p.doc?.length || annotationLabels(md, p.annotations)).map(p => `${codeSpan(`<${p.name}>`)}${annotationNote(md, p.annotations)}${p.doc?.length ? `: ${sentence(text(p.doc))}` : "."}`)),
+     member.receiver?.doc?.length ? `Receiver${typed(member.receiver.type)}${nullness(member.receiver.nullness)}: ${sentence(text(member.receiver.doc))}` : "",
+-    facts("Parameters", documented(member.params).map(p =>
+-      `${codeSpan(p.name)}${typed(p.type)}${p.defaultValue ? ` = ${codeSpan(p.defaultValue)}` : ""}${nullness(p.nullness)}: ${sentence(text(p.doc))}`)),
+-    member.returns?.doc?.length ? `Returns${typed(member.returns.type)}${nullness(member.returns.nullness)}: ${sentence(text(member.returns.doc))}` : "",
++    facts("Parameters", (member.params ?? []).filter(p => p.doc?.length || p.nullnessSource || annotationLabels(md, p.annotations)).map(p =>
++      `${codeSpan(p.name)}${typed(p.type)}${p.defaultValue ? ` = ${codeSpan(p.defaultValue)}` : ""}${nullness(p.nullness, p.nullnessSource)}${annotationNote(md, p.annotations)}${p.doc?.length ? `: ${sentence(text(p.doc))}` : "."}`)),
++    member.returns && (member.returns.doc?.length || member.returns.nullnessSource)
++      ? `Returns${typed(member.returns.type)}${nullness(member.returns.nullness, member.returns.nullnessSource)}${member.returns.doc?.length ? `: ${sentence(text(member.returns.doc))}` : "."}` : "",
+     (member.kind === "field" || member.kind === "property") && member.constant ? `Constant value: ${codeSpan(member.constant)}.` : "",
++    member.nullnessSource ? `Value${nullness(member.nullness, member.nullnessSource)}.` : "",
+     member.defaultValue ? `Default: ${codeSpan(member.defaultValue)}.` : "",
+     // An exception outside the throws clause is named even without a description: the signature does not show it.
+     facts("Throws", (member.throws ?? []).filter(t => t.doc?.length || !t.declared).map(t =>
+diff --git a/packages/apidocs/src/model.ts b/packages/apidocs/src/model.ts
+index a63d6c9..a8e542c 100644
+--- a/packages/apidocs/src/model.ts
++++ b/packages/apidocs/src/model.ts
+@@ -72,6 +72,7 @@ export interface ClassFile {
+
+ /** The documented module. */
+ export interface Module {
++  annotations?: Tokens[];
+   /** The module's name, as pages show it. */
+   name: string;
+   /** The module's version. */
+@@ -119,6 +120,7 @@ export interface External {
+
+ /** A package (Java) or a package's top-level declarations (Kotlin). */
+ export interface Package {
++  annotations?: Tokens[];
+   /** The package's id: its qualified name. */
+   id: string;
+   /** The qualified name; empty for the unnamed package. */
+@@ -186,6 +188,8 @@ export type MemberKind = "constructor" | "method" | "field" | "enumConstant" | "
+
+ /** A member of a type, or a Kotlin top-level function or property. */
+ export interface Member {
++  /** Rule or enclosing declaration that implies nullness. */
++  nullnessSource?: string;
+   /** <type id>#<anchor> for Java, Dokka's DRI for Kotlin. */
+   id: string;
+   /** The fragment on its page; for Java the JDK doclet's, such as read(java.io.InputStream). */
+@@ -239,6 +243,8 @@ export type Nullness = "nullable" | "nonNull";
+
+ /** A value parameter or record component. */
+ export interface Param {
++  /** Rule or enclosing declaration that implies nullness. */
++  nullnessSource?: string;
+   name: string;
+   type: Tokens;
+   varargs?: boolean;
+@@ -251,6 +257,7 @@ export interface Param {
+
+ /** A type parameter. */
+ export interface TypeParam {
++  annotations?: Tokens[];
+   name: string;
+   bounds?: Tokens[];
+   doc?: Blocks;
+@@ -258,6 +265,8 @@ export interface TypeParam {
+
+ /** A return value. */
+ export interface Returns {
++  /** Rule or enclosing declaration that implies nullness. */
++  nullnessSource?: string;
+   type: Tokens;
+   nullness?: Nullness;
+   doc?: Blocks;
+@@ -309,6 +318,10 @@ export type TokenKind = "keyword" | "name" | "type" | "typeParam" | "annotation"
+
+ /** One token of a signature. */
+ export interface Token {
++  /** Display label for a recognized annotation contract. */
++  annotationLabel?: string;
++  /** Rule or enclosing declaration that implies nullness. */
++  nullnessSource?: string;
+   kind: TokenKind;
+   text: string;
+   /** The target's model id, for a type or annotation. */
+diff --git a/packages/apidocs/src/pages.tsx b/packages/apidocs/src/pages.tsx
+index 1da7b50..77afae0 100644
+--- a/packages/apidocs/src/pages.tsx
++++ b/packages/apidocs/src/pages.tsx
+@@ -1,4 +1,5 @@
+ /** The three page kinds: the module overview, a package, and a type. */
++import { NULL_MARKED } from "./theme";
+ import { BuildLinks, TypeBuildInfo } from "./build-pages";
+ import { outputsOf, usePage } from "./context";
+ import type { Inherited, Member, Package, Ref, Token, Type } from "./model";
+@@ -8,7 +9,7 @@ import { Badge, CopyButton, Blocks, Inlines, Signature, TokenList, withoutImplie
+ import type { Crumb, TocItem } from "./components/chrome";
+ import { KindGlyph, LanguageMark, Shell, kindGlyph, packageLanguages } from "./components/chrome";
+ import { GuideIndex, GuidePage } from "./narrative";
+-import { DeprecationBanner, MemberDetail, Notes, Params, RefLink, SeeAlso, SourceLink, TypeParams } from "./components/declaration";
++import { AnnotationBadges, NullMarkedBadge, DeprecationBanner, MemberDetail, Notes, Params, RefLink, SeeAlso, SourceLink, TypeParams } from "./components/declaration";
+
+ function moduleTitle(): string {
+   const { site } = usePage();
+@@ -65,7 +66,7 @@ export function IndexPage() {
+   const overview = overviewGuide(site);
+   if (overview) {
+     const extra: TocItem[] = site.packages.length > 0 ? [{ id: "packages", label: "Packages", depth: 1 }, { id: "all-types", label: "All types", depth: 1 }] : [];
+-    return <GuidePage entry={overview} extraToc={extra}><BuildLinks />{site.packages.length > 0 && <PackageSections />}</GuidePage>;
++    return <GuidePage entry={overview} extraToc={extra}>{m.annotations?.length ? <Signature tokens={[]} annotations={m.annotations} /> : null}<BuildLinks />{site.packages.length > 0 && <PackageSections />}</GuidePage>;
+   }
+   // Without an overview guide, a guides-only site's overview is the list of guides, with no empty package lists.
+   const guidesOnly = site.packages.length === 0 && site.guides.length > 0;
+@@ -82,8 +83,10 @@ export function IndexPage() {
+         <p class="page-meta">
+           {m.version && <Badge tone="since">version {m.version}</Badge>}
+           {(m.languages ?? []).map(l => <LanguageMark key={l} language={l} label />)}
++          <AnnotationBadges annotations={m.annotations} />
+         </p>
+       </header>
++      {m.annotations?.length ? <Signature tokens={[]} annotations={m.annotations} /> : null}
+       {m.doc?.body ? <div class="prose"><Blocks nodes={m.doc.body} offset={0} /></div> : <p class="lede">{description}</p>}
+       <GuideIndex />
+       <BuildLinks />
+@@ -184,10 +187,12 @@ export function PackagePage({ pkg }: { pkg: Package }) {
+           {packageLanguages(pkg, usePage().site.model.module.languages).map(l => <LanguageMark key={l} language={l} label />)}
+           <span class="kind-word">package</span>
+           {pkg.since && <Badge tone="since">since {pkg.since}</Badge>}
+-          {pkg.nullMarked && <Badge tone="non-null" title="JSpecify @NullMarked: types are non-null unless annotated">null-marked</Badge>}
++          {pkg.nullMarked && !pkg.annotations?.some(a => a[0]?.ref === NULL_MARKED) && <NullMarkedBadge />}
++          <AnnotationBadges annotations={pkg.annotations} />
+           {pkg.deprecated && <Badge tone="deprecated">deprecated</Badge>}
+         </p>
+       </header>
++      {pkg.annotations?.length ? <Signature tokens={[]} annotations={pkg.annotations} /> : null}
+       <DeprecationBanner deprecation={pkg.deprecated} />
+       {pkg.doc?.body && <section id="doc-description"><Fold><div class="prose"><Blocks nodes={pkg.doc.body} offset={0} /></div></Fold></section>}
+       <Notes notes={pkg.doc?.notes} />
+@@ -284,7 +289,8 @@ export function TypePage({ type }: { type: Type }) {
+           <span class="in-package">in <a href={relative(entry.page, packagePage(pkg), ".html")}><code>{pkg.name}</code></a></span>
+           {type.since && <Badge tone="since">since {type.since}</Badge>}
+           {type.deprecated && <Badge tone="deprecated">{type.deprecated.forRemoval ? "deprecated for removal" : "deprecated"}</Badge>}
+-          {type.nullMarked && <Badge tone="non-null" title="JSpecify @NullMarked: types are non-null unless annotated">null-marked</Badge>}
++          {type.nullMarked && !type.annotations?.some(a => a[0]?.ref === NULL_MARKED) && <NullMarkedBadge />}
++          <AnnotationBadges annotations={type.annotations} />
+           {type.source && <SourceLink path={type.source.path} line={type.source.line} />}
+           <TypeBuildInfo type={type} />
+         </p>
+@@ -498,7 +504,7 @@ function TokenLists({ lists }: { lists: Token[][] }) {
+ function MemberSummarySignature({ member }: { member: Member }) {
+   const name = <b>{member.name}</b>;
+   const statik = (member.modifiers ?? []).includes("static");
+-  const receiver = member.receiver ? <><TokenList plain tokens={rowTokens(member.receiver.type)} />.</> : null;
++  const receiver = member.receiver && (member.kind === "function" || member.kind === "property") ? <><TokenList plain tokens={rowTokens(member.receiver.type)} />.</> : null;
+   if (member.kind === "property") {
+     return <code class="summary-sig">{receiver}{name}: <TokenList plain tokens={rowTokens(member.type)} /></code>;
+   }
+diff --git a/packages/apidocs/src/render.tsx b/packages/apidocs/src/render.tsx
+index 8fdd1d3..8b92b06 100644
+--- a/packages/apidocs/src/render.tsx
++++ b/packages/apidocs/src/render.tsx
+@@ -89,7 +89,7 @@ export function render(modelInput: Model | string, themeInput?: Theme | string,
+   };
+
+   html(INDEX, site.language, <IndexPage />);
+-  section(INDEX, moduleTwin(site), dest => indexMarkdown(site, symbols, dest),
++  section(INDEX, moduleTwin(site), dest => indexMarkdown(site, symbols, dest, theme),
+     { glyph: theme.favicon ? { svg: theme.favicon, tone: "accent" } : { letter: "{}", tone: "accent" } });
+   pages.push({ page: INDEX, title: `${model.module.name} overview`, summary: overviewSummary(site), symbol: "module" });
+   // Guides come right after the overview in llms-full.txt: agents should read them before the reference. The
+@@ -110,7 +110,7 @@ export function render(modelInput: Model | string, themeInput?: Theme | string,
+   for (const pkg of site.packages) {
+     const page = packagePage(pkg);
+     html(page, site.language, <PackagePage pkg={pkg} />);
+-    section(page, packageTwin(pkg), dest => packageMarkdown(site, pkg, symbols, dest),
++    section(page, packageTwin(pkg), dest => packageMarkdown(site, pkg, symbols, dest, theme),
+       // The overview's count: top-level types, as the package lists them.
+       { trail: ((n: number) => (n === 1 ? "1 type" : `${n} types`))((pkg.types ?? []).filter(t => !t.enclosing).length), glyph: { letter: "{}", tone: "keyword" } });
+     pages.push({ page, title: `Package ${pkg.name}`, summary: summaryText(pkg.doc), symbol: "package" });
+@@ -118,7 +118,7 @@ export function render(modelInput: Model | string, themeInput?: Theme | string,
+       const tpage = typePage(pkg, type);
+       html(tpage, type.language, <TypePage type={type} />);
+       const glyph = kindGlyph(type);
+-      section(tpage, typeTwin(type), dest => typeMarkdown(site, type, symbols, dest),
++      section(tpage, typeTwin(type), dest => typeMarkdown(site, type, symbols, dest, theme),
+         { trail: pkg.name || undefined, glyph: { letter: glyph.letter, tone: glyph.tone as Tone }, code: type.signature });
+       pages.push({ page: tpage, title: `${type.name} (${typeKindWord(type)} in ${pkg.name})`, summary: [summaryText(type.doc), contractRows(type).join(" ").slice(0, 600)].filter(Boolean).join(" "), symbol: typeSymbolKey(type.kind, isThrowable(type)) });
+     }
+diff --git a/packages/apidocs/src/row.ts b/packages/apidocs/src/row.ts
+index 9b02576..59dd415 100644
+--- a/packages/apidocs/src/row.ts
++++ b/packages/apidocs/src/row.ts
+@@ -29,10 +29,22 @@ export function rowView(tokens: Token[], options: { kotlin: boolean; nameOnly?:
+       pieces.push({ token, hidden: false });
+       continue;
+     }
+-    for (const text of token.text.split(/(\s+)/)) if (text) pieces.push({ token: { kind: "punct", text }, hidden: false });
++    for (const text of token.text.split(/(\s+|[()])/)) if (text) pieces.push({ token: { ...token, text }, hidden: false });
+   }
+   const ws = (i: number) => pieces[i]?.token.kind === "punct" && /^\s+$/.test(pieces[i]!.token.text);
+   const hide = (i: number) => { if (pieces[i]) pieces[i]!.hidden = true; };
++  // Annotation arguments are one unit. Parentheses inside string literals are just text.
++  const annotationEnd = (start: number): number => {
++    if (pieces[start + 1]?.token.text !== "(") return start;
++    let depth = 0;
++    for (let i = start + 1; i < pieces.length; i++) {
++      const { token } = pieces[i]!;
++      if (token.kind !== "punct") continue;
++      if (token.text === "(") depth++;
++      if (token.text === ")" && --depth === 0) return i;
++    }
++    return start;
++  };
+   if (options.nameOnly) {
+     for (const piece of pieces) piece.hidden = piece.token.kind !== "name";
+     return pieces;
+@@ -49,7 +61,14 @@ export function rowView(tokens: Token[], options: { kotlin: boolean; nameOnly?:
+       for (let j = i; j < pieces.length; j++) hide(j);
+       break;
+     }
+-    if ((token.kind === "keyword" && MODIFIERS.has(text) && !named) || token.kind === "annotation") {
++    if (token.kind === "annotation") {
++      const end = annotationEnd(i);
++      for (; i <= end; i++) hide(i);
++      i--;
++      if (ws(i + 1)) hide(++i);
++      continue;
++    }
++    if (token.kind === "keyword" && MODIFIERS.has(text) && !named) {
+       hide(i);
+       if (ws(i + 1)) hide(++i);
+       continue;
+@@ -58,7 +77,14 @@ export function rowView(tokens: Token[], options: { kotlin: boolean; nameOnly?:
+       // A method's type parameters, before its return type.
+       let angles = 0;
+       for (; i < pieces.length; i++) {
++        if (pieces[i]!.token.kind === "annotation") {
++          const end = annotationEnd(i);
++          for (; i <= end; i++) hide(i);
++          i--;
++          continue;
++        }
+         hide(i);
++        if (pieces[i]!.token.kind !== "punct") continue;
+         for (const ch of pieces[i]!.token.text) angles += ch === "<" ? 1 : ch === ">" ? -1 : 0;
+         if (angles === 0 && pieces[i]!.token.text.includes(">")) break;
+       }
+diff --git a/packages/apidocs/src/structure.ts b/packages/apidocs/src/structure.ts
+index 32e73c1..60fbfc4 100644
+--- a/packages/apidocs/src/structure.ts
++++ b/packages/apidocs/src/structure.ts
+@@ -224,7 +224,7 @@ export function optionalEnd(tokens: Token[], i: number): number | undefined {
+
+ /** A member's title: its name, with compact parameter types for callables so overloads differ ("read(InputStream)"). */
+ export function memberTitle(member: Member, allParameters = false): string {
+-  const receiver = member.receiver ? `${tokenText(compactTokens(member.receiver.type))}.` : "";
++  const receiver = member.receiver && (member.kind === "function" || member.kind === "property") ? `${tokenText(compactTokens(member.receiver.type))}.` : "";
+   if (member.kind === "field" || member.kind === "enumConstant" || member.kind === "property") return receiver + member.name;
+   const params = (member.params ?? []).map(p => tokenText(compactTokens(p.type)).trim());
+   const shown = !allParameters && params.length > 3 ? [...params.slice(0, 2), "\u2026"] : params;
+diff --git a/packages/apidocs/src/styles/apidocs.css b/packages/apidocs/src/styles/apidocs.css
+index 4fa5b65..d7f0d08 100644
+--- a/packages/apidocs/src/styles/apidocs.css
++++ b/packages/apidocs/src/styles/apidocs.css
+@@ -713,6 +713,15 @@ i[data-g]::before { content: attr(data-g) / ""; }
+ .badge-nullable { color: var(--apidocs-nullable); border-color: color-mix(in srgb, var(--apidocs-nullable) 40%, transparent); }
+ .badge-non-null { color: var(--apidocs-non-null); border-color: color-mix(in srgb, var(--apidocs-non-null) 40%, transparent); }
+
++.badge-annotation, .badge-annotation-null-marked {
++  --annotation-label: var(--apidocs-annotation-label, var(--apidocs-muted));
++  color: light-dark(var(--apidocs-annotation-light, var(--annotation-label)), var(--apidocs-annotation-dark, var(--annotation-label)));
++}
++.badge-annotation-null-marked {
++  --annotation-label: var(--apidocs-annotation-label, var(--apidocs-non-null));
++  border-color: color-mix(in srgb, currentColor 40%, transparent);
++}
++
+ /* Callouts: an icon tile, a label and the text in a tinted panel. No side bars. The kind sets the tone
+    and the weight: API notes and deprecations are filled, implementation notes are an outline. */
+ .callout {
+diff --git a/packages/apidocs/src/theme.ts b/packages/apidocs/src/theme.ts
+index d204294..6f2e169 100644
+--- a/packages/apidocs/src/theme.ts
++++ b/packages/apidocs/src/theme.ts
+@@ -5,6 +5,7 @@
+  * footer links, and gives the source-link template and an optional base URL.
+  * `extends` picks a preset: "neutral" (the default, unbranded) or "elide".
+  */
++import type { Token } from "./model";
+ import { elide } from "./presets/elide";
+ import type { SymbolMode } from "./symbols";
+
+@@ -64,6 +65,27 @@ export interface Brand {
+   url?: string;
+ }
+
++export interface AnnotationTheme {
++  label?: string;
++  light?: string;
++  dark?: string;
++}
++
++export const NULL_MARKED = "org.jspecify.annotations.NullMarked";
++
++/** Find theme entries by annotation name, including Java's dotted name for nested annotations. */
++export function annotationName(theme: Theme | undefined, ref: string | undefined): string | undefined {
++  if (!ref || (theme?.annotations && Object.hasOwn(theme.annotations, ref))) return ref;
++  return ref.replaceAll("$", ".");
++}
++
++export function annotationLabel(theme: Theme | undefined, token: Token | undefined): string | undefined {
++  if (token?.kind !== "annotation") return undefined;
++  const name = annotationName(theme, token.ref);
++  const label = name && theme?.annotations?.[name]?.label;
++  return (typeof label === "string" ? label.trim().replace(/\s+/g, " ") : "") || token.annotationLabel;
++}
++
+ export interface Theme {
+   /** A preset to start from. */
+   extends?: "neutral" | "elide";
+@@ -92,6 +114,8 @@ export interface Theme {
+   favicon?: string;
+   /** Token values without the --apidocs- prefix: { light: { accent: "#..." }, dark: { ... } }. */
+   tokens?: { light?: Record<string, string>; dark?: Record<string, string> };
++  /** Badge labels and colors by fully qualified annotation name. */
++  annotations?: Record<string, AnnotationTheme>;
+   /** Font files the pages load. Families are set through the font-* tokens. */
+   fonts?: FontFace[];
+   /**
+@@ -206,6 +230,11 @@ export function resolveTheme(input: Theme | undefined): Theme {
+       light: { ...base.tokens?.light, ...theme.tokens?.light },
+       dark: { ...base.tokens?.dark, ...theme.tokens?.dark },
+     },
++    annotations: Object.fromEntries(
++      Object.entries({ ...base.annotations, ...theme.annotations }).map(([name, override]) =>
++        [name, { ...base.annotations?.[name], ...override }],
++      ),
++    ),
+     fonts: theme.fonts ?? base.fonts,
+     links: {
+       header: theme.links?.header ?? base.links?.header,
+@@ -246,6 +275,15 @@ export function themeCss(theme: Theme, root = ":root"): string {
+     out.push(`@media (prefers-color-scheme:dark){${root}:not([data-theme=light]){${darkOnly}}}`);
+     out.push(`${root}[data-theme=dark]{${darkOnly}}`);
+   }
++  for (const [name, override] of Object.entries(theme.annotations ?? {})) {
++    if (!/^[\p{L}\p{N}\p{M}\p{Pc}\p{Sc}.]+$/u.test(name)) continue;
++    const colors = (["light", "dark"] as const).flatMap(scheme => {
++      const color = override?.[scheme];
++      return typeof color === "string" && color.trim() && !/[;{}<>\\\r\n]/.test(color)
++        ? [`--apidocs-annotation-${scheme}:${color};`] : [];
++    });
++    if (colors.length) out.push(`[data-annotation=${JSON.stringify(name)}]{${colors.join("")}}`);
++  }
+   if (theme.css) out.push(theme.css);
+   return out.join("\n") + "\n";
+ }

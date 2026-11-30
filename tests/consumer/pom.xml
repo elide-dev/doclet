@@ -9,6 +9,12 @@
         <groupId>dev.elide</groupId>
         <artifactId>elide-doclet-maven-plugin</artifactId>
         <version>${doclet.version}</version>
+        <configuration>
+          <specialAnnotations>
+            <annotation>java.lang.SuppressWarnings=warnings suppressed</annotation>
+          </specialAnnotations>
+          <showAllAnnotations>true</showAllAnnotations>
+        </configuration>
       </plugin>
     </plugins>
   </build>
