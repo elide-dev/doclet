@@ -29,7 +29,9 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: |
+            17
+            25
           cache: maven
           cache-dependency-path: |
             tests/consumer/pom.xml
@@ -91,7 +93,10 @@ jobs:
       - name: Gradle plugin end-to-end
         run: PATH="$JAVA_HOME/bin:$PATH" scripts/smoke-test-plugins gradle
       - name: Maven plugin end-to-end
-        run: DOCLET_TEST_M2="$HOME/.m2/repository" PATH="$JAVA_HOME/bin:$PATH" scripts/smoke-test-plugins maven
+        run: |
+          DOCLET_TEST_MAVEN_JAVA_HOME="$JAVA_HOME_17_X64" \
+            DOCLET_TEST_JAVADOC="$JAVA_HOME_25_X64/bin/javadoc" \
+            DOCLET_TEST_M2="$HOME/.m2/repository" scripts/smoke-test-plugins maven
       - run: |
           mkdir dist
           for member in doclet gradle-plugin maven-plugin dokka-plugin; do
@@ -102,3 +107,52 @@ jobs:
           name: maven-artifacts
           path: dist/
           if-no-files-found: error
+
+  plugin-compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          disable-sudo: true
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: elide-dev/setup-elide@10fbf30cebffd3538c428369950dc2094137f02b # v4.2.0
+        with:
+          version: ${{ inputs.elide-version }}
+          channel: release
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+            25
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: '7.6.4'
+      - run: elide publish --dry-run
+      - name: Test standalone JDK 21 Javadoc
+        run: PATH="$JAVA_HOME_21_X64/bin:$PATH" scripts/smoke-test
+      - name: Test Gradle 7.6.4 with JDK 21 Javadoc
+        run: |
+          DOCLET_TEST_GRADLE_JAVA_HOME="$JAVA_HOME_17_X64" \
+            DOCLET_TEST_JAVADOC="$JAVA_HOME_21_X64/bin/javadoc" scripts/smoke-test-plugins gradle
+      - name: Test Maven 3.6.3 with JDK 21 Javadoc
+        run: |
+          archive="$RUNNER_TEMP/apache-maven-3.6.3-bin.tar.gz"
+          curl --fail --silent --show-error --location --output "$archive" \
+            https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.6.3/apache-maven-3.6.3-bin.tar.gz
+          echo "c35a1803a6e70a126e80b2b3ae33eed961f83ed74d18fcd16909b2d44d7dada3203f1ffe726c17ef8dcca2dcaa9fca676987befeadc9b9f759967a8cb77181c0  $archive" | sha512sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          DOCLET_TEST_MAVEN="$RUNNER_TEMP/apache-maven-3.6.3/bin/mvn" \
+            DOCLET_TEST_MAVEN_JAVA_HOME="$JAVA_HOME_17_X64" \
+            DOCLET_TEST_JAVADOC="$JAVA_HOME_21_X64/bin/javadoc" scripts/smoke-test-plugins maven
+
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          install: false
+      - name: Test Elide 1.6.4 Javadoc
+        run: scripts/smoke-test-elide

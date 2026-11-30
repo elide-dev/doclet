@@ -5,6 +5,8 @@
   <artifactId>elide-doclet-maven-plugin</artifactId>
   <version>0.6.0</version><!-- x-release-please-version -->
   <goalPrefix>elide-doclet</goalPrefix>
+  <requiredJavaVersion>17</requiredJavaVersion>
+  <requiredMavenVersion>3.6.3</requiredMavenVersion>
   <mojos>
     <mojo>
       <goal>javadoc</goal>
@@ -15,7 +17,9 @@
       <implementation>dev.elide.doclet.DocletMojo</implementation>
       <language>java</language>
       <instantiationStrategy>per-lookup</instantiationStrategy>
+      <threadSafe>true</threadSafe>
       <parameters>
+        <parameter><name>encoding</name><type>java.lang.String</type><required>false</required><editable>true</editable><description>Source file encoding. Defaults to the project source encoding or UTF-8.</description></parameter>
         <parameter><name>guides</name><type>java.io.File</type><required>false</required><editable>true</editable><description>Directory of Markdown guide pages.</description></parameter>
         <parameter><name>graalvmMetadata</name><type>java.util.List</type><required>false</required><editable>true</editable><description>Paths to GraalVM JSON or native-image.properties files.</description></parameter>
         <parameter><name>jvmArtifacts</name><type>java.util.List</type><required>false</required><editable>true</editable><description>Paths to JARs, JMODs or JVM class directories.</description></parameter>
@@ -31,6 +35,7 @@
         <parameter><name>session</name><type>org.apache.maven.execution.MavenSession</type><required>true</required><editable>false</editable></parameter>
       </parameters>
       <configuration>
+        <encoding implementation="java.lang.String" default-value="${project.build.sourceEncoding}">${encoding}</encoding>
         <guides implementation="java.io.File">${elideDoclet.guides}</guides>
         <signatureFormatter implementation="java.lang.String">${elideDoclet.signatureFormatter}</signatureFormatter>
         <theme implementation="java.io.File">${elideDoclet.theme}</theme>
@@ -41,9 +46,6 @@
         <project implementation="org.apache.maven.project.MavenProject" default-value="${project}"/>
         <session implementation="org.apache.maven.execution.MavenSession" default-value="${session}"/>
       </configuration>
-      <requirements>
-        <requirement><role>org.apache.maven.plugin.BuildPluginManager</role><field-name>pluginManager</field-name></requirement>
-      </requirements>
     </mojo>
   </mojos>
 </plugin>

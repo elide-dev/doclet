@@ -2,7 +2,7 @@
 
 Generate a static API reference for a Java library through Javadoc, Gradle, or Maven. Every build extracts the library’s public API into `api.json` and renders HTML and Markdown from that model. Open `index.html` directly or publish the output directory. Pages, styles, search, and navigation work offline.
 
-Run Javadoc with **JDK 25**. The build also needs **Node.js or Bun** on PATH to execute the renderer bundled in the JAR. Readers only need a browser. The documentation JDK can be newer than the library’s Java target.
+Run Javadoc with **JDK 21 or newer**. Use **JDK 23 or newer** for Markdown documentation comments (`///`). The build also needs **Node.js or Bun** on PATH to execute the renderer bundled in the JAR. Readers only need a browser. The documentation JDK can be newer than the library’s Java target.
 
 ## Standalone Javadoc
 
@@ -134,6 +134,14 @@ plugins {
 }
 ```
 
+The plugin supports Gradle's configuration cache and is tested back to Gradle 7.6.4. Run Gradle on a JVM supported by that Gradle version and use JDK 21 or newer for Javadoc. On Gradle 7.6.4, for example, run Gradle on JDK 17 and point the Javadoc task at JDK 21.
+
+```kotlin
+tasks.withType<Javadoc>().configureEach {
+    executable = "/path/to/jdk-21/bin/javadoc"
+}
+```
+
 ## Maven
 
 Add the repository and plugin to the consuming POM, then run `mvn elide-doclet:javadoc`. To generate docs during `mvn package`, add an execution for the `javadoc` goal. Its default phase is `prepare-package`.
@@ -154,6 +162,18 @@ Add the repository and plugin to the consuming POM, then run `mvn elide-doclet:j
     </plugin>
   </plugins>
 </build>
+```
+
+Maven 3.6.3 and later can run the plugin on JDK 17 or newer. Run Maven on JDK 21 or newer, or select a separate JDK 21 or newer Javadoc through Maven toolchains or `-DjavadocExecutable=/path/to/jdk-21/bin/javadoc`. The goal supports parallel reactor builds and reuses Javadoc's up-to-date checks. It reads sources using `project.build.sourceEncoding` or UTF-8 by default. Set `<encoding>` in the plugin configuration to override it.
+
+
+## Elide
+
+The [Elide integration sample](tests/elide) pins Elide 1.6.4 through Mise. It runs `elide javadoc` with the local doclet JAR and checks the Markdown comment in the generated HTML, Markdown, and API model.
+
+```sh
+elide build
+scripts/smoke-test-elide
 ```
 
 

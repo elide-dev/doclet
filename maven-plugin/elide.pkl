@@ -15,6 +15,6 @@ artifacts {
 dependencies {
   maven {
     packages { core; "org.twdata.maven:mojo-executor:2.4.1" }
-    compileOnly { "org.apache.maven:maven-core:3.9.9" }
+    compileOnly { "org.apache.maven:maven-core:3.9.9"; "javax.inject:javax.inject:1" }
   }
 }
