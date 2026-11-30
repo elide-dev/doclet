@@ -10,7 +10,7 @@ description = "Elide's Javadoc doclet"
 jvm {
   java {
     release = 17
-    sourceSets { ["apidocs"] { release = 25 } }
+    sourceSets { ["apidocs"] { release = 21 } }
   }
 }
 

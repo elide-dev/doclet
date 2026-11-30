@@ -55,6 +55,8 @@ public final class Api {
    *     module
    * @param languages the source languages, sorted ({@code java}, {@code kotlin})
    * @param doc the module's documentation, or {@code null}
+   * @param guides authored pages in the module
+   * @param annotations annotations on the module declaration
    */
   public record Module(
       String name,
@@ -62,7 +64,18 @@ public final class Api {
       String javaModule,
       List<String> languages,
       Doc doc,
-      List<Guide> guides) {
+      List<Guide> guides,
+      List<List<Token>> annotations) {
+    public Module(
+        String name,
+        String version,
+        String javaModule,
+        List<String> languages,
+        Doc doc,
+        List<Guide> guides) {
+      this(name, version, javaModule, languages, doc, guides, List.of());
+    }
+
     public Module(String name, String version, String javaModule, List<String> languages, Doc doc) {
       this(name, version, javaModule, languages, doc, List.of());
     }
@@ -89,11 +102,12 @@ public final class Api {
    * @param doc the package documentation ({@code package-info.java}), or {@code null}
    * @param since the {@code @since} text, or {@code null}
    * @param deprecated the package's deprecation, or {@code null}
-   * @param nullMarked whether the package is JSpecify {@code @NullMarked}
+   * @param nullMarked whether the package is in a JSpecify {@code @NullMarked} scope
    * @param types the package's types, nested types included, sorted by {@link Type#name()}
    * @param functions top-level functions (Kotlin)
    * @param properties top-level properties (Kotlin)
    * @param typeAliases type aliases (Kotlin)
+   * @param annotations annotations on the package declaration
    */
   public record Package(
       String id,
@@ -105,7 +119,33 @@ public final class Api {
       List<Type> types,
       List<Member> functions,
       List<Member> properties,
-      List<TypeAlias> typeAliases) {}
+      List<TypeAlias> typeAliases,
+      List<List<Token>> annotations) {
+    public Package(
+        String id,
+        String name,
+        Doc doc,
+        String since,
+        Deprecation deprecated,
+        boolean nullMarked,
+        List<Type> types,
+        List<Member> functions,
+        List<Member> properties,
+        List<TypeAlias> typeAliases) {
+      this(
+          id,
+          name,
+          doc,
+          since,
+          deprecated,
+          nullMarked,
+          types,
+          functions,
+          properties,
+          typeAliases,
+          List.of());
+    }
+  }
 
   /** What a type declaration is. */
   public enum TypeKind {
@@ -231,7 +271,7 @@ public final class Api {
    * @param modifiers modifiers in canonical order, without implied ones
    * @param annotations documented annotations on the member, each as tokens
    * @param typeParams type parameters
-   * @param receiver the receiver of a Kotlin extension function or property, or {@code null}
+   * @param receiver an explicit Java receiver or a Kotlin extension receiver, or {@code null}
    * @param signature the declaration as tokens, on one line unless the source formatter laid it
    *     out: then its punctuation tokens hold the line breaks and indentation (tools/docs/format)
    * @param params value parameters
@@ -251,6 +291,7 @@ public final class Api {
    * @param deprecated the deprecation, or {@code null}
    * @param since the {@code @since} text, or {@code null}
    * @param source where the declaration is, or {@code null}
+   * @param nullnessSource the rule that implies nullness, or {@code null}
    */
   public record Member(
       String id,
@@ -274,7 +315,57 @@ public final class Api {
       Doc doc,
       Deprecation deprecated,
       String since,
-      Source source) {}
+      Source source,
+      String nullnessSource) {
+    public Member(
+        String id,
+        String anchor,
+        MemberKind kind,
+        String name,
+        List<String> modifiers,
+        List<List<Token>> annotations,
+        List<TypeParam> typeParams,
+        Param receiver,
+        List<Token> signature,
+        List<Param> params,
+        Returns returns,
+        List<Token> type,
+        Nullness nullness,
+        List<Thrown> exceptions,
+        String constant,
+        String defaultValue,
+        Ref overrides,
+        boolean implicit,
+        Doc doc,
+        Deprecation deprecated,
+        String since,
+        Source source) {
+      this(
+          id,
+          anchor,
+          kind,
+          name,
+          modifiers,
+          annotations,
+          typeParams,
+          receiver,
+          signature,
+          params,
+          returns,
+          type,
+          nullness,
+          exceptions,
+          constant,
+          defaultValue,
+          overrides,
+          implicit,
+          doc,
+          deprecated,
+          since,
+          source,
+          null);
+    }
+  }
 
   /**
    * A Kotlin type alias.
@@ -318,6 +409,7 @@ public final class Api {
    * @param nullness its nullness, or {@code null} when unknown or a primitive
    * @param annotations documented annotations on the parameter, each as tokens
    * @param doc its {@code @param} documentation
+   * @param nullnessSource the rule that implies nullness, or {@code null}
    */
   public record Param(
       String name,
@@ -326,7 +418,19 @@ public final class Api {
       String defaultValue,
       Nullness nullness,
       List<List<Token>> annotations,
-      List<Doc.Block> doc) {}
+      List<Doc.Block> doc,
+      String nullnessSource) {
+    public Param(
+        String name,
+        List<Token> type,
+        boolean varargs,
+        String defaultValue,
+        Nullness nullness,
+        List<List<Token>> annotations,
+        List<Doc.Block> doc) {
+      this(name, type, varargs, defaultValue, nullness, annotations, doc, null);
+    }
+  }
 
   /**
    * A type parameter.
@@ -334,8 +438,14 @@ public final class Api {
    * @param name its name
    * @param bounds its upper bounds, each as tokens (none for an implicit {@code Object})
    * @param doc its {@code @param <T>} documentation
+   * @param annotations annotations on the type parameter declaration
    */
-  public record TypeParam(String name, List<List<Token>> bounds, List<Doc.Block> doc) {}
+  public record TypeParam(
+      String name, List<List<Token>> bounds, List<Doc.Block> doc, List<List<Token>> annotations) {
+    public TypeParam(String name, List<List<Token>> bounds, List<Doc.Block> doc) {
+      this(name, bounds, doc, List.of());
+    }
+  }
 
   /**
    * A return value.
@@ -343,8 +453,14 @@ public final class Api {
    * @param type the return type as tokens
    * @param nullness its nullness, or {@code null} when unknown or a primitive
    * @param doc the {@code @return} documentation
+   * @param nullnessSource the rule that implies nullness, or {@code null}
    */
-  public record Returns(List<Token> type, Nullness nullness, List<Doc.Block> doc) {}
+  public record Returns(
+      List<Token> type, Nullness nullness, List<Doc.Block> doc, String nullnessSource) {
+    public Returns(List<Token> type, Nullness nullness, List<Doc.Block> doc) {
+      this(type, nullness, doc, null);
+    }
+  }
 
   /**
    * An exception a member throws.
@@ -419,8 +535,20 @@ public final class Api {
    * @param ref the target's model id for a type or annotation, or {@code null}
    * @param url the target's URL when outside this model and an {@link External} covers it, or
    *     {@code null}
+   * @param annotationLabel the display label of a recognized contract annotation, or {@code null}
+   * @param nullnessSource the rule that implies non-null for this type token, or {@code null}
    */
-  public record Token(TokenKind kind, String text, String ref, String url) {
+  public record Token(
+      TokenKind kind,
+      String text,
+      String ref,
+      String url,
+      String annotationLabel,
+      String nullnessSource) {
+    public Token(TokenKind kind, String text, String ref, String url) {
+      this(kind, text, ref, url, null, null);
+    }
+
     /** A token without a target. */
     public static Token of(TokenKind kind, String text) {
       return new Token(kind, text, null, null);

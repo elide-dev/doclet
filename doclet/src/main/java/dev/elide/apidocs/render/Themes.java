@@ -23,9 +23,10 @@ import java.util.Map;
  * built-in theme selects it instead. A path to an existing file always wins over a name.
  *
  * <p>A theme file can also start from a built-in theme with {@code "extends": "<name>"}. Its own
- * members replace the built-in theme's, except that {@code tokens.light}, {@code tokens.dark} and
- * {@code links} merge member by member, the way the renderer merges its own presets. A file that
- * extends a renderer preset ({@code neutral} or {@code elide}) is passed to the renderer unchanged.
+ * members replace the built-in theme's, except that {@code tokens.light}, {@code tokens.dark},
+ * {@code annotations} and {@code links} merge member by member, the way the renderer merges its own
+ * presets. A file that extends a renderer preset ({@code neutral} or {@code elide}) is passed to
+ * the renderer unchanged.
  */
 public final class Themes {
   /** Where the built-in themes live on the class path. */
@@ -126,17 +127,17 @@ public final class Themes {
       var key = entry.getKey();
       if (key.equals("extends")) continue;
       var value = entry.getValue();
-      if ((key.equals("tokens") || key.equals("links"))
+      if ((key.equals("tokens") || key.equals("annotations") || key.equals("links"))
           && value instanceof Map<?, ?> ownGroup
           && base.get(key) instanceof Map<?, ?> baseGroup) {
         var group = new LinkedHashMap<>((Map<String, Object>) baseGroup);
         for (var member : ((Map<String, Object>) ownGroup).entrySet()) {
-          if (key.equals("tokens")
-              && member.getValue() instanceof Map<?, ?> ownTokens
-              && group.get(member.getKey()) instanceof Map<?, ?> baseTokens) {
-            var tokens = new LinkedHashMap<>((Map<String, Object>) baseTokens);
-            tokens.putAll((Map<String, Object>) ownTokens);
-            group.put(member.getKey(), tokens);
+          if ((key.equals("tokens") || key.equals("annotations"))
+              && member.getValue() instanceof Map<?, ?> ownMembers
+              && group.get(member.getKey()) instanceof Map<?, ?> baseMembers) {
+            var members = new LinkedHashMap<>((Map<String, Object>) baseMembers);
+            members.putAll((Map<String, Object>) ownMembers);
+            group.put(member.getKey(), members);
           } else {
             group.put(member.getKey(), member.getValue());
           }

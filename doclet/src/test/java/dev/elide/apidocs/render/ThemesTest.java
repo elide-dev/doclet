@@ -74,6 +74,26 @@ class ThemesTest {
   }
 
   @Test
+  void mergesAnnotationThemeFieldsByName() {
+    var base =
+        Map.<String, Object>of(
+            "annotations",
+            Map.of(
+                "example.Contract", Map.of("label", "contract", "light", "#123456"),
+                "example.Other", Map.of("label", "other")));
+    var own =
+        Map.<String, Object>of(
+            "annotations",
+            Map.of("example.Contract", Map.of("label", "API contract", "dark", "#abcdef")));
+    assertEquals(
+        Map.of(
+            "example.Contract",
+                Map.of("label", "API contract", "light", "#123456", "dark", "#abcdef"),
+            "example.Other", Map.of("label", "other")),
+        Themes.merge(base, own).get("annotations"));
+  }
+
+  @Test
   void keepsFalseMembersWhenMerging() {
     var merged =
         Themes.merge(Map.of("footer", "x", "css", "a{}"), Map.of("footer", false, "extends", "x"));

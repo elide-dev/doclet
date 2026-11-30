@@ -115,7 +115,14 @@ final class Alignment {
         // As the signature wrote it, not as the stub did.
         text = token.text();
       }
-      out.add(new Token(token.kind(), text, token.ref(), token.url()));
+      out.add(
+          new Token(
+              token.kind(),
+              text,
+              token.ref(),
+              token.url(),
+              token.annotationLabel(),
+              token.nullnessSource()));
     }
     verify(tokens, out, trailingCommas);
     return out;

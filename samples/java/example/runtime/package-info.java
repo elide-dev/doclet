@@ -14,4 +14,5 @@
  *
  * @since 1.0
  */
+@org.jspecify.annotations.NullMarked
 package example.runtime;

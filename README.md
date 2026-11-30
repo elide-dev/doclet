@@ -2,7 +2,7 @@
 
 Generate a static API reference for a Java library through Javadoc, Gradle, or Maven. Every build extracts the library’s public API into `api.json` and renders HTML and Markdown from that model. Open `index.html` directly or publish the output directory. Pages, styles, search, and navigation work offline.
 
-Run Javadoc with **JDK 25**. The build also needs **Node.js or Bun** on PATH to execute the renderer bundled in the JAR. Readers only need a browser. The documentation JDK can be newer than the library’s Java target.
+Run Javadoc with **JDK 21 or newer**. Use **JDK 23 or newer** for Markdown documentation comments (`///`). The build also needs **Node.js or Bun** on PATH to execute the renderer bundled in the JAR. Readers only need a browser. The documentation JDK can be newer than the library’s Java target.
 
 ## Standalone Javadoc
 
@@ -65,6 +65,51 @@ External `{@snippet file=...}` and `{@snippet class=...}` examples resolve as th
 
 For a standalone model export, use `--model-only`. It writes `api.json` into the output directory and skips the JavaScript runtime. Use an empty directory for a model-only build.
 
+### Java annotation contracts
+
+The Javadoc frontend renders `@Documented` annotations on declarations and type uses, including packages, modules, type parameters, record components, parameters and explicit receivers. It also highlights recognized contract annotations even when their types lack `@Documented`. These include JCIP and JSR-305 concurrency annotations, Android thread restrictions, blocking and non-blocking annotations, and Error Prone return-value contracts.
+
+Register a project-specific annotation with the repeatable `--special-annotation` option. Match the annotation by its fully qualified Java name and supply the label to show in the docs.
+
+```sh
+javadoc ... --special-annotation 'com.example.HotPath=hot path' \
+  --special-annotation 'com.example.RequiresLock=requires lock'
+```
+
+Use `--show-all-annotations` to include other annotations visible to Javadoc, including annotations without `@Documented`.
+
+Set `annotation-label` under `tokens.light` and `tokens.dark` in your theme JSON for the shared badge color. Use `annotations` to override individual annotations by fully qualified name. This works for built-ins such as `@ThreadSafe` and `@NullMarked`, as well as annotations registered with `--special-annotation`. Each entry can set `label`, `light`, or `dark` independently. Label text also appears in Markdown.
+
+```json
+{
+  "tokens": {
+    "light": { "annotation-label": "#7541a8" },
+    "dark": { "annotation-label": "#dab6ff" }
+  },
+  "annotations": {
+    "net.jcip.annotations.ThreadSafe": {
+      "label": "safe for concurrent use",
+      "light": "#14683b",
+      "dark": "#9be5b5"
+    },
+    "org.jspecify.annotations.NullMarked": { "label": "non-null by default" },
+    "com.example.HotPath": { "dark": "#ffc980" }
+  }
+}
+```
+
+For Gradle, set `elideDoclet.specialAnnotations=com.example.HotPath=hot path,com.example.RequiresLock=requires lock` and optionally `elideDoclet.showAllAnnotations=true` in `gradle.properties`. For Maven, set the equivalent options in the plugin's `<configuration>`.
+
+```xml
+<specialAnnotations>
+  <annotation>com.example.HotPath=hot path</annotation>
+  <annotation>com.example.RequiresLock=requires lock</annotation>
+</specialAnnotations>
+<showAllAnnotations>true</showAllAnnotations>
+```
+
+The doclet uses the nearest JSpecify `@NullMarked` or `@NullUnmarked` declaration to resolve defaults. Implied nullness for parameters, record components, returns and fields includes the source of the rule in the model and Markdown, and in the HTML badge's tooltip. Nested type uses carry their defaults in the model and in HTML signature tooltips. An explicit qualifier can override the default, and an unqualified type-variable use can depend on the substituted type argument. [JSpecify nullness specification](https://jspecify.dev/docs/spec/)
+
 ## Gradle
 
 For a released version, add the public Elide Maven repository to the top-level `pluginManagement` block in `settings.gradle.kts`.
@@ -89,6 +134,14 @@ plugins {
 }
 ```
 
+The plugin supports Gradle's configuration cache and is tested back to Gradle 7.6.4. Run Gradle on a JVM supported by that Gradle version and use JDK 21 or newer for Javadoc. On Gradle 7.6.4, for example, run Gradle on JDK 17 and point the Javadoc task at JDK 21.
+
+```kotlin
+tasks.withType<Javadoc>().configureEach {
+    executable = "/path/to/jdk-21/bin/javadoc"
+}
+```
+
 ## Maven
 
 Add the repository and plugin to the consuming POM, then run `mvn elide-doclet:javadoc`. To generate docs during `mvn package`, add an execution for the `javadoc` goal. Its default phase is `prepare-package`.
@@ -109,6 +162,18 @@ Add the repository and plugin to the consuming POM, then run `mvn elide-doclet:j
     </plugin>
   </plugins>
 </build>
+```
+
+Maven 3.6.3 and later can run the plugin on JDK 17 or newer. Run Maven on JDK 21 or newer, or select a separate JDK 21 or newer Javadoc through Maven toolchains or `-DjavadocExecutable=/path/to/jdk-21/bin/javadoc`. The goal supports parallel reactor builds and reuses Javadoc's up-to-date checks. It reads sources using `project.build.sourceEncoding` or UTF-8 by default. Set `<encoding>` in the plugin configuration to override it.
+
+
+## Elide
+
+The [Elide integration sample](tests/elide) pins Elide 1.6.4 through Mise. It runs `elide javadoc` with the local doclet JAR and checks the Markdown comment in the generated HTML, Markdown, and API model.
+
+```sh
+elide build
+scripts/smoke-test-elide
 ```
 
 
@@ -193,7 +258,7 @@ Without a theme the site uses the neutral built-in look. Pass `--theme` with a t
 | Maven plugin configuration | `<theme>graalvm</theme>` |
 | Dokka plugin configuration | `"theme": "graalvm"` |
 
-To change part of a built-in theme, name it under `extends` in your theme file. Your members replace the built-in ones; `tokens.light`, `tokens.dark` and `links` merge member by member.
+To change part of a built-in theme, name it under `extends` in your theme file. Your members replace the built-in ones; `tokens.light`, `tokens.dark`, `annotations` and `links` merge member by member.
 
 ```json
 {
@@ -429,6 +494,6 @@ Release Please updates the workspace members together from Conventional Commits 
 
 ## Theme gallery
 
-[Browse the sample gallery](https://elide-dev.github.io/doclet/) or edit the [sample themes](samples/themes/). Run `scripts/build-samples` and open `.dev/pages/index.html` to compare the module overview, package, guides, and Java declarations across all seven themes. The gallery links to each rendered reference and its complete JSON configuration. The GraalVM sample uses artwork from the [official brand resources](https://www.graalvm.org/graalvm-brand-guidelines/). The Micronaut and Google samples embed the [Micronaut wordmark](https://micronaut.io/micronaut-assets/logos/micronaut-horizontal-black.svg) and [Google wordmark](https://www.gstatic.com/images/branding/googlelogo/svg/googlelogo_clr_74x24px.svg).
+[Browse the sample gallery](https://elide-dev.github.io/doclet/) or edit the [sample themes](samples/themes/). Run `scripts/build-samples` and open `.dev/pages/index.html` to compare the module overview, package, guides, and Java declarations across all eight themes. The gallery links to each rendered reference and its complete JSON configuration. The GraalVM sample uses artwork from the [official brand resources](https://www.graalvm.org/graalvm-brand-guidelines/). The Micronaut sample embeds the [Micronaut wordmark](https://micronaut.io/micronaut-assets/logos/micronaut-horizontal-black.svg). Goggle and Rider use original marks. The Elide theme includes a [feature tour](samples/gallery-guides/feature-tour.md) with annotation contracts, JVM artifact mappings, and [sample build outputs](samples/build-info/README.md).
 
 For an interactive preview, serve the generated folder with `python3 -m http.server 8787 --bind 127.0.0.1 --directory .dev/pages` and open `http://127.0.0.1:8787/preview.html`. Rerun `scripts/build-samples` after editing a theme and reload the preview.

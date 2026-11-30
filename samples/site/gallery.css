@@ -27,9 +27,13 @@ footer { border:0; border-block-start:1px solid #87959b80; margin-block-end:1rem
 @media(max-width:46rem) { .featured,.alternates { grid-template-columns:1fr; } .specimen { gap:1rem; } }
 .notflix { background:#20191c; color:#fff7f8; border-block-start:3px solid #e50914; }
 .notflix h2 { color:#ff5968; font-weight:900; text-transform:uppercase; letter-spacing:.045em; }
-.rider { background:#101010; color:#fff; border-block-start:3px solid #9ee4cd; }
-.rider a { color:#b4eddb; }
+.rider { background:#101010; color:#fff; border-block-start:3px solid #a8c4ff; }
+.rider a { color:#d2dfff; }
 .sample-wordmark { display:block; block-size:2.6rem; inline-size:auto; max-inline-size:100%; }
 .micronaut { background:#f1f1f2; color:#202124; border-block-start:3px solid #303236; }
-.google { background:#edf3fc; color:#174ea6; border-block-start:3px solid #4285f4; }
-.google .sample-wordmark { block-size:2rem; }
+.goggle { background:#edf3fc; color:#174ea6; border-block-start:3px solid #4285f4; }
+.goggle .sample-wordmark { block-size:2rem; }
+
+.tour { padding-block:2rem 1rem; }
+.elide { background:#181821; color:#f1edff; border-block-start:3px solid #a398e9; }
+.elide h2 { font-family:ui-monospace,monospace; }

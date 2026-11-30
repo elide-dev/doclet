@@ -1,0 +1,10 @@
+{
+  "reflection": [
+    {
+      "type": "example.runtime.BuildPlan",
+      "condition": { "typeReached": "example.runtime.PlanCatalog" },
+      "methods": [{ "name": "mainClass", "parameterTypes": [] }]
+    }
+  ],
+  "resources": [{ "glob": "example/runtime/*.properties" }]
+}

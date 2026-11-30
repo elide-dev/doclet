@@ -67,27 +67,87 @@ check_builtin_theme() {
   ! grep -Fq 'Theme gallery' "$1/index.html"
 }
 
+reject_warnings() {
+  if grep -Ei '\[(WARN|WARNING)\]|(^|[[:space:]])warning:' "$1"; then
+    return 1
+  fi
+}
+
 if [[ "$consumer" != maven ]]; then
-  gradle_args=(-p "$work" --console=plain -PdocletVersion="$version")
-  gradle "${gradle_args[@]}" javadoc
+  gradle_command=${DOCLET_TEST_GRADLE:-gradle}
+  gradle_args=(-p "$work" --console=plain --configuration-cache --configuration-cache-problems=fail
+    --warning-mode=fail -PdocletVersion="$version")
+  if [[ -n ${DOCLET_TEST_JAVADOC:-} ]]; then
+    gradle_args+=("-PdocletTestJavadoc=$DOCLET_TEST_JAVADOC")
+  fi
+  if [[ -n ${DOCLET_TEST_GRADLE_JAVA_HOME:-} ]]; then
+    gradle_args+=("-Dorg.gradle.java.home=$DOCLET_TEST_GRADLE_JAVA_HOME")
+  fi
+  run_gradle() {
+    JAVA_HOME="${DOCLET_TEST_GRADLE_JAVA_HOME:-${JAVA_HOME:-}}" "$gradle_command" "${gradle_args[@]}" "$@" javadoc \
+      2>&1 | tee "$work/gradle.log"
+    reject_warnings "$work/gradle.log"
+  }
+
+  run_gradle
   check_docs "$work/build/docs/javadoc"
-  gradle "${gradle_args[@]}" "-PelideDoclet.theme=site theme.json" \
-    -PelideDoclet.guides=guides -PelideDoclet.signatureFormatter=none -PelideDoclet.problems=warning,reference=error javadoc
+  run_gradle
+  grep -Fq 'Reusing configuration cache.' "$work/gradle.log"
+  grep -Fq ':javadoc UP-TO-DATE' "$work/gradle.log"
+
+  cp samples/build-info/native/META-INF/native-image/example/runtime-kit/reachability-metadata.json "$work/"
+  cp samples/build-info/runtime-kit.sbom.cdx.json "$work/"
+  branded_gradle=("-PelideDoclet.theme=site theme.json"
+    -PelideDoclet.graalvmMetadata=reachability-metadata.json
+    -PelideDoclet.jvmArtifacts=build/classes/java/main
+    -PelideDoclet.attachments=sbom=runtime-kit.sbom.cdx.json
+    '-PelideDoclet.specialAnnotations=java.lang.SuppressWarnings=warnings suppressed,java.lang.Deprecated=obsolete'
+    -PelideDoclet.showAllAnnotations=true -PelideDoclet.guides=guides
+    -PelideDoclet.signatureFormatter=none -PelideDoclet.problems=warning,reference=error)
+  run_gradle "${branded_gradle[@]}"
   check_brand "$work/build/docs/javadoc"
-  gradle "${gradle_args[@]}" -PelideDoclet.theme=graalvm -PelideDoclet.signatureFormatter=none javadoc
+  test -s "$work/build/docs/javadoc/build-info/native-image.html"
+  test -s "$work/build/docs/javadoc/build-info/jvm-artifacts.html"
+  test -s "$work/build/docs/javadoc/build-info/downloads/attachment-1.zip"
+  grep -Fq 'warnings suppressed' "$work/build/docs/javadoc/example/Example.html"
+  run_gradle "${branded_gradle[@]}"
+  grep -Fq 'Reusing configuration cache.' "$work/gradle.log"
+  grep -Fq ':javadoc UP-TO-DATE' "$work/gradle.log"
+  printf '\nGuide edited under the configuration cache.\n' >> "$work/guides/lookup.md"
+  run_gradle "${branded_gradle[@]}"
+  grep -Fq 'Reusing configuration cache.' "$work/gradle.log"
+  grep -Fq 'Guide edited under the configuration cache.' "$work/build/docs/javadoc/guides/lookup.html"
+  run_gradle -PelideDoclet.theme=graalvm -PelideDoclet.signatureFormatter=none
   check_builtin_theme "$work/build/docs/javadoc"
 fi
 
 if [[ "$consumer" != gradle ]]; then
   m2="${DOCLET_TEST_M2:-$PWD/.dev/consumer-m2}"
-  mkdir -p "$m2"
+  mkdir -p "$m2" "$work/.mvn"
   cp -R "$work/repository/." "$m2/"
-  mvn_args=(-B -q -f "$work/pom.xml" -Dmaven.repo.local="$m2" -Ddoclet.version="$version")
-  mvn "${mvn_args[@]}" elide-doclet:javadoc
+  maven_command=${DOCLET_TEST_MAVEN:-mvn}
+  mvn_args=(-B -T2 -Dstyle.color=never -Dmaven.plugin.validation=VERBOSE \
+    -f "$work/pom.xml" -Dmaven.repo.local="$m2" -Ddoclet.version="$version")
+  if [[ -n ${DOCLET_TEST_JAVADOC:-} ]]; then
+    mvn_args+=("-DjavadocExecutable=$DOCLET_TEST_JAVADOC")
+  fi
+  run_maven() {
+    JAVA_HOME="${DOCLET_TEST_MAVEN_JAVA_HOME:-${JAVA_HOME:-}}" "$maven_command" "${mvn_args[@]}" "$@" \
+      elide-doclet:javadoc 2>&1 | tee "$work/maven.log"
+    reject_warnings "$work/maven.log"
+  }
+  run_maven
   check_docs "$work/target/reports/apidocs"
-  mvn "${mvn_args[@]}" -DelideDoclet.theme="$work/site theme.json" \
-    -DelideDoclet.guides="$work/guides" -DelideDoclet.signatureFormatter=none -DelideDoclet.problems=warning,reference=error elide-doclet:javadoc
+  grep -Fq 'warnings suppressed' "$work/target/reports/apidocs/example/Example.html"
+  run_maven
+  grep -Fq 'Skipping javadoc generation, everything is up to date.' "$work/maven.log"
+  branded_maven=(-DelideDoclet.theme="$work/site theme.json" -DelideDoclet.guides="$work/guides"
+    -DelideDoclet.signatureFormatter=none -DelideDoclet.problems=warning,reference=error)
+  run_maven "${branded_maven[@]}"
   check_brand "$work/target/reports/apidocs"
-  mvn "${mvn_args[@]}" -DelideDoclet.theme=graalvm -DelideDoclet.signatureFormatter=none elide-doclet:javadoc
+  printf '\nGuide edited between Maven invocations.\n' >> "$work/guides/lookup.md"
+  run_maven "${branded_maven[@]}"
+  grep -Fq 'Guide edited between Maven invocations.' "$work/target/reports/apidocs/guides/lookup.html"
+  run_maven -DelideDoclet.theme=graalvm -DelideDoclet.signatureFormatter=none
   check_builtin_theme "$work/target/reports/apidocs"
 fi

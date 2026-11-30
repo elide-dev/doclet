@@ -21,16 +21,19 @@ iframe {flex:1;inline-size:100%;min-block-size:0;border:0}
 <label>Theme <select id="theme">
 <option value="graalvm">GraalVM Java OSS</option><option value="field-notes">Field Notes</option><option value="signal">Signal</option><option value="notflix">Notflix</option><option value="rider">Rider</option>
 <option value="micronaut">Micronaut</option>
-<option value="google">Google</option>
+<option value="goggle">Goggle</option>
+<option value="elide">Elide</option>
 </select></label>
 <label>Page <select id="page"><optgroup label="Documentation">
 <option value="index.html">Module overview</option>
 <option value="example/runtime/index.html">Package overview</option>
 <option value="guides/prepare-a-build.html">Guide · Prepare your first build</option>
 <option value="guides/custom-step.html">Guide · Write a preparation step</option>
+<option value="guides/feature-tour.html">Feature tour</option>
 </optgroup>
 <optgroup label="Java declarations">
 <option selected value="example/runtime/BuildPlan.html">Record · BuildPlan</option>
+<option value="example/runtime/PlanCatalog.html">Contracts · PlanCatalog</option>
 <option value="example/runtime/Planner.html">Sealed class · Planner</option>
 <option value="example/runtime/BuildStep.html">Interface · BuildStep</option>
 <option value="example/runtime/Target.html">Enum · Target</option>
@@ -40,6 +43,7 @@ iframe {flex:1;inline-size:100%;min-block-size:0;border:0}
 <option value="example/runtime/Planner.Options.html">Nested record · Planner.Options</option>
 <option value="example/runtime/Planner.Options.Detail.html">Nested enum · Options.Detail</option>
 </optgroup>
+<optgroup label="Build information"><option value="build-info/native-image.html">Native Image</option><option value="build-info/jvm-artifacts.html">JVM artifacts</option><option value="build-info/attachments.html">Reports and downloads</option></optgroup>
 <optgroup label="Indexes"><option value="types.html">All types</option><option value="deprecated.html">Deprecated API</option></optgroup></select></label>
 <label>Colors <select id="scheme"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
 <a id="config" href="./themes/graalvm.json">Theme JSON</a>

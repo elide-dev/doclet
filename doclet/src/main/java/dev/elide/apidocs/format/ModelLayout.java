@@ -137,7 +137,8 @@ public final class ModelLayout {
               types,
               functions,
               properties,
-              aliases));
+              aliases,
+              pkg.annotations()));
     }
     return new Api.Model(
         model.schema(), model.module(), model.externals(), packages, model.build());
@@ -170,7 +171,8 @@ public final class ModelLayout {
         m.doc(),
         m.deprecated(),
         m.since(),
-        m.source());
+        m.source(),
+        m.nullnessSource());
   }
 
   /**

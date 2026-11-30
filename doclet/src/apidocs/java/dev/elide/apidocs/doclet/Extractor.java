@@ -44,8 +44,6 @@ import jdk.javadoc.doclet.DocletEnvironment;
 final class Extractor {
   private static final Set<Modifier> NOT_SHOWN =
       EnumSet.of(Modifier.SYNCHRONIZED, Modifier.NATIVE, Modifier.STRICTFP);
-  private static final String NULL_MARKED = "org.jspecify.annotations.NullMarked";
-  private static final String NULL_UNMARKED = "org.jspecify.annotations.NullUnmarked";
 
   private final DocletEnvironment env;
   private final DocTrees trees;
@@ -54,26 +52,17 @@ final class Extractor {
   private final Linker linker;
   private final Comments comments;
   private final Report report;
+  private final AnnotationPolicy annotations;
   private boolean protectedMembers;
-
-  Extractor(DocletEnvironment env, Linker linker, Report report) {
-    this(env, linker, report, Map.of());
-  }
-
-  Extractor(
-      DocletEnvironment env,
-      Linker linker,
-      Report report,
-      Map<String, Comments.CustomTag> customTags) {
-    this(env, linker, report, customTags, List.of());
-  }
 
   Extractor(
       DocletEnvironment env,
       Linker linker,
       Report report,
       Map<String, Comments.CustomTag> customTags,
-      List<java.nio.file.Path> snippetPath) {
+      List<java.nio.file.Path> snippetPath,
+      AnnotationPolicy annotations) {
+    this.annotations = annotations;
     this.env = env;
     this.trees = env.getDocTrees();
     this.elements = env.getElementUtils();
@@ -92,7 +81,11 @@ final class Extractor {
   }
 
   private Tokens tokens() {
-    return Tokens.builder(linker, elements, report);
+    return tokens(null);
+  }
+
+  private Tokens tokens(String scope) {
+    return Tokens.builder(linker, elements, report, annotations, scope);
   }
 
   Api.Model extract(String moduleName, String version, List<Api.External> externals) {
@@ -110,7 +103,8 @@ final class Extractor {
     }
     for (var pkg : ElementFilter.packagesIn(env.getIncludedElements())) {
       if (!byPackage.containsKey(pkg.getQualifiedName().toString())
-          && trees.getDocCommentTree(pkg) != null) {
+          && (trees.getDocCommentTree(pkg) != null
+              || pkg.getAnnotationMirrors().stream().anyMatch(annotations::visible))) {
         packages.put(pkg.getQualifiedName().toString(), pkg);
         byPackage.put(pkg.getQualifiedName().toString(), new ArrayList<>());
       }
@@ -145,15 +139,26 @@ final class Extractor {
               nonEmpty(parts.doc()),
               parts.since(),
               deprecation(pkg, parts),
-              annotated(pkg, NULL_MARKED),
+              NullnessRules.scope(pkg) != null,
               typeModels,
               List.of(),
               List.of(),
-              List.of()));
+              List.of(),
+              tokens().annotationList(pkg)));
     }
+    var moduleNameInJava = javaModule(packages.values());
     return new Api.Model(
         Api.SCHEMA,
-        new Api.Module(moduleName, version, javaModule(packages.values()), List.of("java"), null),
+        new Api.Module(
+            moduleName,
+            version,
+            moduleNameInJava,
+            List.of("java"),
+            null,
+            List.of(),
+            moduleNameInJava == null
+                ? List.of()
+                : tokens().annotationList(elements.getModuleElement(moduleNameInJava))),
         externals,
         models);
   }
@@ -167,6 +172,11 @@ final class Extractor {
     for (var pkg : packages) {
       var module = elements.getModuleOf(pkg);
       names.add(module == null || module.isUnnamed() ? "" : module.getQualifiedName().toString());
+    }
+    if (names.isEmpty()) {
+      for (var module : ElementFilter.modulesIn(env.getIncludedElements())) {
+        if (!module.isUnnamed()) names.add(module.getQualifiedName().toString());
+      }
     }
     if (names.size() > 1) {
       report.error(
@@ -206,6 +216,7 @@ final class Extractor {
 
   private Api.Type type(TypeElement type) {
     var parts = comments.parts(type);
+    var scope = NullnessRules.scope(type);
     var kind =
         switch (type.getKind()) {
           case CLASS -> Api.TypeKind.CLASS;
@@ -217,7 +228,7 @@ final class Extractor {
         };
     var modifiers = modifiers(type);
 
-    var signature = tokens();
+    var signature = tokens(scope);
     modifiers.forEach(m -> signature.keyword(m).punct(" "));
     signature
         .keyword(
@@ -232,27 +243,32 @@ final class Extractor {
     if (kind == Api.TypeKind.RECORD) {
       signature.punct("(");
       var recordComponents = type.getRecordComponents();
+      boolean variableArity =
+          ElementFilter.constructorsIn(type.getEnclosedElements()).stream()
+              .anyMatch(constructor -> constructor.isVarArgs() && canonical(type, constructor));
       for (int i = 0; i < recordComponents.size(); i++) {
         var component = recordComponents.get(i);
         if (i > 0) {
           signature.punct(", ");
         }
         var name = component.getSimpleName().toString();
-        var componentType = tokens().type(component.asType()).build();
-        signature
-            .annotations(component.getAnnotationMirrors(), " ")
-            .all(componentType)
-            .punct(" ")
-            .param(name);
+        boolean varargs = variableArity && i == recordComponents.size() - 1;
+        var componentType =
+            tokens(scope).typeWithNestedDefaults(component.asType(), varargs).build();
+        var componentAnnotations = tokens().annotationList(component, component.asType());
+        var nullness = NullnessRules.resolve(component.asType(), component, scope, false);
+        componentAnnotations.forEach(a -> signature.all(a).punct(" "));
+        signature.all(componentType).punct(" ").param(name);
         components.add(
             new Api.Param(
                 name,
                 componentType,
-                false,
+                varargs,
                 null,
-                nullness(component.asType(), type),
-                tokens().annotationList(component),
-                parts.params().getOrDefault(name, List.of())));
+                nullness.value(),
+                componentAnnotations,
+                parts.params().getOrDefault(name, List.of()),
+                nullness.source()));
       }
       signature.punct(")");
       for (var name : parts.params().keySet()) {
@@ -266,8 +282,10 @@ final class Extractor {
     List<Token> superclass = List.of();
     List<Api.Ref> ancestors = new ArrayList<>();
     if (type.getSuperclass() instanceof DeclaredType declared) {
-      superclass = tokens().type(declared).build();
-      if (kind == Api.TypeKind.CLASS && !isObject(declared)) {
+      superclass = tokens(scope).typeWithNestedDefaults(declared).build();
+      if (kind == Api.TypeKind.CLASS
+          && (!isObject(declared)
+              || declared.getAnnotationMirrors().stream().anyMatch(annotations::visible))) {
         signature.punct(" ").keyword("extends").punct(" ").all(superclass);
       }
       for (TypeMirror t = declared;
@@ -280,7 +298,7 @@ final class Extractor {
     if (kind != Api.TypeKind.ANNOTATION) {
       // An annotation interface's java.lang.annotation.Annotation supertype is implicit.
       for (var iface : type.getInterfaces()) {
-        interfaces.add(tokens().type(iface).build());
+        interfaces.add(tokens(scope).typeWithNestedDefaults(iface).build());
       }
     }
     if (!interfaces.isEmpty()) {
@@ -318,7 +336,7 @@ final class Extractor {
         "java",
         modifiers,
         tokens().annotationList(type),
-        typeParams(type.getTypeParameters(), parts),
+        typeParams(type.getTypeParameters(), parts, scope),
         signature.build(),
         superclass,
         interfaces,
@@ -331,7 +349,7 @@ final class Extractor {
         nonEmpty(parts.doc()),
         deprecation(type, parts),
         parts.since(),
-        nullMarked(type),
+        scope != null,
         source(type));
   }
 
@@ -343,15 +361,24 @@ final class Extractor {
     var implicit = elements.getOrigin(member) != Elements.Origin.EXPLICIT;
     var parts = comments.parts(member);
     var modifiers = modifiers(member);
-    var annotations = tokens().annotationList(member);
-    var signature = tokens();
+    var scope = NullnessRules.scope(member);
+    var valueType =
+        member instanceof ExecutableElement executable
+            ? executable.getReturnType()
+            : member.asType();
+    var annotations = tokens().annotationList(member, valueType);
+    var signature = tokens(scope);
     modifiers.forEach(m -> signature.keyword(m).punct(" "));
     if (member instanceof VariableElement field) {
       var kind =
           member.getKind() == ElementKind.ENUM_CONSTANT
               ? MemberKind.ENUM_CONSTANT
               : MemberKind.FIELD;
-      var type = tokens().type(field.asType()).build();
+      var type = tokens(scope).typeWithNestedDefaults(field.asType()).build();
+      var nullness =
+          kind == MemberKind.FIELD
+              ? NullnessRules.resolve(field.asType(), field, scope, false)
+              : NullnessRules.UNKNOWN;
       if (kind == MemberKind.FIELD) {
         signature.all(type).punct(" ");
       }
@@ -369,7 +396,7 @@ final class Extractor {
           List.of(),
           null,
           type,
-          kind == MemberKind.FIELD ? nullness(field.asType(), field) : null,
+          nullness.value(),
           List.of(),
           kind == MemberKind.FIELD ? tokens().constant(field) : null,
           null,
@@ -378,7 +405,8 @@ final class Extractor {
           nonEmpty(parts.doc()),
           deprecation(member, parts),
           parts.since(),
-          implicit ? null : source(member));
+          implicit ? null : source(member),
+          nullness.source());
     }
     var method = (ExecutableElement) member;
     var description = nonEmpty(parts.doc());
@@ -425,13 +453,25 @@ final class Extractor {
       }
     }
     if (!constructor) {
-      var returnType = tokens().type(method.getReturnType()).build();
+      var returnType =
+          tokens(annotationElement ? null : scope)
+              .typeWithNestedDefaults(method.getReturnType())
+              .build();
       signature.all(returnType).punct(" ");
       if (method.getReturnType().getKind() != TypeKind.VOID) {
-        returns = new Api.Returns(returnType, nullness(method.getReturnType(), method), returnDoc);
+        var nullness =
+            annotationElement && !method.getReturnType().getKind().isPrimitive()
+                ? new NullnessRules.Result(
+                    Api.Nullness.NON_NULL, "Java’s rules for annotation elements")
+                : NullnessRules.resolve(method.getReturnType(), method, scope, false);
+        returns = new Api.Returns(returnType, nullness.value(), returnDoc, nullness.source());
       }
     }
     signature.name(name).punct("(");
+    Api.Param receiver = receiver(method);
+    if (receiver != null) {
+      signature.all(receiver.type()).punct(" ").param(receiver.name());
+    }
     List<Api.Param> params = new ArrayList<>();
     var parameters = method.getParameters();
     boolean canonical =
@@ -440,15 +480,21 @@ final class Extractor {
       var parameter = parameters.get(i);
       var varargs = method.isVarArgs() && i == parameters.size() - 1;
       var paramName = parameter.getSimpleName().toString();
-      var type = tokens().type(parameter.asType(), varargs).build();
-      if (i > 0) {
+      var type = tokens(scope).typeWithNestedDefaults(parameter.asType(), varargs).build();
+      var parameterAnnotations = tokens().annotationList(parameter, parameter.asType());
+      var recordEquals =
+          !constructor
+              && owner.getKind() == ElementKind.RECORD
+              && name.equals("equals")
+              && parameters.size() == 1
+              && parameter.asType() instanceof DeclaredType declared
+              && isObject(declared);
+      var nullness = NullnessRules.resolve(parameter.asType(), parameter, scope, recordEquals);
+      if (i > 0 || receiver != null) {
         signature.punct(", ");
       }
-      signature
-          .annotations(parameter.getAnnotationMirrors(), " ")
-          .all(type)
-          .punct(" ")
-          .param(paramName);
+      parameterAnnotations.forEach(a -> signature.all(a).punct(" "));
+      signature.all(type).punct(" ").param(paramName);
       var doc = paramDocs.get(paramName);
       if (doc == null && canonical) {
         doc = ownerParts.params().get(paramName);
@@ -459,9 +505,10 @@ final class Extractor {
               type,
               varargs,
               null,
-              nullness(parameter.asType(), method),
-              tokens().annotationList(parameter),
-              doc == null ? List.of() : doc));
+              nullness.value(),
+              parameterAnnotations,
+              doc == null ? List.of() : doc,
+              nullness.source()));
     }
     for (var documented : parts.params().keySet()) {
       if (parameters.stream().noneMatch(p -> p.getSimpleName().contentEquals(documented))) {
@@ -473,7 +520,7 @@ final class Extractor {
     String defaultValue = null;
     if (annotationElement && method.getDefaultValue() != null) {
       defaultValue = method.getDefaultValue().toString();
-      signature.punct(" ").keyword("default").punct(" ").literal(defaultValue);
+      signature.punct(" ").keyword("default").punct(" ").annotationValue(method.getDefaultValue());
     }
     var exceptions = exceptions(method, parts);
     var declared = method.getThrownTypes();
@@ -483,7 +530,7 @@ final class Extractor {
         if (i > 0) {
           signature.punct(", ");
         }
-        signature.type(declared.get(i));
+        signature.typeWithNestedDefaults(declared.get(i));
       }
     }
     var overridden = comments.overridden(method);
@@ -496,8 +543,8 @@ final class Extractor {
         name,
         modifiers,
         annotations,
-        typeParams(method.getTypeParameters(), parts),
-        null,
+        typeParams(method.getTypeParameters(), parts, scope),
+        receiver,
         signature.build(),
         params,
         returns,
@@ -607,16 +654,33 @@ final class Extractor {
     return exceptions;
   }
 
+  private Api.Param receiver(ExecutableElement method) {
+    if (!(trees.getTree(method) instanceof com.sun.source.tree.MethodTree declaration)
+        || declaration.getReceiverParameter() == null
+        || method.getReceiverType().getKind() == TypeKind.NONE) {
+      return null;
+    }
+    var receiver = declaration.getReceiverParameter();
+    var name = receiver.getNameExpression().toString();
+    var type = tokens().typeWithNestedDefaults(method.getReceiverType()).build();
+    return new Api.Param(name, type, false, null, null, List.of(), List.of());
+  }
+
   private List<Api.TypeParam> typeParams(
-      List<? extends TypeParameterElement> params, Comments.Parts parts) {
+      List<? extends TypeParameterElement> params, Comments.Parts parts, String scope) {
     List<Api.TypeParam> list = new ArrayList<>();
     for (var param : params) {
       List<List<Token>> bounds = new ArrayList<>();
       for (var bound : Tokens.bounds(param)) {
-        bounds.add(tokens().type(bound).build());
+        bounds.add(tokens(scope).type(bound).build());
       }
       var name = param.getSimpleName().toString();
-      list.add(new Api.TypeParam(name, bounds, parts.typeParams().getOrDefault(name, List.of())));
+      list.add(
+          new Api.TypeParam(
+              name,
+              bounds,
+              parts.typeParams().getOrDefault(name, List.of()),
+              tokens().annotationList(param)));
     }
     return list;
   }
@@ -735,54 +799,6 @@ final class Extractor {
       modifiers.remove(Modifier.STATIC);
     }
     return modifiers.stream().map(Modifier::toString).toList();
-  }
-
-  /** JSpecify nullness of a type use: annotated, or non-null in a {@code @NullMarked} scope. */
-  private Api.Nullness nullness(TypeMirror type, Element scope) {
-    var kind = type.getKind();
-    if (kind.isPrimitive() || kind == TypeKind.VOID) {
-      return null;
-    }
-    for (var mirror : type.getAnnotationMirrors()) {
-      var name = mirror.getAnnotationType().asElement().getSimpleName().toString();
-      if (name.equals("Nullable")) {
-        return Api.Nullness.NULLABLE;
-      }
-      if (name.equals("NonNull") || name.equals("NotNull")) {
-        return Api.Nullness.NON_NULL;
-      }
-    }
-    if (kind == TypeKind.TYPEVAR || kind == TypeKind.WILDCARD) {
-      return null;
-    }
-    return nullMarked(scope) ? Api.Nullness.NON_NULL : null;
-  }
-
-  /**
-   * Whether the innermost {@code @NullMarked} or {@code @NullUnmarked} around {@code element} is
-   * marked.
-   */
-  private boolean nullMarked(Element element) {
-    for (var e = element; e != null; e = e.getEnclosingElement()) {
-      if (annotated(e, NULL_UNMARKED)) {
-        return false;
-      }
-      if (annotated(e, NULL_MARKED)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  private static boolean annotated(Element element, String annotation) {
-    for (AnnotationMirror mirror : element.getAnnotationMirrors()) {
-      if (((TypeElement) mirror.getAnnotationType().asElement())
-          .getQualifiedName()
-          .contentEquals(annotation)) {
-        return true;
-      }
-    }
-    return false;
   }
 
   private Api.Deprecation deprecation(Element element, Comments.Parts parts) {

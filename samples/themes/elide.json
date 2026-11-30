@@ -1,0 +1,19 @@
+{
+  "extends": "elide",
+  "name": "Elide",
+  "brand": "Runtime Kit API",
+  "sourceLink": "https://github.com/elide-dev/doclet/blob/{ref}/samples/java/{path}#L{line}",
+  "sourceRef": "main",
+  "annotations": {
+    "net.jcip.annotations.ThreadSafe": {
+      "label": "safe for concurrent use",
+      "light": "#26599b",
+      "dark": "#a5c6ff"
+    },
+    "example.runtime.HotPath": {
+      "label": "latency-sensitive",
+      "light": "#815018",
+      "dark": "#ffd497"
+    }
+  }
+}

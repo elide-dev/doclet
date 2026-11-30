@@ -16,6 +16,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import javax.inject.Inject;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.BuildPluginManager;
@@ -25,6 +26,7 @@ import org.apache.maven.project.MavenProject;
 /** Runs Maven's Javadoc goal with the doclet from this plugin's class path. */
 public final class DocletMojo extends AbstractMojo {
   private File theme;
+  private String encoding;
   private boolean standalone;
   private boolean precompress;
 
@@ -34,9 +36,16 @@ public final class DocletMojo extends AbstractMojo {
   private List<String> attachments = List.of();
   private String signatureFormatter;
   private String problems;
+  private List<String> specialAnnotations;
+  private boolean showAllAnnotations;
   private MavenProject project;
   private MavenSession session;
-  private BuildPluginManager pluginManager;
+  private final BuildPluginManager pluginManager;
+
+  @Inject
+  public DocletMojo(BuildPluginManager pluginManager) {
+    this.pluginManager = pluginManager;
+  }
 
   @Override
   public void execute() throws MojoExecutionException {
@@ -66,6 +75,13 @@ public final class DocletMojo extends AbstractMojo {
             MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(theme.toPath()));
         arguments.add("# Theme SHA-256: " + HexFormat.of().formatHex(digest));
       }
+      if (specialAnnotations != null) {
+        for (var entry : specialAnnotations) {
+          arguments.add("--special-annotation");
+          arguments.add(quotedArgument(entry));
+        }
+      }
+      if (showAllAnnotations) arguments.add("--show-all-annotations");
       if (standalone) arguments.add("--standalone");
       if (precompress) arguments.add("--precompress");
       if (guides != null) {
@@ -81,11 +97,7 @@ public final class DocletMojo extends AbstractMojo {
                   .sorted()
                   .toList()) {
             digest.update(
-                guides
-                    .toPath()
-                    .relativize(file)
-                    .toString()
-                    .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                guides.toPath().relativize(file).toString().getBytes(StandardCharsets.UTF_8));
             digest.update((byte) 0);
             digest.update(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)));
           }
@@ -121,6 +133,11 @@ public final class DocletMojo extends AbstractMojo {
               element("doclet", "dev.elide.doclet.ElideDoclet"),
               element("docletPath", jar.getAbsolutePath()),
               element("useStandardDocletOptions", "false"),
+              element(
+                  "encoding",
+                  encoding == null || encoding.isBlank()
+                      ? StandardCharsets.UTF_8.name()
+                      : encoding),
               element(
                   "additionalOptions",
                   arguments.stream()
@@ -173,7 +190,10 @@ public final class DocletMojo extends AbstractMojo {
   }
 
   private static String quoted(String value) {
-    String path = value.replace(File.separatorChar, '/');
-    return "\"" + path.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+    return quotedArgument(value.replace(File.separatorChar, '/'));
+  }
+
+  private static String quotedArgument(String value) {
+    return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
   }
 }

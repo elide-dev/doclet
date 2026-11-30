@@ -1,0 +1,33 @@
+{
+  "name": "Goggle",
+  "brand": "Developer Reference",
+  "productName": "Goggle",
+  "logo": {
+    "light": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"110\" height=\"34\" viewBox=\"0 0 110 34\" role=\"img\" aria-label=\"Goggle\"><g fill=\"none\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path stroke=\"#4285f4\" d=\"M20 5.8a10.2 10.2 0 1 0 2.3 9.4H14\"/><path stroke=\"#ea4335\" d=\"M40 15.2a6.6 6.6 0 1 1-13.2 0 6.6 6.6 0 0 1 13.2 0Z\"/><path stroke=\"#e9a70a\" d=\"M58.2 15.2a6.6 6.6 0 1 1-13.2 0 6.6 6.6 0 0 1 13.2 0Zm0-6.4v13.7q0 7.5-6.2 7.5-4.6 0-6.6-3.2\"/><path stroke=\"#4285f4\" d=\"M77.6 15.2a6.6 6.6 0 1 1-13.2 0 6.6 6.6 0 0 1 13.2 0Zm0-6.4v13.7q0 7.5-6.2 7.5-4.6 0-6.6-3.2\"/><path stroke=\"#34a853\" d=\"M84.6 3.2v18.6\"/><path stroke=\"#ea4335\" d=\"M104.4 19.2a6.6 6.6 0 1 1 1.2-4H93.2\"/></g></svg>",
+    "alt": "Goggle",
+    "dark": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"110\" height=\"34\" viewBox=\"0 0 110 34\" role=\"img\" aria-label=\"Goggle\"><g fill=\"none\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path stroke=\"#8ab4f8\" d=\"M20 5.8a10.2 10.2 0 1 0 2.3 9.4H14\"/><path stroke=\"#f28b82\" d=\"M40 15.2a6.6 6.6 0 1 1-13.2 0 6.6 6.6 0 0 1 13.2 0Z\"/><path stroke=\"#fdd663\" d=\"M58.2 15.2a6.6 6.6 0 1 1-13.2 0 6.6 6.6 0 0 1 13.2 0Zm0-6.4v13.7q0 7.5-6.2 7.5-4.6 0-6.6-3.2\"/><path stroke=\"#8ab4f8\" d=\"M77.6 15.2a6.6 6.6 0 1 1-13.2 0 6.6 6.6 0 0 1 13.2 0Zm0-6.4v13.7q0 7.5-6.2 7.5-4.6 0-6.6-3.2\"/><path stroke=\"#81c995\" d=\"M84.6 3.2v18.6\"/><path stroke=\"#f28b82\" d=\"M104.4 19.2a6.6 6.6 0 1 1 1.2-4H93.2\"/></g></svg>"
+  },
+  "tokens": {
+    "light": {
+      "accent": "#185abc",
+      "link": "#174ea6",
+      "focus": "#137333",
+      "code-bg": "#edf3fc",
+      "accent-soft": "#edf3fc",
+      "syn-keyword": "#137333",
+      "radius": "12px"
+    },
+    "dark": {
+      "accent": "#a8c7fa",
+      "link": "#a8c7fa",
+      "focus": "#81c995",
+      "code-bg": "#232e40",
+      "accent-soft": "#232e40",
+      "syn-keyword": "#81c995",
+      "radius": "12px"
+    }
+  },
+  "css": ".topbar .logo { block-size: 1.55rem; inline-size: auto; }\n.topbar { border-block-end: 2px solid var(--apidocs-accent); }",
+  "footer": "Goggle \u00b7 Theme demonstration by Elide.",
+  "socialImage": null
+}

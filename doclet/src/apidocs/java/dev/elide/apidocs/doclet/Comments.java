@@ -17,7 +17,6 @@ import com.sun.source.doctree.IndexTree;
 import com.sun.source.doctree.LinkTree;
 import com.sun.source.doctree.LiteralTree;
 import com.sun.source.doctree.ParamTree;
-import com.sun.source.doctree.RawTextTree;
 import com.sun.source.doctree.ReferenceTree;
 import com.sun.source.doctree.ReturnTree;
 import com.sun.source.doctree.SeeTree;
@@ -37,6 +36,7 @@ import com.sun.source.util.DocTrees;
 import com.sun.source.util.TreePath;
 import dev.elide.apidocs.model.Api;
 import dev.elide.apidocs.model.Doc;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -704,7 +704,7 @@ final class Comments {
 
   private List<Event> events(
       Ctx ctx, List<? extends DocTree> trees, Supplier<List<Event>> inherit) {
-    if (trees.stream().anyMatch(t -> t.getKind() == DocTree.Kind.MARKDOWN)) {
+    if (trees.stream().anyMatch(Comments::markdownText)) {
       return markdown(ctx, trees, inherit);
     }
     List<Event> events = new ArrayList<>();
@@ -836,11 +836,11 @@ final class Comments {
     List<List<Event>> slots = new ArrayList<>();
     DocTree first = null;
     for (var tree : trees) {
-      if (tree instanceof RawTextTree raw && tree.getKind() == DocTree.Kind.MARKDOWN) {
+      if (markdownText(tree)) {
         if (first == null) {
           first = tree;
         }
-        text.append(raw.getContent());
+        text.append(RawMarkdown.content(tree));
       } else {
         text.append(Markdown.slot(slots.size()));
         slots.add(events(ctx, List.of(tree), inherit));
@@ -852,6 +852,31 @@ final class Comments {
             index -> textContent(build(slots.get(index))),
             message -> problem(ctx, Report.Problem.URL, at, message))
         .parse(text.toString());
+  }
+
+  private static boolean markdownText(DocTree tree) {
+    return tree.getKind().name().equals("MARKDOWN");
+  }
+
+  /** JDK 23 added RawTextTree. Resolve it only when Javadoc supplies a Markdown node. */
+  private static final class RawMarkdown {
+    private static final Method CONTENT = contentMethod();
+
+    private static Method contentMethod() {
+      try {
+        return Class.forName("com.sun.source.doctree.RawTextTree").getMethod("getContent");
+      } catch (ReflectiveOperationException e) {
+        throw new IllegalStateException("Javadoc did not expose the Markdown document tree", e);
+      }
+    }
+
+    static String content(DocTree tree) {
+      try {
+        return (String) CONTENT.invoke(tree);
+      } catch (ReflectiveOperationException e) {
+        throw new IllegalStateException("Cannot read the Markdown document tree", e);
+      }
+    }
   }
 
   private static boolean endsWithPeriod(List<Event> events) {

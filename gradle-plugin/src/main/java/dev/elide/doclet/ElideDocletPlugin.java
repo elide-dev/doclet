@@ -4,23 +4,24 @@ import dev.elide.apidocs.model.Api;
 import dev.elide.apidocs.render.Themes;
 import java.io.File;
 import java.net.URISyntaxException;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
+import org.gradle.api.initialization.dsl.ScriptHandler;
 import org.gradle.api.tasks.javadoc.Javadoc;
 import org.gradle.external.javadoc.StandardJavadocDocletOptions;
+import org.gradle.util.GradleVersion;
 
 /** Applies the shared doclet to existing and future Javadoc tasks. */
 public final class ElideDocletPlugin implements Plugin<Project> {
 
   @Override
   public void apply(Project project) {
-    File jar;
-    try {
-      jar = new File(Api.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-    } catch (URISyntaxException e) {
-      throw new IllegalStateException("Cannot locate the Elide doclet", e);
-    }
+    var jar = docletJar(project);
     project
         .getTasks()
         .withType(Javadoc.class)
@@ -74,21 +75,27 @@ public final class ElideDocletPlugin implements Plugin<Project> {
           if (!metadata.isEmpty()) {
             options
                 .addMultilineStringsOption("-graalvm-metadata")
-                .setValue(metadata.stream().map(File::getAbsolutePath).toList());
+                .setValue(
+                    metadata.stream()
+                        .map(File::getAbsolutePath)
+                        .collect(Collectors.toCollection(ArrayList::new)));
             task.getInputs().files(metadata);
           }
           var artifacts = configuredFiles(project, "jvmArtifacts");
           if (!artifacts.isEmpty()) {
             options
                 .addMultilineStringsOption("-jvm-artifact")
-                .setValue(artifacts.stream().map(File::getAbsolutePath).toList());
+                .setValue(
+                    artifacts.stream()
+                        .map(File::getAbsolutePath)
+                        .collect(Collectors.toCollection(ArrayList::new)));
             task.getInputs().files(artifacts);
           }
           var attachments = configuredValues(project, "attachments");
           if (!attachments.isEmpty()) {
             var values =
                 attachments.stream()
-                    .map(value -> {
+                    .<List<String>>map(value -> {
                       int separator = value.indexOf('=');
                       if (separator <= 0 || separator == value.length() - 1) {
                         throw new IllegalArgumentException(
@@ -96,18 +103,35 @@ public final class ElideDocletPlugin implements Plugin<Project> {
                       }
                       var file = project.file(value.substring(separator + 1).strip());
                       task.getInputs().file(file);
-                      return List.of(value.substring(0, separator).strip(), file.getAbsolutePath());
+                      return new ArrayList<>(
+                          List.of(value.substring(0, separator).strip(), file.getAbsolutePath()));
                     })
-                    .toList();
+                    .collect(Collectors.toCollection(ArrayList::new));
             options.addMultilineMultiValueOption("-attachment").setValue(values);
           }
-          task.getOptions().setDocletpath(List.of(jar));
+          var special = project.getProviders().gradleProperty("elideDoclet.specialAnnotations");
+          if (special.isPresent()) {
+            options
+                .addMultilineStringsOption("-special-annotation")
+                .setValue(new ArrayList<>(Arrays.asList(special.get().split(","))));
+          }
+          var all = project.getProviders().gradleProperty("elideDoclet.showAllAnnotations");
+          if (all.isPresent() && Boolean.parseBoolean(all.get())) {
+            options.addBooleanOption("-show-all-annotations", true);
+          }
+          // Older Gradle configuration caches cannot restore JDK immutable lists in Javadoc
+          // options.
+          var docletPath = new ArrayList<>(options.getDocletpath());
+          if (!docletPath.contains(jar)) docletPath.add(0, jar);
+          options.setDocletpath(docletPath);
           task.getInputs().file(jar);
         });
   }
 
   private static List<File> configuredFiles(Project project, String key) {
-    return configuredValues(project, key).stream().map(project::file).toList();
+    return configuredValues(project, key).stream()
+        .map(project::file)
+        .collect(Collectors.toCollection(ArrayList::new));
   }
 
   private static List<String> configuredValues(Project project, String key) {
@@ -120,5 +144,34 @@ public final class ElideDocletPlugin implements Plugin<Project> {
                 .filter(entry -> !entry.isEmpty())
                 .toList())
         .getOrElse(List.of());
+  }
+
+  private static File docletJar(Project project) {
+    // Older Gradle versions load an instrumented buildscript JAR. The forked Javadoc VM needs
+    // the original artifact, since it has no Gradle runtime.
+    if (GradleVersion.current().getBaseVersion().compareTo(GradleVersion.version("8.7")) < 0) {
+      for (var owner = project; owner != null; owner = owner.getParent()) {
+        var classpath =
+            owner
+                .getBuildscript()
+                .getConfigurations()
+                .getByName(ScriptHandler.CLASSPATH_CONFIGURATION);
+        var files =
+            classpath
+                .getIncoming()
+                .artifactView(view ->
+                    view.componentFilter(id ->
+                        id instanceof ModuleComponentIdentifier module
+                            && module.getGroup().equals("dev.elide")
+                            && module.getModule().equals("elide-doclet")))
+                .getFiles();
+        if (!files.isEmpty()) return files.getSingleFile();
+      }
+    }
+    try {
+      return new File(Api.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+    } catch (URISyntaxException e) {
+      throw new IllegalStateException("Cannot locate the Elide doclet", e);
+    }
   }
 }
