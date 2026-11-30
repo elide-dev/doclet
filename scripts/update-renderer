@@ -17,6 +17,9 @@ target="$resources/dev/elide/apidocs/renderer"
 mkdir -p "$target"
 cp "$dist"/{render.js,runner.mjs,apidocs-1.schema.json} "$target/"
 rsync -a --delete "$dist/assets/" "$target/assets/"
+# The link-preview rasterizer: Takumi's bindings and WebAssembly. Its npm package carries no license file, so
+# META-INF/licenses/takumi.txt holds its licenses and third-party notices, from its repository.
+rsync -a --delete "$dist/social/" "$target/social/"
 for package in preact preact-render-to-string @fontsource-variable/jetbrains-mono; do
   cp "packages/apidocs/node_modules/$package/LICENSE" "$resources/META-INF/licenses/${package##*/}.txt"
 done

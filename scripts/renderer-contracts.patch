@@ -1,3 +1,26 @@
+diff --git a/bun.lock b/bun.lock
+index 5e6e8bd..e16cb00 100644
+--- a/bun.lock
++++ b/bun.lock
+@@ -142,6 +142,7 @@
+         "@fontsource-variable/instrument-sans": "^5.3.0",
+         "@fontsource-variable/inter": "^5.3.0",
+         "@fontsource-variable/jetbrains-mono": "^5.3.0",
++        "@takumi-rs/wasm": "2.22.1",
+         "mermaid": "12.3.0",
+         "preact": "^11.2.0",
+         "preact-render-to-string": "^6.8.2",
+@@ -1055,6 +1056,10 @@
+ 
+     "@tailwindcss/vite": ["@tailwindcss/vite@4.3.5", "", { "dependencies": { "@tailwindcss/node": "4.3.5", "@tailwindcss/oxide": "4.3.5", "tailwindcss": "4.3.5" }, "peerDependencies": { "vite": "^5.2.0 || ^6 || ^7 || ^8" } }, "sha512-BCNiY0a1ZjdOHVqw7kyb7U72BwfMF3dfUuN+tQsLWky/J5JOI/r7abibglXfygrZhVO/3u3V+E25kkKTeMkXaQ=="],
+ 
++    "@takumi-rs/helpers": ["@takumi-rs/helpers@2.22.1", "", { "peerDependencies": { "preact": "^10.0.0 || ^11.0.0", "react": "^18.0.0 || ^19.0.0" }, "optionalPeers": ["preact", "react"] }, "sha512-VYJj5sKV3DSDV9Rasl0Jwh3hN+S3j0aSlCabvf3xxIatXHokSM1q4/A9/xTZZ9+s6LDyp0D1Sdn17H8v2syS+g=="],
++
++    "@takumi-rs/wasm": ["@takumi-rs/wasm@2.22.1", "", { "dependencies": { "@takumi-rs/helpers": "2.22.1" }, "peerDependencies": { "csstype": "*" }, "optionalPeers": ["csstype"] }, "sha512-d8mr3rpgZ48eTx0kesx8BKVXvDoxtu4Hl3t+2w71tM8mikR/IXPDatTs/t2nOxFWRWCvQaOKwkGfIAqDmi7yVw=="],
++
+     "@testing-library/dom": ["@testing-library/dom@10.4.2", "", { "dependencies": { "@babel/code-frame": "^7.10.4", "@babel/runtime": "^7.12.5", "@types/aria-query": "^5.0.1", "aria-query": "5.3.0", "dom-accessibility-api": "^0.5.9", "lz-string": "^1.5.0", "picocolors": "1.1.1", "pretty-format": "^27.0.2" } }, "sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q=="],
+ 
+     "@testing-library/jest-dom": ["@testing-library/jest-dom@7.0.1", "", { "dependencies": { "@adobe/css-tools": "^4.4.0", "aria-query": "^5.0.0", "css.escape": "^1.5.1", "dom-accessibility-api": "^0.6.3", "picocolors": "^1.1.1", "redent": "^3.0.0" }, "peerDependencies": { "@testing-library/dom": ">=10 <11", "vitest": ">= 0.32" }, "optionalPeers": ["vitest"] }, "sha512-oMDTC3oA+6CXSO2JZnvOI7CA6oVub6kij5ggk9ohwye5slmkwxYDXcPOVxgMw/RQlticjtO0C1RZkR97HgrWMw=="],
 diff --git a/packages/apidocs/.coldiff.ts b/packages/apidocs/.coldiff.ts
 new file mode 100644
 index 0000000..0526b7f
@@ -68,8 +91,20 @@ index 0000000..9e9c3d6
 +  if (n) { console.log(`${(100 * n / (x.data.length / 4)).toFixed(3)}% ${f}`); await sharp(out, { raw: y.info }).png().toFile(`${b}/${f.replace(/\.png$/, ".diff.png")}`); } else same++;
 +}
 +console.log(`${same} identical`);
+diff --git a/packages/apidocs/package.json b/packages/apidocs/package.json
+index 8e288f1..a16fede 100644
+--- a/packages/apidocs/package.json
++++ b/packages/apidocs/package.json
+@@ -47,6 +47,7 @@
+     "@fontsource-variable/instrument-sans": "^5.3.0",
+     "@fontsource-variable/inter": "^5.3.0",
+     "@fontsource-variable/jetbrains-mono": "^5.3.0",
++    "@takumi-rs/wasm": "2.22.1",
+     "mermaid": "12.3.0",
+     "preact": "^11.2.0",
+     "preact-render-to-string": "^6.8.2"
 diff --git a/packages/apidocs/scripts/assets.ts b/packages/apidocs/scripts/assets.ts
-index e767209..0b8680d 100644
+index e767209..a0fac13 100644
 --- a/packages/apidocs/scripts/assets.ts
 +++ b/packages/apidocs/scripts/assets.ts
 @@ -2,7 +2,7 @@
@@ -95,6 +130,17 @@ index e767209..0b8680d 100644
  copyFileSync(pkg("src/runner.mjs"), pkg("dist/runner.mjs"));
  copyFileSync(pkg("schema/apidocs-1.schema.json"), pkg("dist/apidocs-1.schema.json"));
  for (const font of elide.fonts ?? []) {
+@@ -21,3 +26,10 @@ for (const font of elide.fonts ?? []) {
+   const family = file.replace(/-latin-.*$/, "");
+   copyFileSync(require.resolve(`@fontsource-variable/${family}/files/${file}`), pkg(`dist/assets/${font.asset}`));
+ }
++// The link-preview rasterizer (src/social-takumi.ts): one module with Takumi's bindings, and its WebAssembly beside
++// it. The runner loads both only for a site with cards.
++mkdirSync(pkg("dist/social"), { recursive: true });
++const takumi = await Bun.build({ entrypoints: [pkg("src/social-takumi.ts")], target: "node", format: "esm", minify: true });
++if (!takumi.success) throw new AggregateError(takumi.logs, "bundling src/social-takumi.ts failed");
++writeFileSync(pkg("dist/social/takumi.mjs"), await takumi.outputs[0]!.text());
++copyFileSync(require.resolve("@takumi-rs/wasm/takumi_wasm_bg.wasm"), pkg("dist/social/takumi.wasm"));
 diff --git a/packages/apidocs/src/astro/pages.tsx b/packages/apidocs/src/astro/pages.tsx
 index 5444c91..7890d4c 100644
 --- a/packages/apidocs/src/astro/pages.tsx
@@ -162,7 +208,7 @@ index 7fbf4a8..32e52df 100644
    if (path.endsWith("/")) {
      const dir = path.slice(0, -1);
 diff --git a/packages/apidocs/src/astro/text.ts b/packages/apidocs/src/astro/text.ts
-index fd56b72..ab2b51a 100644
+index fd56b72..2d3531d 100644
 --- a/packages/apidocs/src/astro/text.ts
 +++ b/packages/apidocs/src/astro/text.ts
 @@ -8,7 +8,7 @@ import type { Model } from "../model";
@@ -174,7 +220,17 @@ index fd56b72..ab2b51a 100644
  import { fileUrl, pageUrl } from "./urls";
  
  /**
-@@ -87,7 +87,8 @@ export function renderText(model: Model, path: string, themeInput?: Theme | stri
+@@ -22,7 +22,8 @@ export function notFoundText(model: Model, base: string, themeInput?: Theme | st
+ 
+ /** A theme with its preset applied and its URLs checked, as render() uses it. Accepts the theme as JSON text. */
+ export function prepareTheme(input: Theme | string | undefined): Theme {
+-  return safeTheme(resolveTheme(typeof input === "string" ? JSON.parse(input) : input));
++  // A served site draws no cards (they are written by a build), so its pages name the theme's one image.
++  return { ...safeTheme(resolveTheme(typeof input === "string" ? JSON.parse(input) : input)), socialCard: false };
+ }
+ 
+ export interface TextFile {
+@@ -87,7 +88,8 @@ export function renderText(model: Model, path: string, themeInput?: Theme | stri
      if (path.endsWith(".md")) {
        const page = path.slice(0, -".md".length);
        // The frontmatter's canonical URL is the page's, in the Astro form.
@@ -184,7 +240,7 @@ index fd56b72..ab2b51a 100644
      }
      switch (path) {
        case "llms.txt":
-@@ -108,6 +109,8 @@ export function renderText(model: Model, path: string, themeInput?: Theme | stri
+@@ -108,6 +110,8 @@ export function renderText(model: Model, path: string, themeInput?: Theme | stri
          return theme.logo?.dark;
        case "assets/favicon.svg":
          return theme.favicon;
@@ -196,6 +252,44 @@ index fd56b72..ab2b51a 100644
 diff --git a/packages/apidocs/src/cli.ts b/packages/apidocs/src/cli.ts
 old mode 100644
 new mode 100755
+index d711d6d..4e31d6e
+--- a/packages/apidocs/src/cli.ts
++++ b/packages/apidocs/src/cli.ts
+@@ -23,6 +23,8 @@ import { dirname, isAbsolute, join, normalize, resolve, sep } from "node:path";
+ import { fileURLToPath } from "node:url";
+ import { formatDiagnostic, type LinkMapping } from "./import/markdown";
+ import { suiteSite } from "./import/suite";
++import type { CardRef } from "./render";
++import { CARD_HEIGHT, CARD_WIDTH } from "./social";
+ import type { Theme } from "./theme";
+ 
+ const USAGE = `usage: apidocs guides --src <suite dir> --id <suite id> --title <site title> --out <output dir>
+@@ -142,10 +144,24 @@ async function guides(argv: string[]): Promise<number> {
+ 
+   let count = 0;
+   let bytes = 0;
++  // Link-preview cards, drawn together: Takumi loads once for all of them.
++  const cards = Object.entries(site.output).filter((e): e is [string, CardRef] => typeof e[1] !== "string" && "card" in e[1]);
++  const drawn = new Map<string, Uint8Array>();
++  if (cards.length) {
++    const { rasterize } = await import("./social-takumi");
++    const wasm = readFileSync(require.resolve("@takumi-rs/wasm/takumi_wasm_bg.wasm"));
++    const pngs = await rasterize(wasm, cards.map(([, c]) => ({ card: c.card, font: readFileSync(assetSource(c.font, assetsDir)), family: c.family, width: CARD_WIDTH, height: CARD_HEIGHT })));
++    cards.forEach(([path], i) => drawn.set(path, pngs[i]!));
++  }
+   for (const [path, content] of Object.entries(site.output)) {
+     const target = inside(out, path);
+     mkdirSync(dirname(target), { recursive: true });
+-    if (typeof content === "string") {
++    if (drawn.has(path)) {
++      writeFileSync(target, drawn.get(path)!);
++      bytes += drawn.get(path)!.byteLength;
++    } else if (typeof content !== "string" && "card" in content) {
++      continue;
++    } else if (typeof content === "string") {
+       writeFileSync(target, content);
+       bytes += Buffer.byteLength(content);
+     } else {
 diff --git a/packages/apidocs/src/client/behaviors.tsx b/packages/apidocs/src/client/behaviors.tsx
 index 4babc9b..9d3418e 100644
 --- a/packages/apidocs/src/client/behaviors.tsx
@@ -475,10 +569,10 @@ index 0b46149..22b677a 100644
    searchBox();
    hoverCards(loadIndex, siteRoot());
 diff --git a/packages/apidocs/src/components/chrome.tsx b/packages/apidocs/src/components/chrome.tsx
-index 3196bcb..b3bebbd 100644
+index 3196bcb..a4c9a0a 100644
 --- a/packages/apidocs/src/components/chrome.tsx
 +++ b/packages/apidocs/src/components/chrome.tsx
-@@ -7,11 +7,13 @@
+@@ -7,11 +7,14 @@
   * client bundle, speculation rules), plus the attributes the client router persists elements by and named holes
   * where Astro puts its own content (a slot in the top bar, the search island, a notice above the page).
   */
@@ -491,11 +585,12 @@ index 3196bcb..b3bebbd 100644
  import type { Package, Type } from "../model";
 -import { INDEX, PACKAGES_PAGE, TYPES_PAGE, guideNav, indexPages, isAbsolute, isThrowable, packagePage, relative, rootOf, type Site, typePage } from "../site";
 +import { SPECULATION } from "../speculation";
++import { CARD_HEIGHT, CARD_WIDTH, cardPath, hasCard } from "../social";
 +import { exampleMember, INDEX, INDEX_ALL_PAGE, PACKAGES_PAGE, TYPES_PAGE, guideNav, indexPages, isAbsolute, isThrowable, packagePage, relative, rootOf, type Site, typePage } from "../site";
  import { guideIcon, type Theme } from "../theme";
  import { kotlinKind } from "../structure";
  import { SYMBOLS, sym } from "../symbols";
-@@ -114,10 +116,92 @@ function fontPreload(fonts: Theme["fonts"], root: string): string {
+@@ -114,10 +117,92 @@ function fontPreload(fonts: Theme["fonts"], root: string): string {
    return `;if(location.protocol!=="file:")${list}.forEach(function(h){var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="anonymous";l.href=h;document.head.appendChild(l)})`;
  }
  
@@ -592,7 +687,7 @@ index 3196bcb..b3bebbd 100644
  
  /**
   * Sizes the suite switcher before first paint, and again whenever the script calls it (on resize). The layout
-@@ -171,6 +255,7 @@ export interface Formats {
+@@ -171,6 +256,7 @@ export interface Formats {
    llms?: string;
    full?: string;
    model?: string;
@@ -600,7 +695,7 @@ index 3196bcb..b3bebbd 100644
  }
  
  /**
-@@ -209,12 +294,17 @@ export function headData(ctx: PageContext, props: Pick<ShellProps, "title" | "de
+@@ -209,12 +295,22 @@ export function headData(ctx: PageContext, props: Pick<ShellProps, "title" | "de
    const formats: Formats = {
      ...(has.markdown ? { markdown: at(`${name}.md`, false) } : {}),
      ...(has.llms ? { llms: at("llms.txt", true), full: at("llms-full.txt", true) } : {}),
@@ -610,7 +705,13 @@ index 3196bcb..b3bebbd 100644
    const keywords = [...new Set([...(meta?.keywords ?? []), m.name, ...(m.languages ?? []).map(languageName), ...(site.packages.length ? ["API reference"] : [])])].filter(Boolean);
    // Another page's URL in the graph: absolute under the base URL, else relative to this page, as the breadcrumbs are.
    const pageUrl = (target: string) => (theme.baseUrl ? `${theme.baseUrl}${target}.html` : relative(page, target, ".html"));
-   const image = socialImageUrl(theme, root);
+-  const image = socialImageUrl(theme, root);
++  // The page's own link-preview card where it has one (src/social.tsx), else the theme's one image. The card shows the
++  // page's title; its summary is og:description already.
++  const shot = hasCard(theme, meta?.kind)
++    ? { url: `${theme.baseUrl}${cardPath(page)}`, width: CARD_WIDTH, height: CARD_HEIGHT, alt: title }
++    : socialImageUrl(theme, root) ? { url: socialImageUrl(theme, root)!, width: theme.socialImage!.width, height: theme.socialImage!.height, alt: theme.socialImage!.alt } : undefined;
++  const image = shot?.url;
 +  // An outlined page leaves the site's catalog to the overview, and what the page's own elements already say
 +  // (its title, language, keywords and Markdown link) out of the graph.
 +  const lean = !!ctx.outlined;
@@ -618,7 +719,7 @@ index 3196bcb..b3bebbd 100644
    const graph = {
      "@context": "https://schema.org",
      "@graph": [
-@@ -222,10 +312,8 @@ export function headData(ctx: PageContext, props: Pick<ShellProps, "title" | "de
+@@ -222,12 +318,10 @@ export function headData(ctx: PageContext, props: Pick<ShellProps, "title" | "de
          ...jsonLd,
          "@context": undefined,
          url: pageUrl(page),
@@ -629,9 +730,12 @@ index 3196bcb..b3bebbd 100644
 +        ...(lean ? {} : { headline: title, inLanguage: "en", keywords: keywords.join(", ") }),
 +        ...(formats.markdown && !lean ? { encoding: [{ "@type": "MediaObject", encodingFormat: "text/markdown", contentUrl: formats.markdown, name: "This page as Markdown" }] } : {}),
          ...(m.version ? { version: m.version } : {}),
-         ...(image ? { image: { "@type": "ImageObject", url: image, width: theme.socialImage!.width, height: theme.socialImage!.height, caption: theme.socialImage!.alt } } : {}),
+-        ...(image ? { image: { "@type": "ImageObject", url: image, width: theme.socialImage!.width, height: theme.socialImage!.height, caption: theme.socialImage!.alt } } : {}),
++        ...(shot ? { image: { "@type": "ImageObject", url: shot.url, width: shot.width, height: shot.height, caption: shot.alt } } : {}),
          // The overview lists what the site holds: the guides, then the packages.
-@@ -249,7 +337,7 @@ export function headData(ctx: PageContext, props: Pick<ShellProps, "title" | "de
+         ...(page === INDEX && (site.guides.length > 0 || site.packages.length > 0)
+           ? {
+@@ -249,7 +343,7 @@ export function headData(ctx: PageContext, props: Pick<ShellProps, "title" | "de
              })),
            }]
          : []),
@@ -640,7 +744,7 @@ index 3196bcb..b3bebbd 100644
          ? [{
              "@type": "DataCatalog",
              name: `${product} machine-readable reference`,
-@@ -257,32 +345,39 @@ export function headData(ctx: PageContext, props: Pick<ShellProps, "title" | "de
+@@ -257,55 +351,71 @@ export function headData(ctx: PageContext, props: Pick<ShellProps, "title" | "de
              dataset: [
                ...(formats.llms
                  ? [
@@ -693,8 +797,14 @@ index 3196bcb..b3bebbd 100644
      ...(canonical ? [{ property: "og:url", content: canonical }] : []),
      ...(image
        ? [
-@@ -292,20 +387,29 @@ export function headData(ctx: PageContext, props: Pick<ShellProps, "title" | "de
-           { property: "og:image:alt", content: theme.socialImage!.alt },
+-          { property: "og:image", content: image },
+-          { property: "og:image:width", content: String(theme.socialImage!.width) },
+-          { property: "og:image:height", content: String(theme.socialImage!.height) },
+-          { property: "og:image:alt", content: theme.socialImage!.alt },
++          { property: "og:image", content: shot!.url },
++          { property: "og:image:width", content: String(shot!.width) },
++          { property: "og:image:height", content: String(shot!.height) },
++          { property: "og:image:alt", content: shot!.alt },
          ]
        : []),
 -    { name: "twitter:card", content: image ? "summary_large_image" : "summary" },
@@ -728,7 +838,7 @@ index 3196bcb..b3bebbd 100644
    ];
    return { title, description, keywords, product, canonical, meta: tags, links, formats, jsonLd: graph };
  }
-@@ -324,7 +428,7 @@ export function socialImageUrl(theme: Theme, _root: string): string | undefined
+@@ -324,7 +434,7 @@ export function socialImageUrl(theme: Theme, _root: string): string | undefined
  }
  
  /** The head's metadata elements: charset and viewport, title, meta tags, canonical, alternates and index. */
@@ -737,7 +847,7 @@ index 3196bcb..b3bebbd 100644
    return (
      <>
        <meta charset="utf-8" />
-@@ -332,14 +436,18 @@ export function HeadMeta({ head }: { head: HeadData }) {
+@@ -332,14 +442,18 @@ export function HeadMeta({ head }: { head: HeadData }) {
        <title>{head.title}</title>
        {head.meta.map(tag => <meta key={tag.name ?? tag.property} name={tag.name} property={tag.property} content={tag.content} />)}
        {head.canonical && <link rel="canonical" href={head.canonical} />}
@@ -759,7 +869,7 @@ index 3196bcb..b3bebbd 100644
  }
  
  export function Shell({ title, description, crumbs, heading, toc, jsonLd, meta, children }: ShellProps) {
-@@ -355,30 +463,38 @@ export function Shell({ title, description, crumbs, heading, toc, jsonLd, meta,
+@@ -355,30 +469,38 @@ export function Shell({ title, description, crumbs, heading, toc, jsonLd, meta,
        <head>
          {/* A host serves the not-found page at any depth: with the site's address known, its links resolve from the root. */}
          {meta?.kind === "notfound" && theme.baseUrl && !astro && <base href={theme.baseUrl} />}
@@ -805,7 +915,7 @@ index 3196bcb..b3bebbd 100644
            <main id="content" class="content">
              <AgentNote formats={head.formats} />
              <PageTools crumbs={crumbs} heading={heading} canonical={head.canonical} title={title} />
-@@ -395,11 +511,23 @@ export function Shell({ title, description, crumbs, heading, toc, jsonLd, meta,
+@@ -395,11 +517,23 @@ export function Shell({ title, description, crumbs, heading, toc, jsonLd, meta,
  
  /** For programs that read the page as text: where the other forms are. Not shown, not read aloud. */
  export function AgentNote({ formats }: { formats: Formats }) {
@@ -832,7 +942,7 @@ index 3196bcb..b3bebbd 100644
    ].filter(Boolean);
    if (!parts.length) return null;
    return (
-@@ -444,18 +572,21 @@ export function SearchField({ apiLabel = true }: { apiLabel?: boolean }) {
+@@ -444,18 +578,21 @@ export function SearchField({ apiLabel = true }: { apiLabel?: boolean }) {
   * in what order its parts give way.
   */
  export function TopBar() {
@@ -860,7 +970,7 @@ index 3196bcb..b3bebbd 100644
        <a class="brand" href={theme.homeUrl ? hrefFor(page, theme.homeUrl) : relative(page, INDEX, ".html")}>
          {theme.logo?.light && (
            <>
-@@ -469,12 +600,8 @@ export function TopBar() {
+@@ -469,12 +606,8 @@ export function TopBar() {
        <div class="topbar-tools">
          <SuiteSwitcher />
          {site.packages.length > 0 && <a class="search-fallback" href={`${relative(page, INDEX, ".html")}#all-types`}>All types</a>}
@@ -875,7 +985,7 @@ index 3196bcb..b3bebbd 100644
        </div>
        {suites(theme, page).length > 0 && <script dangerouslySetInnerHTML={{ __html: SUITES_BOOT }} />}
      </header>
-@@ -591,11 +718,13 @@ export function SuiteSwitcher() {
+@@ -591,11 +724,13 @@ export function SuiteSwitcher() {
  
  /** The row above the page's title: where the page is, and its other forms. */
  export function PageTools({ crumbs, heading, canonical, title }: { crumbs: Crumb[]; heading?: string; canonical: string | undefined; title: string }) {
@@ -891,7 +1001,7 @@ index 3196bcb..b3bebbd 100644
      </div>
    );
  }
-@@ -607,17 +736,20 @@ export function Footer() {
+@@ -607,17 +742,20 @@ export function Footer() {
    const root = rootOf(page);
    const name = page.split("/").pop()!;
    const has = outputsOf(ctx);
@@ -914,7 +1024,7 @@ index 3196bcb..b3bebbd 100644
        </p>
        {(theme.links?.footer ?? []).length > 0 && (
          <p class="footer-links">{theme.links!.footer!.map(link => <a key={link.url} href={hrefFor(page, link.url)}>{link.label}</a>)}</p>
-@@ -626,8 +758,18 @@ export function Footer() {
+@@ -626,8 +764,18 @@ export function Footer() {
    );
  }
  
@@ -933,7 +1043,7 @@ index 3196bcb..b3bebbd 100644
    return (
      <svg class="icon icon-markdown" viewBox="0 0 208 128" width="19" height="12" aria-hidden="true">
        <rect x="5" y="5" width="198" height="118" rx="14" fill="none" stroke="currentColor" stroke-width="10" />
-@@ -648,6 +790,7 @@ export function languageName(language: string): string {
+@@ -648,6 +796,7 @@ export function languageName(language: string): string {
   */
  export function LanguageMark({ language, label }: { language: string; label?: boolean }) {
    const name = languageName(language);
@@ -941,7 +1051,7 @@ index 3196bcb..b3bebbd 100644
    const art = language === "kotlin"
      ? <path d="M3 3h10L8 8l5 5H3z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
      : language === "java"
-@@ -661,7 +804,7 @@ export function LanguageMark({ language, label }: { language: string; label?: bo
+@@ -661,7 +810,7 @@ export function LanguageMark({ language, label }: { language: string; label?: bo
        : null;
    return (
      <span class="lang" data-lang={language} title={label ? undefined : name}>
@@ -950,7 +1060,7 @@ index 3196bcb..b3bebbd 100644
        {label ? <span>{name}</span> : <span class="visually-hidden">{name}</span>}
      </span>
    );
-@@ -695,14 +838,14 @@ export function PageActions({ name, root, canonical, title }: { name: string; ro
+@@ -695,14 +844,14 @@ export function PageActions({ name, root, canonical, title }: { name: string; ro
        <button type="button" class="formats-main" data-copy-markdown={`${name}.md`} data-js-only data-served-only
          aria-label="Copy this page as Markdown" title="Copy this page as Markdown">
          <MarkdownIcon />
@@ -967,7 +1077,7 @@ index 3196bcb..b3bebbd 100644
          </summary>
          <ul class="formats-list">
            <li><a href={`${name}.md`}><code>{name.split("/").pop()}.md</code><small>this page as Markdown</small></a></li>
-@@ -754,14 +897,17 @@ export function Breadcrumbs({ crumbs, heading }: { crumbs: Crumb[]; heading?: st
+@@ -754,14 +903,17 @@ export function Breadcrumbs({ crumbs, heading }: { crumbs: Crumb[]; heading?: st
    if (crumbs.length < 2) return null;
    // The last crumb is this page. When the heading below says the same, the heading stands for it.
    const shown = heading !== undefined && crumbs.at(-1)!.label === heading ? crumbs.slice(0, -1) : crumbs;
@@ -988,7 +1098,7 @@ index 3196bcb..b3bebbd 100644
            </li>
          ))}
        </ol>
-@@ -774,19 +920,30 @@ export function sharedPrefix(names: string[]): string {
+@@ -774,19 +926,30 @@ export function sharedPrefix(names: string[]): string {
    const named = names.filter(Boolean);
    if (named.length === 0) return "";
    let parts = named[0]!.split(".");
@@ -1022,7 +1132,7 @@ index 3196bcb..b3bebbd 100644
  export function kindGlyph(type: Type): { letter: string; tone: string } {
    if (type.kind === "class" && isThrowable(type)) return { letter: SYMBOLS.exception.utf, tone: "exception" };
    const specialized = kotlinKind(type);
-@@ -810,9 +967,11 @@ export function kindGlyph(type: Type): { letter: string; tone: string } {
+@@ -810,9 +973,11 @@ export function kindGlyph(type: Type): { letter: string; tone: string } {
   * and truncates; its title carries the full name.
   */
  export function Navigation() {
@@ -1036,7 +1146,7 @@ index 3196bcb..b3bebbd 100644
    return (
      <nav class="sidebar" id="apidocs-nav" aria-label={site.packages.length ? "Packages and types" : "Guides"} {...persistAttr(useVariant(), "apidocs-nav")}>
        {/* Shown only where the navigator is a drawer: there the top bar may have no room for the switcher. */}
-@@ -826,15 +985,11 @@ export function Navigation() {
+@@ -826,15 +991,11 @@ export function Navigation() {
            </ul>
          </section>
        )}
@@ -1057,7 +1167,7 @@ index 3196bcb..b3bebbd 100644
        {/* The whole tree, shared by every page: it replaces the branches above, keeping which are open and current. */}
        {split && <script src={`${rootOf(page)}assets/${NAV_SCRIPT}`} />}
      </nav>
-@@ -851,8 +1006,14 @@ export const NAV_SCRIPT = "nav.js";
+@@ -851,8 +1012,14 @@ export const NAV_SCRIPT = "nav.js";
   * the same in the whole tree. A classic script that assigns a global, as the search index is: a page opened from
   * file:// cannot fetch its neighbors.
   */
@@ -1074,7 +1184,7 @@ index 3196bcb..b3bebbd 100644
  }
  
  const NAV_HYDRATE =
-@@ -865,6 +1026,12 @@ const NAV_HYDRATE =
+@@ -865,6 +1032,12 @@ const NAV_HYDRATE =
    'Array.prototype.forEach.call(old,function(s){' +
    'Array.prototype.forEach.call(s.querySelectorAll("a[aria-current],a[data-open]"),function(a){marks[k(a)]=a});' +
    'Array.prototype.forEach.call(s.querySelectorAll(".nav-branch[data-path]"),function(b){open[b.getAttribute("data-nav-key")]=1})});' +
@@ -1087,7 +1197,7 @@ index 3196bcb..b3bebbd 100644
    'Array.prototype.forEach.call(d.querySelectorAll("a"),function(a){var m=marks[k(a)];if(!m)return;' +
    'if(m.hasAttribute("aria-current"))a.setAttribute("aria-current",m.getAttribute("aria-current"));if(m.hasAttribute("data-open"))a.setAttribute("data-open","")});' +
    'Array.prototype.forEach.call(d.querySelectorAll(".nav-branch"),function(b){if(!open[b.getAttribute("data-nav-key")])return;' +
-@@ -887,6 +1054,8 @@ export function NavTree({ shared = false, prune = false }: { shared?: boolean; p
+@@ -887,6 +1060,8 @@ export function NavTree({ shared = false, prune = false }: { shared?: boolean; p
    const current = here === undefined ? undefined : currentType(site.types, here);
    const currentPkg = current ? site.types.get(current.id)!.pkg : site.packages.find(pkg => packagePage(pkg) === here);
    const prefix = sharedPrefix(site.packages.map(pkg => pkg.name));
@@ -1096,7 +1206,7 @@ index 3196bcb..b3bebbd 100644
    const chain = new Set<string>();
    for (let t: Type | undefined = current; t; t = t.enclosing ? site.types.get(t.enclosing)?.type : undefined) chain.add(t.id);
    const guides = guideNav(site, page);
-@@ -934,8 +1103,12 @@ export function NavTree({ shared = false, prune = false }: { shared?: boolean; p
+@@ -934,8 +1109,12 @@ export function NavTree({ shared = false, prune = false }: { shared?: boolean; p
          <section class="nav-section nav-packages" data-nav-filterable>
            <h2 class="nav-heading nav-module">
              {/* The packages below show only what follows their shared prefix (".api"), so the heading shows that prefix,
@@ -1111,7 +1221,7 @@ index 3196bcb..b3bebbd 100644
              {indexes.length > 0 && (
                <span class="nav-index">
                  {indexes.map(entry => <a key={entry.page} href={entry.href} aria-current={entry.current ? "page" : undefined}>{entry.label}</a>)}
-@@ -943,19 +1116,21 @@ export function NavTree({ shared = false, prune = false }: { shared?: boolean; p
+@@ -943,19 +1122,21 @@ export function NavTree({ shared = false, prune = false }: { shared?: boolean; p
              )}
            </h2>
            <ul class="nav-list nav-tree">
@@ -1137,7 +1247,7 @@ index 3196bcb..b3bebbd 100644
                        {tops.length > 0 && <span class="nav-count">{tops.length}</span>}
                      </a>
                    }>
-@@ -1033,7 +1208,7 @@ function NavTypes({ types, pkg, chain, page, here, prune, depth = 0 }: { types:
+@@ -1033,7 +1214,7 @@ function NavTypes({ types, pkg, chain, page, here, prune, depth = 0 }: { types:
          const row = (
            <a class="nav-row nav-type" href={relative(page, target, ".html")} title={`${type.name} (${type.kind})`}
              aria-current={target === here ? "page" : undefined} data-open={chain.has(type.id) ? "" : undefined}>
@@ -2448,10 +2558,10 @@ index 5baab5d..2aed659 100644
    );
  }
 diff --git a/packages/apidocs/src/presets/elide.ts b/packages/apidocs/src/presets/elide.ts
-index 4dea28d..4f7f0f3 100644
+index 4dea28d..117c356 100644
 --- a/packages/apidocs/src/presets/elide.ts
 +++ b/packages/apidocs/src/presets/elide.ts
-@@ -26,8 +26,14 @@ const MONO =
+@@ -26,10 +26,18 @@ const MONO =
  
  export const elide: Theme = {
    name: "elide",
@@ -2467,12 +2577,16 @@ index 4dea28d..4f7f0f3 100644
 +  },
    // The dark lockup on the dark surface, 1200 by 630 (scripts/gen-social.ts).
    socialImage: { asset: "social/elide.png", width: 1200, height: 630, alt: "The Elide logo on a dark background" },
++  // Page cards on the same dark surface.
++  socialCard: { scheme: "dark" },
    // JetBrains Mono for code and for every type and member name; the reader's system fonts for prose and
+   // headings. The files hold Latin only, and the unicode-range says so, so a symbol or an emoji goes straight to
+   // the system font chosen for it.
 diff --git a/packages/apidocs/src/render.tsx b/packages/apidocs/src/render.tsx
-index ba0a8eb..11a4c96 100644
+index ba0a8eb..8df248d 100644
 --- a/packages/apidocs/src/render.tsx
 +++ b/packages/apidocs/src/render.tsx
-@@ -5,25 +5,29 @@
+@@ -5,35 +5,55 @@
   * script) are references to the renderer's assets directory, which the caller
   * copies: { asset: "apidocs.css" } means <assets>/apidocs.css.
   */
@@ -2482,7 +2596,8 @@ index ba0a8eb..11a4c96 100644
  import { Ctx, type Outputs, outputsOf, type PageContext } from "./context";
 -import { NAV_SCRIPT, NavTree, navScript } from "./components/chrome";
 -import { deprecatedIndexMarkdown, frontmatter, guideMarkdown, guideTwin, indexAllMarkdown, indexMarkdown, indexTwin, moduleTwin, NOT_FOUND, notFoundMarkdown, packageMarkdown, packagesIndexMarkdown, packageTwin, stripFrontmatter, typeMarkdown, typesIndexMarkdown, typeTwin } from "./markdown";
-+import { bootScript, NAV_SCRIPT, NavTree, navScript } from "./components/chrome";
++import { bootScript, kindGlyph, NAV_SCRIPT, NavTree, navScript } from "./components/chrome";
++import { CARD_FONT, type CardDetail, cardMarkup, cardPath, hasCard, type Tone } from "./social";
 +import { contractRows, deprecatedIndexMarkdown, frontmatter, guideMarkdown, guideTwin, indexAllMarkdown, indexAllParts, indexMarkdown, indexTwin, moduleTwin, NOT_FOUND, notFoundMarkdown, packageMarkdown, packagesIndexMarkdown, packageTwin, type TwinMeta, typeMarkdown, typesIndexMarkdown, typeTwin } from "./markdown";
  import type { Model } from "./model";
  import { GuidePage } from "./narrative";
@@ -2505,8 +2620,19 @@ index ba0a8eb..11a4c96 100644
 +  append?: string;
  }
  
- export type Output = Record<string, string | AssetRef>;
-@@ -33,7 +37,14 @@ export type Output = Record<string, string | AssetRef>;
+-export type Output = Record<string, string | AssetRef>;
++/** A link-preview card the caller rasterizes: its markup (src/social.tsx), drawn at 1200 by 630 in `font`. */
++export interface CardRef {
++  card: string;
++  /** The card's font, a path below the renderer's assets directory. */
++  font: string;
++  family: string;
++}
++
++export type Output = Record<string, string | AssetRef | CardRef>;
+ 
+ /**
+  * What render writes besides the HTML pages and their assets. Every file is written unless its option is false:
   * `markdown` (the Markdown twins), `llms` (llms.txt and llms-full.txt), `model` (api.json). Pages link only to
   * the files the site has. Without Markdown twins, llms.txt lists the HTML pages and llms-full.txt is still whole.
   */
@@ -2522,7 +2648,7 @@ index ba0a8eb..11a4c96 100644
  
  /** The renderer's own assets, copied into every site. */
  const STATIC_ASSETS = ["apidocs.css", "apidocs.js"];
-@@ -49,17 +60,22 @@ export function render(modelInput: Model | string, themeInput?: Theme | string,
+@@ -49,17 +69,26 @@ export function render(modelInput: Model | string, themeInput?: Theme | string,
    // A Markdown twin's canonical URL is its HTML page's, when the site's address is known.
    const canonical = (page: string) => (theme.baseUrl ? `${theme.baseUrl}${page}.html` : undefined);
    const outputs = outputsOf({ outputs: options });
@@ -2530,9 +2656,12 @@ index ba0a8eb..11a4c96 100644
 +  const contracts = outputs.llms ? declarationContracts(site) : "";
    const md: Record<string, string> = {};
 +  const sections = new Map<string, (dest: typeof markdownDestination) => string>();
-+  const section = (page: string, meta: TwinMeta, body: (dest: typeof markdownDestination) => string) => {
++  const section = (page: string, meta: TwinMeta, body: (dest: typeof markdownDestination) => string, card?: CardDetail) => {
 +    if (outputs.markdown) md[page] = frontmatter(site, meta, canonical(page)) + body(markdownDestination);
 +    if (outputs.llms) sections.set(page, body);
++    // A page someone may share gets its own link-preview card; the page's head names it (headData).
++    const kind = meta.kind === "module" || meta.kind === "package" || meta.kind === "guide" ? meta.kind : "type";
++    if (card && hasCard(theme, kind)) out[cardPath(page)] = { card: cardMarkup(site, theme, meta, card), font: CARD_FONT.asset, family: CARD_FONT.family };
 +  };
  
    const html = (page: string, language: string, node: preact.VNode) => {
@@ -2545,35 +2674,40 @@ index ba0a8eb..11a4c96 100644
  
    html(INDEX, site.language, <IndexPage />);
 -  md[INDEX] = frontmatter(site, moduleTwin(site), canonical(INDEX)) + indexMarkdown(site, symbols);
-+  section(INDEX, moduleTwin(site), dest => indexMarkdown(site, symbols, dest));
++  section(INDEX, moduleTwin(site), dest => indexMarkdown(site, symbols, dest),
++    { glyph: theme.favicon ? { svg: theme.favicon, tone: "accent" } : { letter: "{}", tone: "accent" } });
    pages.push({ page: INDEX, title: `${model.module.name} overview`, summary: overviewSummary(site), symbol: "module" });
    // Guides come right after the overview in llms-full.txt: agents should read them before the reference. The
    // overview guide is the index page, already written.
-@@ -67,19 +83,19 @@ export function render(modelInput: Model | string, themeInput?: Theme | string,
+@@ -67,19 +96,23 @@ export function render(modelInput: Model | string, themeInput?: Theme | string,
    for (const entry of site.guides) {
      if (entry.page === INDEX) continue;
      html(entry.page, site.language, <GuidePage entry={entry} />);
 -    md[entry.page] = frontmatter(site, guideTwin(entry), canonical(entry.page)) + guideMarkdown(site, entry, symbols);
-+    section(entry.page, guideTwin(entry), dest => guideMarkdown(site, entry, symbols, dest));
++    section(entry.page, guideTwin(entry), dest => guideMarkdown(site, entry, symbols, dest), { glyph: { letter: "¶", tone: "accent" } });
      guides.push({ page: entry.page, title: entry.guide.title, summary: oneLine(inlineText(entry.guide.summary)), symbol: "guide" });
    }
    for (const pkg of site.packages) {
      const page = packagePage(pkg);
      html(page, site.language, <PackagePage pkg={pkg} />);
 -    md[page] = frontmatter(site, packageTwin(pkg), canonical(page)) + packageMarkdown(site, pkg, symbols);
-+    section(page, packageTwin(pkg), dest => packageMarkdown(site, pkg, symbols, dest));
++    section(page, packageTwin(pkg), dest => packageMarkdown(site, pkg, symbols, dest),
++      // The overview's count: top-level types, as the package lists them.
++      { trail: ((n: number) => (n === 1 ? "1 type" : `${n} types`))((pkg.types ?? []).filter(t => !t.enclosing).length), glyph: { letter: "{}", tone: "keyword" } });
      pages.push({ page, title: `Package ${pkg.name}`, summary: summaryText(pkg.doc), symbol: "package" });
      for (const type of pkg.types ?? []) {
        const tpage = typePage(pkg, type);
        html(tpage, type.language, <TypePage type={type} />);
 -      md[tpage] = frontmatter(site, typeTwin(type), canonical(tpage)) + typeMarkdown(site, type, symbols);
 -      pages.push({ page: tpage, title: `${type.name} (${typeKindWord(type)} in ${pkg.name})`, summary: summaryText(type.doc), symbol: typeSymbolKey(type.kind, isThrowable(type)) });
-+      section(tpage, typeTwin(type), dest => typeMarkdown(site, type, symbols, dest));
++      const glyph = kindGlyph(type);
++      section(tpage, typeTwin(type), dest => typeMarkdown(site, type, symbols, dest),
++        { trail: pkg.name || undefined, glyph: { letter: glyph.letter, tone: glyph.tone as Tone }, code: type.signature });
 +      pages.push({ page: tpage, title: `${type.name} (${typeKindWord(type)} in ${pkg.name})`, summary: [summaryText(type.doc), contractRows(type).join(" ").slice(0, 600)].filter(Boolean).join(" "), symbol: typeSymbolKey(type.kind, isThrowable(type)) });
      }
    }
  
-@@ -93,7 +109,14 @@ export function render(modelInput: Model | string, themeInput?: Theme | string,
+@@ -93,7 +126,14 @@ export function render(modelInput: Model | string, themeInput?: Theme | string,
    for (const { page } of indexPages(site)) {
      if (page === PACKAGES_PAGE) indexPage(page, "Packages", "every package with its summary and type counts", <PackagesIndexPage />, packagesIndexMarkdown(site, symbols));
      if (page === TYPES_PAGE) indexPage(page, "All types", "every type, nested ones too, by name", <TypesIndexPage />, typesIndexMarkdown(site, symbols));
@@ -2589,7 +2723,7 @@ index ba0a8eb..11a4c96 100644
      if (page === DEPRECATED_PAGE) indexPage(page, "Deprecated", "everything deprecated, for removal first", <DeprecatedPage />, deprecatedIndexMarkdown(site, symbols));
    }
  
-@@ -103,26 +126,39 @@ export function render(modelInput: Model | string, themeInput?: Theme | string,
+@@ -103,26 +143,39 @@ export function render(modelInput: Model | string, themeInput?: Theme | string,
  
    if (outputs.markdown) for (const [page, text] of Object.entries(md)) out[`${page}.md`] = text;
    if (outputs.llms) {
@@ -2635,7 +2769,7 @@ index ba0a8eb..11a4c96 100644
    if (theme.socialImage?.asset) out[`assets/${theme.socialImage.asset}`] = { asset: theme.socialImage.asset };
    if (theme.baseUrl) out["sitemap.xml"] = sitemap(theme.baseUrl, [pages[0]!, ...guides, ...pages.slice(1), ...indexes].map(p => `${p.page}.html`), theme.lastModified);
    return out;
-@@ -141,13 +177,17 @@ export function safeTheme(theme: Theme): Theme {
+@@ -141,13 +194,17 @@ export function safeTheme(theme: Theme): Theme {
      });
    const base = theme.baseUrl && /^https?:\/\//i.test(safeUrl(theme.baseUrl) ?? "") ? theme.baseUrl : undefined;
    const source = theme.sourceLink && safeUrl(theme.sourceLink.replace(/\{(path|line|ref)\}/g, "x")) ? theme.sourceLink : undefined;
@@ -2653,7 +2787,7 @@ index ba0a8eb..11a4c96 100644
    };
  }
  
-@@ -164,7 +204,8 @@ function safeSocialImage(image: Theme["socialImage"]): Theme["socialImage"] | un
+@@ -164,7 +221,8 @@ function safeSocialImage(image: Theme["socialImage"]): Theme["socialImage"] | un
  
  /** llms.txt (llmstxt.org): what the module is, the guides, then every reference page, each with its summary. */
  function llms(site: Site, pages: ListedPage[], guides: ListedPage[], symbols: SymbolMode, indexes: ListedPage[] = [], whenToUse?: string,
@@ -2663,7 +2797,7 @@ index ba0a8eb..11a4c96 100644
    // Without Markdown twins, the entries are the HTML pages.
    const ext = outputs.markdown ? ".md" : ".html";
    const m = site.model.module;
-@@ -186,6 +227,13 @@ function llms(site: Site, pages: ListedPage[], guides: ListedPage[], symbols: Sy
+@@ -186,6 +244,13 @@ function llms(site: Site, pages: ListedPage[], guides: ListedPage[], symbols: Sy
    lines.push(
      "## Overview", "",
      `- [${withSym(symbols, "module", md(m.name))}](index${ext}): ${guidesOnly ? "the overview" : "packages and types"}`,
@@ -2784,7 +2918,7 @@ index 0000000..9b02576
 +  return pieces;
 +}
 diff --git a/packages/apidocs/src/runner.mjs b/packages/apidocs/src/runner.mjs
-index 11512b7..54b7abd 100644
+index 11512b7..230ff02 100644
 --- a/packages/apidocs/src/runner.mjs
 +++ b/packages/apidocs/src/runner.mjs
 @@ -6,10 +6,12 @@
@@ -2802,7 +2936,7 @@ index 11512b7..54b7abd 100644
   * --source-ref sets the theme's sourceRef: the {ref} in its source-link template. --last-modified sets the
   * theme's lastModified, sitemap.xml's lastmod: the build's date, which the renderer never reads from a clock.
   *
-@@ -17,7 +19,8 @@
+@@ -17,8 +19,10 @@
   * On success it prints one JSON line, {"files":N,"bytes":N,"renderMs":N}, and
   * exits 0; on failure it prints the error to stderr and exits 1.
   */
@@ -2810,9 +2944,11 @@ index 11512b7..54b7abd 100644
 +import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 +import { brotliCompressSync, constants, zstdCompressSync } from "node:zlib";
  import { dirname, isAbsolute, join, normalize, resolve, sep } from "node:path";
++import { fileURLToPath, pathToFileURL } from "node:url";
  
  /** The optional outputs each --no-<name> flag leaves out, as render()'s options name them. */
-@@ -27,6 +30,12 @@ function args(argv) {
+ const FLAGS = { "no-markdown": "markdown", "no-llms": "llms", "no-model": "model" };
+@@ -27,6 +31,12 @@ function args(argv) {
    const out = { outputs: {} };
    for (let i = 0; i < argv.length; i += 2) {
      const key = argv[i];
@@ -2825,7 +2961,7 @@ index 11512b7..54b7abd 100644
      if (key.startsWith("--") && key.slice(2) in FLAGS) {
        out.outputs[FLAGS[key.slice(2)]] = false;
        i--;
-@@ -50,6 +59,46 @@ function inside(root, path) {
+@@ -50,6 +60,46 @@ function inside(root, path) {
    return target;
  }
  
@@ -2872,7 +3008,7 @@ index 11512b7..54b7abd 100644
  try {
    const options = args(process.argv.slice(2));
    const out = resolve(options.out);
-@@ -58,7 +107,9 @@ try {
+@@ -58,7 +108,9 @@ try {
    const api = globalThis.ApiDocs;
    if (!api || typeof api.render !== "function") throw new Error(`${options.bundle} does not define ApiDocs.render`);
    const model = readFileSync(options.model, "utf8");
@@ -2883,7 +3019,7 @@ index 11512b7..54b7abd 100644
    if (options["source-ref"]) theme.sourceRef = options["source-ref"];
    if (options["last-modified"]) theme.lastModified = options["last-modified"];
    const started = performance.now();
-@@ -66,17 +117,37 @@ try {
+@@ -66,17 +118,55 @@ try {
    const renderMs = Math.round(performance.now() - started);
    let count = 0;
    let bytes = 0;
@@ -2894,9 +3030,27 @@ index 11512b7..54b7abd 100644
 +    if (content === undefined) return undefined;
 +    return typeof content === "string" ? content : readFileSync(inside(resolve(options.assets), content.asset), "utf8") + (content.append ?? "");
 +  };
++  // Link-preview cards, drawn together by Takumi (social/takumi.mjs and its WebAssembly, beside this runner), which
++  // loads only for a site that has them.
++  const cards = Object.entries(files).filter(([, c]) => typeof c !== "string" && c.card);
++  const drawn = new Map();
++  if (cards.length) {
++    const here = dirname(fileURLToPath(import.meta.url));
++    const { rasterize } = await import(pathToFileURL(join(here, "social", "takumi.mjs")).href);
++    const fonts = new Map();
++    const font = name => fonts.get(name) ?? fonts.set(name, readFileSync(inside(resolve(options.assets), name))).get(name);
++    const pngs = await rasterize(readFileSync(join(here, "social", "takumi.wasm")),
++      cards.map(([, c]) => ({ card: c.card, font: font(c.font), family: c.family, width: 1200, height: 630 })));
++    cards.forEach(([path], i) => drawn.set(path, pngs[i]));
++  }
 +  for (let [path, content] of Object.entries(files)) {
      const target = inside(out, path);
      mkdirSync(dirname(target), { recursive: true });
++    if (drawn.has(path)) {
++      writeFileSync(target, drawn.get(path));
++      count++;
++      continue;
++    }
 +    if (options.outputs.standalone && typeof content === "string" && path.endsWith(".html")) content = inlineAssets(content, read);
 +    // Every page at its fewest bytes (src/minify.ts), after the standalone page has taken in its assets.
 +    if (typeof content === "string" && path.endsWith(".html") && api.minifyHtml) content = api.minifyHtml(content);
@@ -2942,6 +3096,236 @@ index f95cdfb..61645d5 100644
 +    if (member) return { name: member.name, letter: member.name[0]!.toUpperCase() };
 +  }
 +  return undefined;
++}
+diff --git a/packages/apidocs/src/social-takumi.ts b/packages/apidocs/src/social-takumi.ts
+new file mode 100644
+index 0000000..607c576
+--- /dev/null
++++ b/packages/apidocs/src/social-takumi.ts
+@@ -0,0 +1,36 @@
++/**
++ * Rasterizes the link-preview cards render() describes (src/social.tsx) with Takumi, a renderer without a browser:
++ * its WebAssembly build, so the same files run on every platform. The caller passes the module's bytes, as each finds
++ * them differently: the runner beside its bundle (dist/social/takumi.wasm), the CLI from the package.
++ */
++import { initSync, Renderer } from "@takumi-rs/wasm";
++
++export interface Card {
++  /** The card's markup, inline styles only. */
++  card: string;
++  /** The font file the card is set in, as bytes, and its family name. */
++  font: Uint8Array;
++  family: string;
++  width: number;
++  height: number;
++}
++
++let renderer: Renderer | undefined;
++const families = new Set<string>();
++
++/** Each card as PNG bytes, in order. */
++export async function rasterize(wasm: Uint8Array, cards: Card[]): Promise<Uint8Array[]> {
++  if (!renderer) {
++    initSync({ module: wasm });
++    renderer = new Renderer();
++  }
++  const out: Uint8Array[] = [];
++  for (const card of cards) {
++    if (!families.has(card.family)) {
++      await renderer.registerFont({ name: card.family, data: card.font });
++      families.add(card.family);
++    }
++    out.push(await renderer.render(card.card, { width: card.width, height: card.height }));
++  }
++  return out;
++}
+diff --git a/packages/apidocs/src/social.tsx b/packages/apidocs/src/social.tsx
+new file mode 100644
+index 0000000..4085e1b
+--- /dev/null
++++ b/packages/apidocs/src/social.tsx
+@@ -0,0 +1,182 @@
++/**
++ * Link-preview cards: a 1200 by 630 image per page someone is likely to share (the overview, each guide, package and
++ * type), in the theme's colors. render() writes each card as markup at social/<page>.png, and the runner rasterizes it
++ * (src/social-takumi.ts). Members share their type page's card: an anchor does not change the URL a preview fetches.
++ *
++ * A card is the page as the reference draws it: the kind glyph of the navigator, scaled up into the card's emblem and
++ * lit in the kind's own color, then the name, the declaration in the theme's syntax colors, and the summary.
++ */
++import { renderToString } from "preact-render-to-string";
++import type { TwinMeta } from "./markdown";
++import type { Token } from "./model";
++import type { Site } from "./site";
++import type { Theme } from "./theme";
++
++export const CARD_WIDTH = 1200;
++export const CARD_HEIGHT = 630;
++/** The font cards are set in: the renderer carries it (assets/fonts), so every theme can draw one. */
++export const CARD_FONT = { family: "JetBrains Mono", asset: "fonts/jetbrains-mono-latin-wght-normal.woff2" };
++
++/** The page kinds that get a card of their own. */
++const KINDS = new Set(["module", "package", "type", "guide"]);
++
++/** Whether the site has cards: they need its address, since a preview fetches og:image as an absolute URL. */
++export function cardsOn(theme: Theme): boolean {
++  return !!theme.baseUrl && theme.socialCard !== false;
++}
++
++/** Whether a page of this kind has a card of its own. */
++export function hasCard(theme: Theme, kind: string | undefined): boolean {
++  return cardsOn(theme) && !!kind && KINDS.has(kind);
++}
++
++/** Where a page's card is written, from the site root. */
++export function cardPath(page: string): string {
++  return `social/${page}.png`;
++}
++
++/** What a card shows besides the page's title and summary. */
++export interface CardDetail {
++  /** Above the title: where the page sits (its package, its module). */
++  trail?: string;
++  /** The emblem: a letter (the navigator's kind glyph) or SVG markup (the overview's mark), and its color. */
++  glyph: { letter?: string; svg?: string; tone: Tone };
++  /** The declaration, drawn in the syntax colors. */
++  code?: Token[];
++}
++
++/** The colors a glyph can take: the navigator's tones, each a token of the theme. */
++export type Tone = "class" | "interface" | "record" | "enum" | "annotation" | "object" | "exception" | "keyword" | "accent";
++const TONE_TOKEN: Record<Tone, string> = {
++  class: "syn-function", interface: "syn-type", record: "syn-string", enum: "syn-number", annotation: "syn-annotation",
++  object: "syn-keyword", exception: "deprecated", keyword: "syn-keyword", accent: "accent",
++};
++
++// The stylesheet's defaults (src/styles/apidocs.css), for a theme that leaves a token unset or sets one to a value a
++// card cannot draw, such as color-mix().
++const DEFAULTS: Record<"light" | "dark", Record<string, string>> = {
++  light: {
++    bg: "oklch(99.059% 0.0017 247.839)", fg: "oklch(21.685% 0.01509 261.617)", muted: "oklch(45.541% 0.02655 263.037)",
++    rule: "oklch(91.83% 0.00875 264.52)", accent: "oklch(49.4% 0.08141 208.54)",
++    "syn-keyword": "oklch(46.111% 0.16624 315.205)", "syn-type": "oklch(44.632% 0.07384 210.379)",
++    "syn-function": "oklch(45.846% 0.16697 265.949)", "syn-string": "oklch(47.612% 0.10049 157.022)",
++    "syn-number": "oklch(50.112% 0.12797 52.531)", "syn-annotation": "oklch(49.402% 0.10925 66.906)",
++    deprecated: "oklch(49.291% 0.15737 31.846)",
++  },
++  dark: {
++    bg: "oklch(18.079% 0.00953 255.642)", fg: "oklch(93.061% 0.00581 264.531)", muted: "oklch(73.897% 0.0208 260.165)",
++    rule: "oklch(29.114% 0.01854 258.368)", accent: "oklch(76.813% 0.09823 203.685)",
++    "syn-keyword": "oklch(76.528% 0.11869 315.718)", "syn-type": "oklch(80.181% 0.09233 203.396)",
++    "syn-function": "oklch(78.123% 0.11032 268.427)", "syn-string": "oklch(80.46% 0.09072 155.262)",
++    "syn-number": "oklch(81.27% 0.10204 64.602)", "syn-annotation": "oklch(79.118% 0.11843 79.713)",
++    deprecated: "oklch(73.872% 0.12799 30.977)",
++  },
++};
++
++function color(theme: Theme, scheme: "light" | "dark", name: string): string {
++  const value = theme.tokens?.[scheme]?.[name]?.trim();
++  return value && /^(#[0-9a-f]{3,8}|(oklch|oklab|rgba?|hsla?)\([^()]*\))$/i.test(value) ? value : DEFAULTS[scheme][name]!;
++}
++
++const svgUrl = (svg: string) => `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`;
++
++/** The words a card names a page's kind by. */
++function kindLabel(kind: string): string {
++  if (kind === "module") return "API reference";
++  return kind.charAt(0).toUpperCase() + kind.slice(1);
++}
++
++// The panel the emblem sits on, and the text column: the card's width less the panel and the padding.
++const PANEL = 400;
++const COLUMN = CARD_WIDTH - PANEL - 72 - 56;
++/**
++ * How a title is set: the largest size that puts it on one line of the column, up to 92px. A dotted name (a package)
++ * that would fall under 56px there breaks after the dot that best halves it, and is sized to show both lines whole;
++ * a name with nowhere to break stays on one line, smaller.
++ */
++function titleLayout(title: string): { size: number; lines: string[] } {
++  const fit = (chars: number) => Math.floor(COLUMN / (0.6 * Math.max(chars, 1))); // JetBrains Mono: 0.6em a character
++  const one = fit(title.length);
++  const cuts = [...title.matchAll(/[.\s]/g)].map(m => m.index! + 1);
++  if (one >= 56 || !cuts.length) return { size: Math.max(32, Math.min(92, one)), lines: [title] };
++  const at = cuts.reduce((best, cut) => (Math.max(cut, title.length - cut) < Math.max(best, title.length - best) ? cut : best));
++  const lines = [title.slice(0, at).trimEnd(), title.slice(at).trimStart()];
++  return { size: Math.max(32, Math.min(72, fit(Math.max(...lines.map(l => l.length))))), lines };
++}
++
++/** The navigator's exception glyph, a bolt: the card's font has no ⚡. */
++const bolt = (fill: string) =>
++  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="${fill}" d="M13.5 2 4 13.5h6.5L9 22l11-12.5h-6.8z"/></svg>`;
++
++/** The card's markup for one page, with inline styles only: what the rasterizer reads. */
++export function cardMarkup(site: Site, theme: Theme, meta: TwinMeta, detail: CardDetail): string {
++  const scheme = theme.socialCard && theme.socialCard.scheme === "dark" ? "dark" : "light";
++  const c = (name: string) => color(theme, scheme, name);
++  // Two colors carry the card: the theme's accent (its light and its edge) and the page's kind (the emblem, the label).
++  // A theme that sets its own accent but not this kind's syntax color has a palette the default would clash with (a
++  // default blue on a red brand): the kind takes the accent. Exceptions keep their warning color.
++  const own = (name: string) => color(theme, scheme, name) !== DEFAULTS[scheme][name];
++  const toneToken = TONE_TOKEN[detail.glyph.tone];
++  const tone = own("accent") && !own(toneToken) && toneToken !== "deprecated" ? c("accent") : c(toneToken);
++  const accent = c("accent");
++  const logo = scheme === "dark" ? (theme.logo?.dark ?? theme.logo?.light) : theme.logo?.light;
++  const product = theme.productName ?? site.model.module.name;
++  const version = site.model.module.version;
++  const address = theme.baseUrl ? theme.baseUrl.replace(/^https?:\/\//, "").replace(/\/$/, "") : "";
++  const title = titleLayout(meta.title);
++  const glyphSvg = detail.glyph.svg ?? (detail.glyph.tone === "exception" ? bolt(tone) : undefined);
++  // The declaration as one line of tokens: its own line breaks and indentation folded to single spaces.
++  const code: Token[] = [];
++  for (const token of detail.code ?? []) {
++    let text = token.text.replace(/\s+/g, " ");
++    if (/[<(]$/.test(code.at(-1)?.text ?? "") || !code.length) text = text.trimStart();
++    if (/^[<(]/.test(text)) text = text.trimEnd();
++    if (/^ ?[>),]/.test(text) && code.length) code.at(-1)!.text = code.at(-1)!.text.trimEnd();
++    if (text) code.push({ ...token, text });
++  }
++  const ink = (token: Token) =>
++    token.kind === "keyword" ? c("syn-keyword") : token.kind === "type" ? c("syn-type") : token.kind === "annotation" ? c("syn-annotation")
++      : token.kind === "punct" ? c("muted") : c("fg");
++  const layer = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
++  return renderToString(
++    <div style={{ display: "flex", position: "relative", width: `${CARD_WIDTH}px`, height: `${CARD_HEIGHT}px`, background: c("bg"), color: c("fg"), fontFamily: CARD_FONT.family, overflow: "hidden" }}>
++      {/* A block of the accent down the right, the card's one bold color, flat (a gradient would cost the PNG several
++          times the bytes); the emblem sits on it. */}
++      <div style={{ ...layer, left: "auto", width: `${PANEL}px`, background: accent }} />
++      {/* The emblem: the navigator's glyph, at the size of the card. */}
++      {/* On the page's own ground, so the kind's color reads as it does in the navigator. */}
++      <div style={{ display: "flex", position: "absolute", top: "175px", right: `${(PANEL - 280) / 2}px`, width: "280px", height: "280px", borderRadius: "56px", alignItems: "center", justifyContent: "center", background: c("bg") }}>
++        {glyphSvg
++          ? <img src={svgUrl(glyphSvg)} style={{ width: "150px", height: "150px" }} />
++          : <div style={{ fontSize: detail.glyph.letter!.length > 1 ? "120px" : "170px", fontWeight: 700, color: tone, lineHeight: 1 }}>{detail.glyph.letter}</div>}
++      </div>
++      <div style={{ display: "flex", flexDirection: "column", position: "relative", width: "100%", padding: "56px 72px 52px" }}>
++        <div style={{ display: "flex", alignItems: "center", height: "44px" }}>
++          {logo ? <img src={svgUrl(logo)} style={{ height: "40px" }} /> : <div style={{ fontSize: "30px", fontWeight: 700 }}>{product}</div>}
++        </div>
++        <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", width: `${COLUMN}px` }}>
++          <div style={{ display: "flex", fontSize: "24px", color: c("muted") }}>
++            <span style={{ color: tone, fontWeight: 700, marginRight: "14px" }}>{kindLabel(meta.kind)}</span>
++            {detail.trail ? <span style={{ lineClamp: 1 }}>{detail.trail}</span> : null}
++          </div>
++          <div style={{ display: "flex", flexDirection: "column", fontSize: `${title.size}px`, fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.02em", marginTop: "14px" }}>
++            {title.lines.map(line => <span key={line} style={{ whiteSpace: "nowrap" }}>{line}</span>)}
++          </div>
++          {code.length
++            ? <div style={{ display: "flex", flexWrap: "wrap", fontSize: "24px", lineHeight: 1.45, marginTop: "18px", maxHeight: "70px", overflow: "hidden" }}>
++                {code.map((token, i) => <span key={i} style={{ color: ink(token), whiteSpace: "pre", fontWeight: token.kind === "name" ? 700 : 400 }}>{token.text}</span>)}
++              </div>
++            : null}
++          {meta.description
++            ? <div style={{ fontSize: "25px", lineHeight: 1.45, color: c("muted"), marginTop: code.length ? "14px" : "22px", lineClamp: 2 }}>{meta.description}</div>
++            : null}
++        </div>
++        <div style={{ display: "flex", flexDirection: "column", fontSize: "22px", lineHeight: 1.5, color: c("muted"), width: `${COLUMN}px` }}>
++          {/* Without a logo, the product's name already heads the card. */}
++          <span>{logo ? <span style={{ color: c("fg"), fontWeight: 700, marginRight: "12px" }}>{product}</span> : null}{version ? (logo ? version : `Version ${version}`) : ""}</span>
++          <span>{address}</span>
++        </div>
++      </div>
++    </div>,
++  );
 +}
 diff --git a/packages/apidocs/src/speculation.ts b/packages/apidocs/src/speculation.ts
 new file mode 100644
@@ -3481,7 +3865,7 @@ index 0000000..38f1cd3
 +  return "# Copies of the pages. Recursive search tools skip them; a named path still opens them.\n" + lines.join("\n") + "\n";
 +}
 diff --git a/packages/apidocs/src/theme.ts b/packages/apidocs/src/theme.ts
-index 2db8edb..105b1cd 100644
+index 2db8edb..d204294 100644
 --- a/packages/apidocs/src/theme.ts
 +++ b/packages/apidocs/src/theme.ts
 @@ -49,11 +49,36 @@ export interface SocialImage {
@@ -3534,7 +3918,20 @@ index 2db8edb..105b1cd 100644
    /**
     * `header`: the sibling documentation sites, as a switcher in the top bar (see ThemeLink.current); other links,
     * such as a repository, belong in `footer`. Relative URLs in both are resolved from the site's root.
-@@ -152,10 +183,19 @@ export function resolveTheme(input: Theme | undefined): Theme {
+@@ -121,6 +152,12 @@ export interface Theme {
+    * presets have one; null leaves the preset's out.
+    */
+   socialImage?: SocialImage | null;
++  /**
++   * Link-preview cards. With a baseUrl, the overview and each guide, package and type page get their own 1200 by 630
++   * image, social/<page>.png, with the page's kind, title and summary in the theme's colors, in place of socialImage.
++   * `scheme` picks the theme's light (the default) or dark tokens; false turns cards off.
++   */
++  socialCard?: false | { scheme?: "light" | "dark" };
+   /**
+    * When the pages were built or last changed, as a W3C date (2026-11-21) or date-time: sitemap.xml's lastmod.
+    * The renderer never reads the clock; without this, the sitemap has no lastmod.
+@@ -152,10 +189,19 @@ export function resolveTheme(input: Theme | undefined): Theme {
    const theme = input ?? {};
    const base = theme.extends ? presets[theme.extends] : neutral;
    if (!base) throw new Error(`Unknown theme preset "${theme.extends}"; use "neutral" or "elide"`);
@@ -3960,5 +4357,86 @@ index 0000000..24ab3ac
 +  test("Kotlin: names, colons and default arguments go; the return type stays", () => {
 +    const sig = [t("keyword", "suspend"), t("punct", " "), t("keyword", "fun"), t("punct", " "), t("name", "load"), t("punct", "("), t("param", "path"), t("punct", ": "), t("type", "String"), t("punct", ", "), t("param", "retries"), t("punct", ": "), t("type", "Int"), t("punct", " = "), t("literal", "3"), t("punct", "): "), t("type", "Bytes")];
 +    expect(closed(sig, true)).toBe("suspend load(String, Int): Bytes");
++  });
++});
+diff --git a/packages/apidocs/test/social.test.ts b/packages/apidocs/test/social.test.ts
+new file mode 100644
+index 0000000..48855a4
+--- /dev/null
++++ b/packages/apidocs/test/social.test.ts
+@@ -0,0 +1,75 @@
++/**
++ * Link-preview cards (src/social.tsx): with the site's address, the overview and each guide, package and type page get
++ * a card of their own, which the page's head names; Takumi draws each one (src/social-takumi.ts).
++ */
++import { describe, expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { createRequire } from "node:module";
++import { renderPage } from "../src/astro";
++import type { Model } from "../src/model";
++import { type CardRef, render } from "../src/render";
++import { rasterize } from "../src/social-takumi";
++import { resolveTheme } from "../src/theme";
++import { fileURLToPath } from "node:url";
++import { guidesModel, importMarkdown, readSuite } from "../src/import";
++
++const require = createRequire(import.meta.url);
++const fixture: Model = JSON.parse(readFileSync(new URL("fixtures/fixture-java.api.json", import.meta.url), "utf8"));
++const baseUrl = "https://docs.example.dev/fixture/";
++const cards = (out: Record<string, unknown>) => Object.keys(out).filter(path => path.startsWith("social/")).sort();
++const ogImage = (html: string) => /<meta\s+property="?og:image"? content="?([^"\s>]+)/.exec(html)?.[1];
++
++describe("link-preview cards", () => {
++  test("need the site's address, and a theme can turn them off", () => {
++    expect(cards(render(fixture, {}))).toEqual([]);
++    expect(cards(render(fixture, { baseUrl, socialCard: false }))).toEqual([]);
++  });
++
++  test("the overview, each package and each type get one, and the page's head names it", () => {
++    const out = render(fixture, { baseUrl });
++    const pages = Object.keys(out).filter(p => p.endsWith(".html") && !/^(index-all|packages|types|deprecated|404)\.html$/.test(p));
++    expect(cards(out)).toEqual(pages.map(p => `social/${p.replace(/\.html$/, ".png")}`).sort());
++    for (const page of pages) {
++      expect(ogImage(out[page] as string)).toBe(`${baseUrl}social/${page.replace(/\.html$/, ".png")}`);
++    }
++    // An index page has no card of its own: it names the theme's image.
++    expect(ogImage(out["index-all.html"] as string)).toBe(`${baseUrl}assets/social/neutral.png`);
++  });
++
++  test("a card carries the page's kind, title, declaration and summary, in the theme's colors", () => {
++    const out = render(fixture, { baseUrl, extends: "elide" });
++    const type = Object.entries(out).find(([path]) => /social\/.*Geometry\.png$/.test(path))![1] as CardRef;
++    expect(type.card).toContain("Geometry");
++    expect(type.card).toContain("Class");
++    // The Elide preset draws its cards on the dark scheme: its accent is the panel, its dark page the ground.
++    const elide = resolveTheme({ extends: "elide" });
++    expect(type.card).toContain(`background:${elide.tokens!.dark!.accent}`);
++    expect(type.font).toBe("fonts/jetbrains-mono-latin-wght-normal.woff2");
++  });
++
++  test("each guide gets one", () => {
++    const suite = readSuite(fileURLToPath(new URL("../samples/guides", import.meta.url)));
++    const out = render(guidesModel(importMarkdown(suite.files, { suite: "markdown", assets: suite.assets }), { name: "Geo user guide", version: "2.0" }), { baseUrl });
++    const guides = Object.keys(out).filter(p => p.endsWith(".html") && !/^(index-all|packages|types|deprecated|404)\.html$/.test(p));
++    expect(guides.length).toBeGreaterThan(1);
++    expect(cards(out)).toEqual(guides.map(p => `social/${p.replace(/\.html$/, ".png")}`).sort());
++    const card = out[cards(out).find(p => p !== "social/index.png")!] as CardRef;
++    expect(card.card).toContain(">Guide<");
++  });
++
++  test("a served site has none: its pages name the theme's image", () => {
++    const page = renderPage(fixture, "index", { baseUrl }, { base: "/" });
++    expect(page.head).not.toContain("social/index.png");
++  });
++
++  test("Takumi draws a card as a 1200 by 630 PNG", async () => {
++    const out = render(fixture, { baseUrl });
++    const card = out["social/index.png"] as CardRef;
++    const wasm = readFileSync(require.resolve("@takumi-rs/wasm/takumi_wasm_bg.wasm"));
++    const font = readFileSync(require.resolve("@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2"));
++    const [png] = await rasterize(wasm, [{ card: card.card, font, family: card.family, width: 1200, height: 630 }]);
++    expect([...png!.slice(1, 4)].map(c => String.fromCharCode(c)).join("")).toBe("PNG");
++    const view = new DataView(png!.buffer, png!.byteOffset);
++    expect([view.getUint32(16), view.getUint32(20)]).toEqual([1200, 630]);
 +  });
 +});

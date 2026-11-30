@@ -291,6 +291,12 @@ The `elide` preset is Elide's company brand: Elide's colors, JetBrains Mono, the
 
 Leave `logo.alt` empty when the library's name follows the logo, so screen readers do not hear it twice.
 
+### Link previews
+
+With `baseUrl` set, the overview and each guide, package and type page get their own link-preview card: a 1200 by 630 PNG at `social/<page>.png`, which the page's `og:image` names. A card shows the page's kind as the navigator's glyph, its name, its declaration in the theme's syntax colors and its summary, in the theme's colors, with its accent as the card's one bold field. Members share their type's card, since an anchor does not change the URL a preview fetches. Index pages use the theme's `socialImage`.
+
+Cards are drawn during the build, without a browser, by [Takumi](https://github.com/kane50613/takumi)'s WebAssembly renderer, which the doclet carries. Commons Codec's 118 cards take under a second, at 23 to 33 KB each. The `elide` preset draws them on its dark colors; another theme can pick with `"socialCard": { "scheme": "dark" }`, or turn them off with `"socialCard": false`.
+
 ### Fonts
 
 A theme may ship font files (`fonts`, as the `elide` preset ships JetBrains Mono) or load families from a font service with `fontStylesheets`, such as Google Fonts:
