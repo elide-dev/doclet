@@ -1,0 +1,33 @@
+{
+  "name": "Goggle",
+  "brand": "Developer Reference",
+  "productName": "Goggle",
+  "logo": {
+    "light": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"124\" height=\"28\" viewBox=\"0 0 124 28\"><path fill=\"none\" stroke=\"#2563eb\" stroke-width=\"2.5\" d=\"M1 14h3m22 0h4m22 0h3\"/><rect x=\"4\" y=\"6\" width=\"22\" height=\"16\" rx=\"7\" fill=\"#2563eb\"/><rect x=\"30\" y=\"6\" width=\"22\" height=\"16\" rx=\"7\" fill=\"#0f766e\"/><path fill=\"none\" stroke=\"#fff\" stroke-linecap=\"round\" stroke-width=\"2\" d=\"M11 12l3-2m23 2l3-2\"/><text x=\"61\" y=\"21\" fill=\"#142e55\" font-family=\"system-ui,sans-serif\" font-weight=\"700\" font-size=\"18\">Goggle</text></svg>",
+    "alt": "Goggle",
+    "dark": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"124\" height=\"28\" viewBox=\"0 0 124 28\"><path fill=\"none\" stroke=\"#93baff\" stroke-width=\"2.5\" d=\"M1 14h3m22 0h4m22 0h3\"/><rect x=\"4\" y=\"6\" width=\"22\" height=\"16\" rx=\"7\" fill=\"#93baff\"/><rect x=\"30\" y=\"6\" width=\"22\" height=\"16\" rx=\"7\" fill=\"#54c5b7\"/><path fill=\"none\" stroke=\"#19334e\" stroke-linecap=\"round\" stroke-width=\"2\" d=\"M11 12l3-2m23 2l3-2\"/><text x=\"61\" y=\"21\" fill=\"#dcecff\" font-family=\"system-ui,sans-serif\" font-weight=\"700\" font-size=\"18\">Goggle</text></svg>"
+  },
+  "tokens": {
+    "light": {
+      "accent": "#185abc",
+      "link": "#174ea6",
+      "focus": "#137333",
+      "code-bg": "#edf3fc",
+      "accent-soft": "#edf3fc",
+      "syn-keyword": "#137333",
+      "radius": "12px"
+    },
+    "dark": {
+      "accent": "#a8c7fa",
+      "link": "#a8c7fa",
+      "focus": "#81c995",
+      "code-bg": "#232e40",
+      "accent-soft": "#232e40",
+      "syn-keyword": "#81c995",
+      "radius": "12px"
+    }
+  },
+  "css": ".topbar .logo { block-size: 1.55rem; inline-size: auto; }\n.topbar { border-block-end: 2px solid var(--apidocs-accent); }",
+  "footer": "Goggle \u00b7 Theme demonstration by Elide.",
+  "socialImage": null
+}

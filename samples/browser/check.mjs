@@ -36,6 +36,13 @@ try {
   await docs.locator("[data-keys-open]").click();
   await docs.locator("dialog[open]").waitFor();
   await page.keyboard.press("Escape");
+  await page.selectOption("#theme", "elide");
+  await page.selectOption("#page", "example/runtime/PlanCatalog.html");
+  await docs.getByText("safe for concurrent use", { exact: true }).waitFor();
+  await page.selectOption("#page", "build-info/native-image.html");
+  await docs.locator("details[data-report-preview] summary").click();
+  const report = docs.frameLocator("iframe.build-report-frame").frameLocator("iframe");
+  await report.getByText("Build Report - runtime-kit-1.0", { exact: true }).waitFor({ timeout: 20000 });
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

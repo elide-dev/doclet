@@ -50,7 +50,7 @@ export function checkBundleLinks(catalog) {
             assert.ok(fs.existsSync(file), `${module} / ${source} links to ${href}`);
             if (url.hash && /\.(?:md|html)$/.test(file)) {
               const html = file.replace(/\.md$/, ".html");
-              if (!anchors.has(html)) anchors.set(html, new Set(parse(fs.readFileSync(html, "utf8"))
+              if (!anchors.has(html)) anchors.set(html, new Set(parse(fs.readFileSync(html, "utf8"), { parseNoneClosedTags: true })
                 .querySelectorAll("[id]").map(element => element.getAttribute("id"))));
               assert.ok(anchors.get(html).has(decodeURIComponent(url.hash.slice(1))), href);
             }

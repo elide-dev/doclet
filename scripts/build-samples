@@ -6,23 +6,90 @@ doclet="$PWD/doclet/.dev/artifacts/jar/elide-doclet/elide-doclet.jar"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 out=.dev/pages
+jdk="${JAVA_HOME:+$JAVA_HOME/bin/}"
 mkdir -p "$out/themes"
 cp samples/site/* "$out/"
 
-# Extract the Java API once, then render the shared model and guides in every theme.
-"${JAVA_HOME:+$JAVA_HOME/bin/}javadoc" -quiet -public -doclet dev.elide.doclet.ElideDoclet \
-  -docletpath "$doclet" --module-name runtime-kit --module-version 1.0 --guides samples/guides --model-only \
-  -d "$work/reference" -sourcepath samples/java -subpackages example.runtime
+# Compile the same API for two releases so the docs map the source types to real classes.
+sources=(samples/java/example/runtime/*.java samples/annotations/org/jspecify/annotations/*.java
+  samples/annotations/net/jcip/annotations/*.java samples/build-info/{RuntimeKitMain,module-info}.java)
+"${jdk}javac" --release 17 -d "$work/classes-17" "${sources[@]}"
+"${jdk}javac" --release 21 -d "$work/classes-21" "${sources[@]}"
+printf 'Multi-Release: true\n' > "$work/multi-release.mf"
+"${jdk}jar" --create --file "$work/runtime-kit.jar" --manifest "$work/multi-release.mf" \
+  --module-version 1.0 --main-class example.runtime.RuntimeKitMain -C "$work/classes-17" . \
+  -C samples/build-info/native .
+python3 - "$work" <<'PYTHON'
+from pathlib import Path
+from sys import argv
+from zipfile import ZIP_DEFLATED, ZipFile
+
+root = Path(argv[1])
+classes = root / "classes-21"
+with ZipFile(root / "runtime-kit.jar", "a", compression=ZIP_DEFLATED) as jar:
+    for entry in sorted((classes / "example/runtime").glob("*.class")):
+        jar.write(entry, "META-INF/versions/21/" + entry.relative_to(classes).as_posix())
+PYTHON
+"${jdk}jmod" create --class-path "$work/classes-17" --module-version 1.0 "$work/runtime-kit.jmod"
+unzip -p "$work/runtime-kit.jar" META-INF/MANIFEST.MF > "$work/MANIFEST.MF"
+report="$work/runtime-kit-build-report.html"
+gzip -dc samples/build-info/runtime-kit-build-report.html.gz > "$report"
+
+mkdir -p "$work/guides"
+cp samples/guides/*.md samples/gallery-guides/*.md "$work/guides/"
+
+# Stage the model and sidecars once, then render the same API and guides in each theme.
+"${jdk}javadoc" -quiet -public -doclet dev.elide.doclet.ElideDoclet \
+  -docletpath "$doclet" --module-name runtime-kit --module-version 1.0 --guides "$work/guides" \
+  --no-markdown --no-llms --special-annotation 'example.runtime.HotPath=hot path' \
+  --jvm-artifact "$work/runtime-kit.jar" --jvm-artifact "$work/runtime-kit.jmod" \
+  --jvm-artifact "$work/classes-21" \
+  --attachment native-image "$report" --attachment sbom samples/build-info/runtime-kit.sbom.cdx.json \
+  --attachment junit samples/build-info/junit.xml --attachment coverage samples/build-info/jacoco.xml \
+  --attachment mapping samples/build-info/mapping.txt --attachment manifest "$work/MANIFEST.MF" \
+  -linkoffline https://docs.oracle.com/en/java/javase/21/docs/api/ samples/build-info/jdk \
+  -d "$work/reference" -classpath "$work/classes-17" -sourcepath samples/java -subpackages example.runtime
 renderer=dev/elide/apidocs/renderer
-(cd "$work" && "${JAVA_HOME:+$JAVA_HOME/bin/}jar" xf "$doclet" "$renderer")
+(cd "$work" && "${jdk}jar" xf "$doclet" "$renderer")
 renderer="$work/$renderer"
+mkdir -p "$renderer/assets/build-info"
+cp -R "$work/reference/build-info/"{downloads,previews} "$renderer/assets/build-info/"
 for theme in samples/themes/*.json; do
   name=$(basename "$theme" .json)
   node "$renderer/runner.mjs" --bundle "$renderer/render.js" --assets "$renderer/assets" \
     --model "$work/reference/api.json" --theme "$theme" --out "$out/$name"
   cp "$theme" "$out/themes/"
-  for page in index guides/prepare-a-build example/runtime/{index,BuildPlan,Planner,BuildStep,Target,Experimental,PlanException,Planner.Local,Planner.Options,Planner.Options.Detail}; do
+  for page in index guides/{prepare-a-build,feature-tour} example/runtime/{index,BuildPlan,Planner,BuildStep,Target,Experimental,PlanException,Planner.Local,Planner.Options,Planner.Options.Detail,PlanCatalog,HotPath} build-info/{native-image,jvm-artifacts,attachments}; do
     test -s "$out/$name/$page.html"
     test -s "$out/$name/$page.md"
   done
 done
+
+# Showcase self-contained, HTML-only output and compression with the core reference.
+python3 - "$work/reference/api.json" "$work/portable.json" <<'PYTHON'
+import json
+from pathlib import Path
+from sys import argv
+
+model = json.loads(Path(argv[1]).read_text())
+model.pop("build", None)
+model["module"].pop("guides", None)
+encoding = json.dumps(model, separators=(",", ":"))
+Path(argv[2]).write_text(encoding)
+PYTHON
+node "$renderer/runner.mjs" --bundle "$renderer/render.js" --assets "$renderer/assets" \
+  --model "$work/portable.json" --theme elide --standalone --precompress \
+  --no-markdown --no-llms --no-model --out "$work/portable"
+mkdir -p "$out/portable"
+rsync -a --delete "$work/portable/" "$out/portable/"
+# A hosted variant demonstrates canonical metadata and generated social preview cards.
+node --input-type=module - samples/themes/elide.json "$work/link-previews.json" <<'JS'
+import { readFileSync, writeFileSync } from "node:fs";
+const [source, target] = process.argv.slice(2);
+const theme = JSON.parse(readFileSync(source, "utf8"));
+theme.baseUrl = "https://elide-dev.github.io/doclet/link-previews/";
+writeFileSync(target, JSON.stringify(theme));
+JS
+node "$renderer/runner.mjs" --bundle "$renderer/render.js" --assets "$renderer/assets" \
+  --model "$work/portable.json" --theme "$work/link-previews.json" --out "$out/link-previews"
+python3 scripts/check-sample-gallery "$out"

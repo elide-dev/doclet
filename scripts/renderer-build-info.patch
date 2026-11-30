@@ -893,12 +893,13 @@ diff --git a/packages/apidocs/src/styles/apidocs.css b/packages/apidocs/src/styl
 index 9c69ec2..4fa5b65 100644
 --- a/packages/apidocs/src/styles/apidocs.css
 +++ b/packages/apidocs/src/styles/apidocs.css
-@@ -1346,3 +1346,35 @@ details.member[open]::details-content { block-size: auto; }
+@@ -1346,3 +1346,36 @@ details.member[open]::details-content { block-size: auto; }
  
  /* A type in a member's row goes to its page when clicked (client/cards.ts). */
  .summary-sig a:not(.tk-a), details.member > summary code a:not(.tk-a) { cursor: pointer; }
 +
 +.build-type-meta { font-size: var(--apidocs-size-xs); color: var(--apidocs-muted); }
++.build-type-meta a, .build-native p a { text-decoration-line: underline; }
 +.build-panel, .build-attachment {
 +  border: 1px solid var(--apidocs-rule);
 +  border-radius: var(--apidocs-radius);

@@ -36,7 +36,9 @@ if (!sites.length) {
 }
 for (const site of sites) {
   const problems = [];
-  const all = files(site);
+  // Imported reports and downloads carry caller-supplied bytes outside the generated page budget.
+  const sidecar = /^build-info[\/](?:previews|downloads)[\/]/;
+  const all = files(site).filter(file => !sidecar.test(relative(site, file)));
   const pages = all.filter(f => f.endsWith(".html"));
   if (!pages.length) problems.push("no HTML pages");
   try {

@@ -1,0 +1,6 @@
+# Example ProGuard mapping for Runtime Kit
+example.runtime.PlanCatalog -> demo.a:
+    example.runtime.BuildPlan find(java.lang.String) -> a
+    java.util.List names() -> b
+example.runtime.BuildPlan -> demo.b:
+    java.lang.String mainClass() -> a

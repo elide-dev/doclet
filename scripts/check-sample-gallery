@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Check the gallery's feature examples across themes and output modes."""
+import gzip
+import json
+import sys
+from pathlib import Path
+from zipfile import ZipFile
+
+root = Path(sys.argv[1])
+report = gzip.decompress(Path("samples/build-info/runtime-kit-build-report.html.gz").read_bytes())
+for theme in sorted(Path("samples/themes").glob("*.json")):
+    site = root / theme.stem
+    model = json.loads((site / "api.json").read_text())
+    package, = model["packages"]
+    catalog = next(t for t in package["types"] if t["name"] == "PlanCatalog")
+    assert package["nullMarked"] and catalog["nullMarked"], theme
+    assert any(a[0]["annotationLabel"] == "thread-safe" for a in catalog["annotations"]), theme
+    lookup = {m["name"]: m for m in catalog["members"]}
+    find = lookup["find"]
+    assert find["returns"]["nullness"] == "nullable", theme
+    assert find["params"][0]["nullnessSource"] == "@NullMarked on package example.runtime", theme
+    assert "nullness" not in lookup["lookup"]["returns"], theme
+    assert lookup["lookup"]["deprecated"]["forRemoval"], theme
+    assert any(t["text"] == "@NonNull" for t in lookup["names"]["returns"]["type"]), theme
+    doc = (site / "example/runtime/PlanCatalog.html").read_text()
+    assert "catalog.find" in json.dumps(catalog["doc"]["body"]), theme
+    assert "hot path" in doc or "latency-sensitive" in doc, theme
+    build = model["build"]
+    assert {a["format"] for a in build["artifacts"]} == {"jar", "jmod", "classes"}, theme
+    class_files = build["classes"][catalog["id"]]
+    assert {file.get("release") for file in class_files} >= {None, 21}, theme
+    assert any("example.runtime.BuildPlan" in c.get("json", "") for c in build["nativeConfigs"]), theme
+    attachments = {a["kind"]: a for a in build["attachments"]}
+    assert set(attachments) == {"native-image", "sbom", "junit", "coverage", "mapping", "manifest"}, theme
+    native = attachments["native-image"]
+    with ZipFile(site / native["file"]) as archive:
+        assert archive.read(native["name"]) == report, theme
+    with (site / native["preview"]).open() as preview:
+        assert 'sandbox="allow-scripts" srcdoc=' in preview.read(1024), theme
+    sbom = attachments["sbom"]
+    with ZipFile(site / sbom["file"]) as archive:
+        assert json.loads(archive.read(sbom["name"]))["bomFormat"] == "CycloneDX", theme
+
+elide = root / "elide"
+assert "safe for concurrent use" in (elide / "example/runtime/PlanCatalog.html").read_text()
+assert (root / "link-previews/social/example/runtime/PlanCatalog.png").is_file()
+portable = root / "portable"
+page = portable / "example/runtime/PlanCatalog.html"
+assert page.is_file() and page.with_suffix(".html.br").is_file() and page.with_suffix(".html.zst").is_file()
+assert ">thread-safe</span>" in page.read_text()
+assert not page.with_suffix(".md").exists()
+assert not (portable / "api.json").exists() and not (portable / "llms.txt").exists()

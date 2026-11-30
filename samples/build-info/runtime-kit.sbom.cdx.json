@@ -1,0 +1,115 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:5c92365f-e50d-3b3b-9197-8597732736e4",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-11-30T14:10:41.190916-08:00",
+    "tools": {
+      "components": [
+        {
+          "type": "library",
+          "bom-ref": "Oracle:org.graalvm.sdk:nativeimage:25.0.4.1+1-LTS",
+          "supplier": {
+            "name": "Oracle"
+          },
+          "group": "org.graalvm.sdk",
+          "name": "nativeimage",
+          "version": "25.0.4.1+1-LTS",
+          "purl": "pkg:maven/org.graalvm.sdk/nativeimage@25.0.4.1%2B1-LTS"
+        }
+      ]
+    },
+    "component": {
+      "type": "library",
+      "bom-ref": "example.runtime:runtime:1.0",
+      "group": "example.runtime",
+      "name": "runtime",
+      "version": "1.0",
+      "purl": "pkg:maven/example.runtime/runtime@1.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "Oracle:com.oracle:Oracle GraalVM:25.0.4.1+1-LTS",
+      "supplier": {
+        "name": "Oracle"
+      },
+      "group": "com.oracle",
+      "name": "Oracle GraalVM",
+      "version": "25.0.4.1+1-LTS",
+      "cpe": "cpe:2.3:a:oracle:graalvm_for_jdk:25.0.4.1+1-LTS:*:*:*:*:*:*:*"
+    },
+    {
+      "type": "library",
+      "bom-ref": "Oracle:org.graalvm.nativeimage:svm:25.0.4.1+1-LTS",
+      "supplier": {
+        "name": "Oracle"
+      },
+      "group": "org.graalvm.nativeimage",
+      "name": "svm",
+      "version": "25.0.4.1+1-LTS",
+      "purl": "pkg:maven/org.graalvm.nativeimage/svm@25.0.4.1%2B1-LTS"
+    },
+    {
+      "type": "library",
+      "bom-ref": "Oracle:org.graalvm.sdk:collections:25.0.4.1+1-LTS",
+      "supplier": {
+        "name": "Oracle"
+      },
+      "group": "org.graalvm.sdk",
+      "name": "collections",
+      "version": "25.0.4.1+1-LTS",
+      "purl": "pkg:maven/org.graalvm.sdk/collections@25.0.4.1%2B1-LTS"
+    },
+    {
+      "type": "library",
+      "bom-ref": "Oracle:org.graalvm.sdk:nativeimage:25.0.4.1+1-LTS",
+      "supplier": {
+        "name": "Oracle"
+      },
+      "group": "org.graalvm.sdk",
+      "name": "nativeimage",
+      "version": "25.0.4.1+1-LTS",
+      "purl": "pkg:maven/org.graalvm.sdk/nativeimage@25.0.4.1%2B1-LTS"
+    },
+    {
+      "type": "library",
+      "bom-ref": "Oracle:org.graalvm.sdk:word:25.0.4.1+1-LTS",
+      "supplier": {
+        "name": "Oracle"
+      },
+      "group": "org.graalvm.sdk",
+      "name": "word",
+      "version": "25.0.4.1+1-LTS",
+      "purl": "pkg:maven/org.graalvm.sdk/word@25.0.4.1%2B1-LTS"
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "Oracle:com.oracle:Oracle GraalVM:25.0.4.1+1-LTS",
+      "dependsOn": []
+    },
+    {
+      "ref": "Oracle:org.graalvm.nativeimage:svm:25.0.4.1+1-LTS",
+      "dependsOn": []
+    },
+    {
+      "ref": "Oracle:org.graalvm.sdk:collections:25.0.4.1+1-LTS",
+      "dependsOn": []
+    },
+    {
+      "ref": "Oracle:org.graalvm.sdk:nativeimage:25.0.4.1+1-LTS",
+      "dependsOn": []
+    },
+    {
+      "ref": "Oracle:org.graalvm.sdk:word:25.0.4.1+1-LTS",
+      "dependsOn": []
+    },
+    {
+      "ref": "example.runtime:runtime:1.0",
+      "dependsOn": []
+    }
+  ]
+}

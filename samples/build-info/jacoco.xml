@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<report name="Runtime Kit demonstration">
+  <counter type="INSTRUCTION" missed="2" covered="26"/>
+  <counter type="BRANCH" missed="1" covered="3"/>
+  <counter type="LINE" missed="1" covered="10"/>
+</report>

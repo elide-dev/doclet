@@ -95,12 +95,20 @@ if [[ "$consumer" != maven ]]; then
   grep -Fq 'Reusing configuration cache.' "$work/gradle.log"
   grep -Fq ':javadoc UP-TO-DATE' "$work/gradle.log"
 
+  cp samples/build-info/native/META-INF/native-image/example/runtime-kit/reachability-metadata.json "$work/"
+  cp samples/build-info/runtime-kit.sbom.cdx.json "$work/"
   branded_gradle=("-PelideDoclet.theme=site theme.json"
+    -PelideDoclet.graalvmMetadata=reachability-metadata.json
+    -PelideDoclet.jvmArtifacts=build/classes/java/main
+    -PelideDoclet.attachments=sbom=runtime-kit.sbom.cdx.json
     '-PelideDoclet.specialAnnotations=java.lang.SuppressWarnings=warnings suppressed,java.lang.Deprecated=obsolete'
     -PelideDoclet.showAllAnnotations=true -PelideDoclet.guides=guides
     -PelideDoclet.signatureFormatter=none -PelideDoclet.problems=warning,reference=error)
   run_gradle "${branded_gradle[@]}"
   check_brand "$work/build/docs/javadoc"
+  test -s "$work/build/docs/javadoc/build-info/native-image.html"
+  test -s "$work/build/docs/javadoc/build-info/jvm-artifacts.html"
+  test -s "$work/build/docs/javadoc/build-info/downloads/attachment-1.zip"
   grep -Fq 'warnings suppressed' "$work/build/docs/javadoc/example/Example.html"
   run_gradle "${branded_gradle[@]}"
   grep -Fq 'Reusing configuration cache.' "$work/gradle.log"
