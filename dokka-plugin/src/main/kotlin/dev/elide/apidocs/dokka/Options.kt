@@ -19,6 +19,9 @@ package dev.elide.apidocs.dokka
  *     "java.": "https://docs.oracle.com/en/java/javase/25/docs/api/{module}/",
  *     "kotlin.": {"url": "https://kotlinlang.org/api/core/kotlin-stdlib/", "layout": "dokka"}
  *   },
+ *   "graalvmMetadata": ["reachability-metadata.json"],
+ *   "jvmArtifacts": ["build/library.jar"],
+ *   "attachments": ["junit=build/test-results.xml"],
  *   "modelOnly": false,
  *   "pretty": false
  * }
@@ -40,6 +43,9 @@ internal data class Options(
   val jsRuntime: String? = null,
   val signatureFormatter: String? = null,
   val links: List<Identity.Link> = listOf(),
+  val graalvmMetadata: List<String> = listOf(),
+  val jvmArtifacts: List<String> = listOf(),
+  val attachments: List<String> = listOf(),
   val modelOnly: Boolean = false,
   val pretty: Boolean = false,
 ) {
@@ -53,6 +59,9 @@ internal data class Options(
         "jsRuntime",
         "signatureFormatter",
         "links",
+        "graalvmMetadata",
+        "jvmArtifacts",
+        "attachments",
         "modelOnly",
         "pretty",
       )
@@ -73,6 +82,9 @@ internal data class Options(
         jsRuntime = string(value, "jsRuntime"),
         signatureFormatter = string(value, "signatureFormatter"),
         links = links(value["links"]),
+        graalvmMetadata = strings(value, "graalvmMetadata"),
+        jvmArtifacts = strings(value, "jvmArtifacts"),
+        attachments = strings(value, "attachments"),
         modelOnly = boolean(value, "modelOnly"),
         pretty = boolean(value, "pretty"),
       )
@@ -82,6 +94,14 @@ internal data class Options(
       val v = map[key]
       require(v == null || v is String) { "The apidocs plugin option $key must be a string" }
       return v
+    }
+
+    private fun strings(map: Map<*, *>, key: String): List<String> {
+      val value = map[key] ?: return listOf()
+      require(value is List<*> && value.all { it is String && it.isNotBlank() }) {
+        "The apidocs plugin option $key must be an array of nonempty strings"
+      }
+      return value.filterIsInstance<String>()
     }
 
     private fun boolean(map: Map<*, *>, key: String): Boolean {
@@ -123,7 +143,7 @@ internal data class Options(
   }
 }
 
-/** Just enough JSON for the options: objects, strings, booleans and null. */
+/** Just enough JSON for the options: objects, arrays, strings, booleans and null. */
 private class MiniJson(private val text: String) {
   private var at = 0
 
@@ -138,6 +158,7 @@ private class MiniJson(private val text: String) {
     space()
     return when (text.getOrNull(at)) {
       '{' -> obj()
+      '[' -> array()
       '"' -> string()
       't' -> literal("true", true)
       'f' -> literal("false", false)
@@ -164,6 +185,22 @@ private class MiniJson(private val text: String) {
         ',' -> continue
         '}' -> return out
         else -> error("Expected ',' or '}' at ${at - 1} in the apidocs plugin's configuration")
+      }
+    }
+  }
+
+  private fun array(): List<Any?> {
+    val values = mutableListOf<Any?>()
+    at++
+    space()
+    if (text.getOrNull(at) == ']') return values.also { at++ }
+    while (true) {
+      values += value()
+      space()
+      when (text.getOrNull(at++)) {
+        ',' -> continue
+        ']' -> return values
+        else -> error("Expected ',' or ']' at ${at - 1} in the apidocs plugin's configuration")
       }
     }
   }

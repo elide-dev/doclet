@@ -30,6 +30,18 @@ public final class DocumentationSite {
       String sourceRef,
       RenderEngine.Outputs outputs)
       throws IOException {
+    write(model, output, theme, runtime, sourceRef, outputs, new BuildInputs());
+  }
+
+  public static void write(
+      Api.Model model,
+      Path output,
+      Path theme,
+      String runtime,
+      String sourceRef,
+      RenderEngine.Outputs outputs,
+      BuildInputs inputs)
+      throws IOException {
     var executable = ExternalRuntime.locate(runtime, System.getenv());
     var work = Files.createTempDirectory("elide-apidocs-");
     try {
@@ -37,6 +49,7 @@ public final class DocumentationSite {
           RendererResources.extract(
               DocumentationSite.class, Files.createDirectory(work.resolve("renderer")));
       var input = Files.writeString(work.resolve("api.json"), Json.write(model, false));
+      inputs.stageAttachments(renderer.resolve("assets"));
       new ExternalRuntime(executable, renderer, 1800)
           .render(input, Themes.resolve(theme, work), output, sourceRef, outputs);
     } finally {

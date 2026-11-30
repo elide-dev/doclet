@@ -7,7 +7,10 @@ import dev.elide.apidocs.render.Themes;
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -26,6 +29,9 @@ public final class DocletMojo extends AbstractMojo {
   private boolean precompress;
 
   private File guides;
+  private List<String> graalvmMetadata = List.of();
+  private List<String> jvmArtifacts = List.of();
+  private List<String> attachments = List.of();
   private String signatureFormatter;
   private String problems;
   private MavenProject project;
@@ -86,6 +92,23 @@ public final class DocletMojo extends AbstractMojo {
         }
         arguments.add("# Guides SHA-256: " + HexFormat.of().formatHex(digest.digest()));
       }
+      for (String path : graalvmMetadata) {
+        addBuildInput(arguments, "--graalvm-metadata", null, path);
+      }
+      for (String path : jvmArtifacts) {
+        addBuildInput(arguments, "--jvm-artifact", null, path);
+      }
+      for (String value : attachments) {
+        int separator = value.indexOf('=');
+        if (separator <= 0 || separator == value.length() - 1) {
+          throw new IOException("Expected an attachment as kind=path: " + value);
+        }
+        addBuildInput(
+            arguments,
+            "--attachment",
+            value.substring(0, separator).strip(),
+            value.substring(separator + 1).strip());
+      }
       if (signatureFormatter != null && !signatureFormatter.isBlank()) {
         arguments.add("--signature-formatter");
         var value = signatureFormatter;
@@ -116,6 +139,37 @@ public final class DocletMojo extends AbstractMojo {
     } catch (URISyntaxException e) {
       throw new MojoExecutionException("Cannot locate the Elide doclet", e);
     }
+  }
+
+  private void addBuildInput(List<String> arguments, String option, String kind, String value)
+      throws IOException, NoSuchAlgorithmException {
+    Path path = project.getBasedir().toPath().resolve(value).toAbsolutePath().normalize();
+    arguments.add(option);
+    if (kind != null) arguments.add(quoted(kind));
+    arguments.add(quoted(path.toString()));
+
+    var digest = MessageDigest.getInstance("SHA-256");
+    var contents = MessageDigest.getInstance("SHA-256");
+    // The Javadoc plugin caches by argument file, so include a digest of the input contents there.
+    if (Files.isDirectory(path)) {
+      try (var files = Files.walk(path)) {
+        for (Path file : files.filter(Files::isRegularFile).sorted().toList()) {
+          digest.update(path.relativize(file).toString().getBytes(StandardCharsets.UTF_8));
+          digest.update((byte) 0);
+          digest.update(fileDigest(file, contents));
+        }
+      }
+    } else {
+      digest.update(fileDigest(path, contents));
+    }
+    arguments.add("# Build input SHA-256: " + HexFormat.of().formatHex(digest.digest()));
+  }
+
+  private static byte[] fileDigest(Path file, MessageDigest digest) throws IOException {
+    try (var input = new DigestInputStream(Files.newInputStream(file), digest)) {
+      input.transferTo(java.io.OutputStream.nullOutputStream());
+    }
+    return digest.digest();
   }
 
   private static String quoted(String value) {

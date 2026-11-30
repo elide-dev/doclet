@@ -4,6 +4,7 @@ import dev.elide.apidocs.format.ModelLayout;
 import dev.elide.apidocs.format.SignatureLayout;
 import dev.elide.apidocs.model.Api;
 import dev.elide.apidocs.model.Guides;
+import dev.elide.apidocs.render.BuildInputs;
 import dev.elide.apidocs.render.DocumentationSite;
 import dev.elide.apidocs.render.RenderEngine;
 import dev.elide.apidocs.render.Themes;
@@ -37,6 +38,7 @@ public class ApiDoclet implements Doclet {
   private boolean writeModel = true;
   private boolean standalone;
   private boolean precompress;
+  private final BuildInputs buildInputs = new BuildInputs();
 
   @Override
   public String getName() {
@@ -171,6 +173,23 @@ public class ApiDoclet implements Doclet {
             "--signature-formatter",
             "Elide executable for signature layout, or none",
             value -> signatureFormatter = value));
+    options.add(
+        new DocletOption(
+            "--graalvm-metadata",
+            "GraalVM JSON or native-image.properties file (repeatable)",
+            value -> buildInputs.metadata(Path.of(value))));
+    options.add(
+        new DocletOption(
+            "--jvm-artifact",
+            "JAR, JMOD or class directory to document (repeatable)",
+            value -> buildInputs.artifact(Path.of(value))));
+    options.add(
+        new ArgsOption(
+            "--attachment",
+            "Build report or other sidecar file (repeatable)",
+            2,
+            "<kind> <path>",
+            args -> buildInputs.attachment(args.get(0), Path.of(args.get(1)))));
     options.add(new DocletOption("--js-runtime", "Path to Node or Bun", value -> runtime = value));
     options.add(
         new DocletOption("--source-ref", "Revision for source links", value -> sourceRef = value));
@@ -290,6 +309,7 @@ public class ApiDoclet implements Doclet {
               });
       model = ModelLayout.apply(model, layout);
       if (guides != null) model = Guides.read(model, guides, Comments::guideBody);
+      model = buildInputs.apply(model);
       if (modelOnly) {
         if (!writeModel) throw new IOException("--model-only conflicts with --no-model");
         java.nio.file.Files.createDirectories(output);
@@ -303,7 +323,8 @@ public class ApiDoclet implements Doclet {
           theme,
           runtime,
           sourceRef,
-          new RenderEngine.Outputs(writeMarkdown, writeLlms, writeModel, standalone, precompress));
+          new RenderEngine.Outputs(writeMarkdown, writeLlms, writeModel, standalone, precompress),
+          buildInputs);
       return true;
     } catch (IOException | IllegalStateException e) {
       reporter.print(

@@ -139,7 +139,8 @@ public final class ModelLayout {
               properties,
               aliases));
     }
-    return new Api.Model(model.schema(), model.module(), model.externals(), packages);
+    return new Api.Model(
+        model.schema(), model.module(), model.externals(), packages, model.build());
   }
 
   private static Language language(Api.Type type) {

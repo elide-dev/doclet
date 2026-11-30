@@ -112,6 +112,70 @@ Add the repository and plugin to the consuming POM, then run `mvn elide-doclet:j
 ```
 
 
+## Build information
+
+Supply build outputs when generating the docs to add Native Image, JVM artifacts, and Attachments
+pages. Each area appears only when its inputs are present. All three Javadoc options are repeatable.
+
+```sh
+javadoc -doclet dev.elide.doclet.ElideDoclet -docletpath tools/elide-doclet.jar \
+  --graalvm-metadata config/reachability-metadata.json \
+  --jvm-artifact build/libs/catalogue.jar \
+  --attachment sbom build/bom.cdx.json \
+  --attachment native-image "build/native image/build-report.html" \
+  --attachment junit build/test-results/TEST-catalogue.xml \
+  --attachment coverage build/reports/jacoco.xml \
+  -d build/docs -sourcepath src/main/java -subpackages com.example
+```
+
+- **Native Image** shows reachability registrations from combined `reachability-metadata.json`
+  and legacy files such as `reflect-config.json`, `jni-config.json`, and `resource-config.json`.
+  Open a registration to see its conditions, members, or other details. Documented types link
+  back to their API pages. `native-image.properties` shows `Args`, `JavaArgs`, and other declared
+  properties, including feature names from `--features` and `-H:Features`. Recognized metadata
+  files under `META-INF/native-image/` and automatic feature service providers are also read
+  from the supplied JARs or class directories. Supply a self-contained HTML build report as
+  `--attachment native-image <path>` to add a sandboxed preview to the Native Image page. It
+  loads when opened, and **Open full report** provides a dedicated view. The original report is
+  available as a ZIP download.
+- **JVM artifacts** reads an explicit list of JARs, JMODs, or class directories. It shows JPMS
+  descriptors and multi-release JAR roots, including whether the manifest enables them.
+  A type page links to each matching artifact and shows the class-file version from its header,
+  including per-release versions and the preview marker when present.
+- **Attachments** links to SBOMs, Native Image reports, JUnit XML, coverage reports, or any other
+  file supplied as a lowercase kind and path. JUnit XML, JaCoCo XML, and Cobertura XML show
+  totals when available. Each download is a ZIP containing the original file, so HTML reports
+  can be opened locally after extraction. For multi-file reports, supply an archive of the
+  complete report. The caller is responsible for generating these inputs and choosing which
+  reports to publish. The generator uses `build-info/` for these pages and downloads.
+
+For Gradle, set the following project properties. Values are comma-separated, and paths are
+relative to the project. Wire the Javadoc task to depend on the tasks that produce the inputs.
+
+```properties
+elideDoclet.graalvmMetadata=config/reachability-metadata.json
+elideDoclet.jvmArtifacts=build/libs/catalogue.jar
+elideDoclet.attachments=sbom=build/bom.cdx.json,junit=build/test-results/TEST-catalogue.xml
+```
+
+For Maven, add lists to the Elide Doclet plugin's configuration. Paths are relative to the
+project. Schedule documentation after the goals that write the configured files.
+
+```xml
+<configuration>
+  <graalvmMetadata><file>config/reachability-metadata.json</file></graalvmMetadata>
+  <jvmArtifacts><file>target/catalogue.jar</file></jvmArtifacts>
+  <attachments>
+    <attachment>junit=target/surefire-reports/TEST-catalogue.xml</attachment>
+  </attachments>
+</configuration>
+```
+
+Dokka accepts `graalvmMetadata`, `jvmArtifacts`, and `attachments` as JSON arrays of strings.
+Use `kind=path` for each attachment and absolute paths if the working directory varies.
+Model-only builds record build facts and attachment paths in `api.json`. Download files
+are written during a full site build.
+
 ## Themes
 
 Without a theme the site uses the neutral built-in look. Pass `--theme` with a theme JSON file to set the logo, colors, CSS, footer and links, or with the name of a theme packaged in the doclet jar. A path to an existing file wins over a name.

@@ -8,6 +8,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 git -C "$1" archive "$revision" | tar -x -C "$work"
 patch -s -d "$work" -p1 < scripts/renderer-contracts.patch
+patch -s -d "$work" -p1 < scripts/renderer-build-info.patch
 cd "$work"
 bun install --frozen-lockfile --ignore-scripts
 bun run --filter '@elide/tokens' build

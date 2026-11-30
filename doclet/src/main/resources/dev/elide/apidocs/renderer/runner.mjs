@@ -19,7 +19,7 @@
  * On success it prints one JSON line, {"files":N,"bytes":N,"renderMs":N}, and
  * exits 0; on failure it prints the error to stderr and exits 1.
  */
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { brotliCompressSync, constants, zstdCompressSync } from "node:zlib";
 import { dirname, isAbsolute, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -58,6 +58,27 @@ function inside(root, path) {
     throw new Error(`Refusing to write outside the output directory: ${path}`);
   }
   return target;
+}
+
+const PREVIEW_FILE = /^build-info\/previews\/report-[0-9]+\.html$/;
+const BUILD_FILE = /^build-info\/(?:[a-z][a-z-]*\.(?:html|md)(?:\.(?:br|zst))?|downloads\/attachment-[0-9]+\.zip|previews\/report-[0-9]+\.html(?:\.(?:br|zst))?)$/;
+const ATTACHMENT_FILE = /^build-info\/downloads\/attachment-[0-9]+\.zip$/;
+
+/** Keep only the build information files this run wrote. Other files in an existing site stay in place. */
+function syncBuildFiles(out, manifest, current) {
+  const prior = lstatSync(manifest, { throwIfNoEntry: false });
+  if (prior && !prior.isFile()) throw new Error("Expected a regular build information manifest");
+  if (prior) {
+    for (const path of readFileSync(manifest, "utf8").split("\n")) {
+      if (!BUILD_FILE.test(path) || current.has(path)) continue;
+      const file = inside(out, path);
+      // Neither the download directory nor the old file needs to be followed if it became a symlink.
+      if (!lstatSync(dirname(file), { throwIfNoEntry: false })?.isDirectory()) continue;
+      if (lstatSync(file, { throwIfNoEntry: false })?.isFile()) rmSync(file, { force: true });
+    }
+  }
+  if (current.size) writeFileSync(manifest, [...current].sort().join("\n") + "\n");
+  else if (prior) rmSync(manifest, { force: true });
 }
 
 /**
@@ -107,7 +128,7 @@ try {
   (0, eval)(readFileSync(options.bundle, "utf8"));
   const api = globalThis.ApiDocs;
   if (!api || typeof api.render !== "function") throw new Error(`${options.bundle} does not define ApiDocs.render`);
-  const model = readFileSync(options.model, "utf8");
+  const model = JSON.parse(readFileSync(options.model, "utf8"));
   // A preset's name in place of a theme file: the theme that only extends it.
   const preset = options.theme && /^(elide|neutral)$/.test(options.theme) && !existsSync(options.theme);
   const theme = preset ? { extends: options.theme } : options.theme ? withArtwork(JSON.parse(readFileSync(options.theme, "utf8")), dirname(resolve(options.theme))) : {};
@@ -115,6 +136,30 @@ try {
   if (options["last-modified"]) theme.lastModified = options["last-modified"];
   const started = performance.now();
   const files = api.render(model, theme, options.outputs);
+  const assets = resolve(options.assets);
+  const currentBuildFiles = new Set(Object.keys(files).filter(path => BUILD_FILE.test(path)));
+  const addSidecar = path => {
+    if (existsSync(inside(assets, path))) files[path] = { asset: path };
+    else if (!lstatSync(inside(out, path), { throwIfNoEntry: false })?.isFile()) {
+      throw new Error(`Missing staged attachment ${path}`);
+    }
+    currentBuildFiles.add(path);
+  };
+  for (const { kind, file, preview } of model.build?.attachments ?? []) {
+    if (ATTACHMENT_FILE.test(file)) addSidecar(file);
+    if (kind === "native-image" && PREVIEW_FILE.test(preview)) addSidecar(preview);
+  }
+  const buildDir = inside(out, "build-info");
+  const previousBuild = lstatSync(buildDir, { throwIfNoEntry: false });
+  const manifest = inside(out, "build-info/.apidocs-files");
+  if (currentBuildFiles.size && previousBuild && !previousBuild.isDirectory()) {
+    throw new Error("Expected a build-info directory");
+  }
+  for (const subdir of ["downloads", "previews"]) {
+    if (![...currentBuildFiles].some(path => path.startsWith(`build-info/${subdir}/`))) continue;
+    const directory = lstatSync(inside(out, `build-info/${subdir}`), { throwIfNoEntry: false });
+    if (directory && !directory.isDirectory()) throw new Error(`Expected a build-info/${subdir} directory`);
+  }
   const renderMs = Math.round(performance.now() - started);
   let count = 0;
   let bytes = 0;
@@ -165,8 +210,13 @@ try {
       const data = readFileSync(target);
       writeFileSync(target + ".br", brotliCompressSync(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_SIZE_HINT]: data.length } }));
       if (zstdCompressSync) writeFileSync(target + ".zst", zstdCompressSync(data, { params: { [constants.ZSTD_c_compressionLevel]: 19 } }));
+      if (currentBuildFiles.has(path)) {
+        currentBuildFiles.add(path + ".br");
+        if (zstdCompressSync) currentBuildFiles.add(path + ".zst");
+      }
     }
   }
+  if (currentBuildFiles.size || previousBuild?.isDirectory()) syncBuildFiles(out, manifest, currentBuildFiles);
   process.stdout.write(JSON.stringify({ files: count, bytes, renderMs }) + "\n");
 } catch (error) {
   process.stderr.write(`apidocs runner: ${error && error.message ? error.message : error}\n`);

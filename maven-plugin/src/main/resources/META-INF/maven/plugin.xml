@@ -17,6 +17,9 @@
       <instantiationStrategy>per-lookup</instantiationStrategy>
       <parameters>
         <parameter><name>guides</name><type>java.io.File</type><required>false</required><editable>true</editable><description>Directory of Markdown guide pages.</description></parameter>
+        <parameter><name>graalvmMetadata</name><type>java.util.List</type><required>false</required><editable>true</editable><description>Paths to GraalVM JSON or native-image.properties files.</description></parameter>
+        <parameter><name>jvmArtifacts</name><type>java.util.List</type><required>false</required><editable>true</editable><description>Paths to JARs, JMODs or JVM class directories.</description></parameter>
+        <parameter><name>attachments</name><type>java.util.List</type><required>false</required><editable>true</editable><description>Build report or other sidecar file entries as kind=path.</description></parameter>
         <parameter><name>signatureFormatter</name><type>java.lang.String</type><required>false</required><editable>true</editable><description>Elide executable for signature layout, or none.</description></parameter>
         <parameter><name>theme</name><type>java.io.File</type><required>false</required><editable>true</editable><description>Optional renderer theme JSON file, or the name of a built-in theme: graalvm, elide or neutral.</description></parameter>
         <parameter><name>precompress</name><type>boolean</type><required>false</required><editable>true</editable><description>Write each text file's Brotli (.br) and zstd (.zst) forms beside it, for a server that sends precompressed files.</description></parameter>

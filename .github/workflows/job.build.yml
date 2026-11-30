@@ -62,7 +62,10 @@ jobs:
           flags: generator
           files: doclet/.dev/reports/tests/jvm/test/TEST-dev.elide.doclet.ElideDocletTest.xml
       - name: Standalone Javadoc site
-        run: PATH="$JAVA_HOME/bin:$PATH" scripts/smoke-test
+        run: |
+          export PATH="$JAVA_HOME/bin:$PATH"
+          scripts/smoke-test
+          scripts/smoke-test-build-info
       - name: Test documentation lookup and citations
         run: python3 -m unittest discover -s tests/evals
       - name: Site size budget

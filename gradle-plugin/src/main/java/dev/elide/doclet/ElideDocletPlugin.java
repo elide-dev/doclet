@@ -70,8 +70,55 @@ public final class ElideDocletPlugin implements Plugin<Project> {
           if (problems.isPresent()) {
             options.addStringOption("-problems", problems.get());
           }
+          var metadata = configuredFiles(project, "graalvmMetadata");
+          if (!metadata.isEmpty()) {
+            options
+                .addMultilineStringsOption("-graalvm-metadata")
+                .setValue(metadata.stream().map(File::getAbsolutePath).toList());
+            task.getInputs().files(metadata);
+          }
+          var artifacts = configuredFiles(project, "jvmArtifacts");
+          if (!artifacts.isEmpty()) {
+            options
+                .addMultilineStringsOption("-jvm-artifact")
+                .setValue(artifacts.stream().map(File::getAbsolutePath).toList());
+            task.getInputs().files(artifacts);
+          }
+          var attachments = configuredValues(project, "attachments");
+          if (!attachments.isEmpty()) {
+            var values =
+                attachments.stream()
+                    .map(value -> {
+                      int separator = value.indexOf('=');
+                      if (separator <= 0 || separator == value.length() - 1) {
+                        throw new IllegalArgumentException(
+                            "Expected elideDoclet.attachments entries as kind=path");
+                      }
+                      var file = project.file(value.substring(separator + 1).strip());
+                      task.getInputs().file(file);
+                      return List.of(value.substring(0, separator).strip(), file.getAbsolutePath());
+                    })
+                    .toList();
+            options.addMultilineMultiValueOption("-attachment").setValue(values);
+          }
           task.getOptions().setDocletpath(List.of(jar));
           task.getInputs().file(jar);
         });
+  }
+
+  private static List<File> configuredFiles(Project project, String key) {
+    return configuredValues(project, key).stream().map(project::file).toList();
+  }
+
+  private static List<String> configuredValues(Project project, String key) {
+    return project
+        .getProviders()
+        .gradleProperty("elideDoclet." + key)
+        .map(value ->
+            java.util.Arrays.stream(value.split(","))
+                .map(String::strip)
+                .filter(entry -> !entry.isEmpty())
+                .toList())
+        .getOrElse(List.of());
   }
 }

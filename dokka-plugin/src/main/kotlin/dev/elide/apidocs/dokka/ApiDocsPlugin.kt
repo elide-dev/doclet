@@ -9,7 +9,9 @@ import dev.elide.apidocs.format.ModelLayout
 import dev.elide.apidocs.format.SignatureLayout
 import dev.elide.apidocs.model.Api
 import dev.elide.apidocs.model.Json
+import dev.elide.apidocs.render.BuildInputs
 import dev.elide.apidocs.render.DocumentationSite
+import dev.elide.apidocs.render.RenderEngine
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
@@ -75,6 +77,16 @@ public class ApiDocsRenderer(private val context: DokkaContext) : Renderer {
       context.configuration.sourceSets
         .flatMap { it.sourceRoots }
         .map { it.toPath().toAbsolutePath().normalize() }
+    val build = BuildInputs()
+    options.graalvmMetadata.forEach { build.metadata(Path.of(it)) }
+    options.jvmArtifacts.forEach { build.artifact(Path.of(it)) }
+    options.attachments.forEach {
+      val parts = it.split("=", limit = 2)
+      require(parts.size == 2 && parts[1].isNotBlank()) {
+        "Expected an attachment as kind=path: $it"
+      }
+      build.attachment(parts[0].trim(), Path.of(parts[1].trim()))
+    }
     val samples = Samples(context)
     val model =
       try {
@@ -89,7 +101,7 @@ public class ApiDocsRenderer(private val context: DokkaContext) : Renderer {
               builder.errors.joinToString("\n") { "  $it" },
           )
         }
-        layOut(built, options)
+        build.apply(layOut(built, options))
       } finally {
         samples.close()
       }
@@ -109,6 +121,8 @@ public class ApiDocsRenderer(private val context: DokkaContext) : Renderer {
       options.theme?.let { Path.of(it) },
       options.jsRuntime,
       options.sourceRef,
+      RenderEngine.Outputs.ALL,
+      build,
     )
   }
 
