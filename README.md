@@ -1,32 +1,41 @@
 # Elide Doclet
 
-Elide Doclet turns Java and Kotlin source into a static API reference for developers and the agents they work with. Hover over a type to learn what it does without leaving the signature. Give an agent the same page and it can find one overload, read its contract, and cite it.
+**Java and Kotlin API docs you can browse offline, grep by signature, or hand to a coding agent.**
 
-[Explore the live reference](https://elide-dev.github.io/doclet/elide/example/runtime/BuildPlan.html) · [Try the theme gallery](https://elide-dev.github.io/doclet/) · [Generate your first site](#generate-your-first-site)
+[**🔎 Live API**](https://elide-dev.github.io/doclet/elide/example/runtime/BuildPlan.html) · [**🎨 Theme gallery**](https://elide-dev.github.io/doclet/) · [**🚀 Quickstart**](#generate-your-first-site)
 
-- **Give agents a choice of reading depth.** Every API page has a Markdown twin. `llms.txt` maps the site, `llms-full.txt` collects it in one file, and `contracts.ndjson` gives tools one record per declaration with its signature, documented behavior, and exact citation. [Open the sample’s llms.txt](https://elide-dev.github.io/doclet/elide/llms.txt)
-- **Browse without losing your place.** Hovercards explain linked types in context. Expand a member to see its parameters, return value, exceptions, and a copyable signature. Keyboard search takes you straight to a type or member.
-- **Keep the language in the signature.** Javadoc handles Java records, sealed types, and type-use annotations. Dokka preserves Kotlin nullable types, generic variance, and suspend function types. A shared guide can link to declarations in either language. [Java and Kotlin handbook](https://elide-dev.github.io/doclet/catalog/latest/guides/handbook/guides/runtime-greetings.html)
-- **See where nullness comes from.** Trace a parameter’s implied nullness to its JSpecify scope, spot an explicitly nullable result, or label a project annotation such as `@HotPath`. Thread-safety and return-value annotations appear alongside the declarations they govern.
-- **Follow source through to the build.** See which JAR or JMOD contains a class, compare bytecode versions in a multi-release JAR, inspect GraalVM reachability metadata, and open the Native Image build report alongside the API.
-- **Give the reference your library’s identity.** Themes control light and dark palettes, typography, logos, and source links. Add a public base URL to generate a distinct social preview card for each type, package, guide, and overview. [See a generated card](https://elide-dev.github.io/doclet/link-previews/social/example/runtime/BuildPlan.png)
-- **Open it offline or serve it from a CDN.** Search and navigation work from disk. `--standalone` embeds the navigation, styles, and scripts in each page. Keep the adjacent assets for full-site search and bundled fonts. `--precompress` writes Brotli and Zstandard variants for a CDN or origin configured to serve them. [Output options](docs/reference.md#output-options)
+- 🤖 **Agent editions** — Markdown for every page, `llms.txt` for discovery, `llms-full.txt` for the whole site, and `contracts.ndjson` for exact overload citations.
+- 🔍 **Interactive signatures** — hover over a type, expand a method, copy its declaration, or jump to a symbol with keyboard search.
+- 🧬 **Java + Kotlin** — Java records and sealed types, Kotlin nullable types, variance and suspend function types. Link KDoc and Javadoc from one shared guide.
+- 🏷️ **Annotation contracts** — see where JSpecify nullness comes from, which types are thread-safe, and which calls carry your own `@HotPath` badge.
+- 📦 **Build artifacts** — inspect JMOD exports, multi-release JAR bytecode, GraalVM reachability metadata, Native Image reports, and SBOMs.
+- 🎨 **Themes + social cards** — brand light and dark modes, link to source, and generate a shareable preview for each type, package, guide, and overview.
+- 🌐 **Offline + CDN** — open `index.html` from disk with search intact. Use `--standalone` to embed page controls and styles, or `--precompress` for Brotli and Zstandard on your CDN.
 
-[![BuildPlan in the Elide theme with a hovercard explaining the Target enum in place](docs/previews/hovercard.png)](https://elide-dev.github.io/doclet/elide/example/runtime/BuildPlan.html)
+[![Hovering over Target in BuildPlan reveals the enum’s purpose without leaving the record](docs/previews/hovercard.png)](https://elide-dev.github.io/doclet/elide/example/runtime/BuildPlan.html)
 
-## What an agent reads
+## Inside the generated site
 
-Search the sample Markdown for `defaults(java.lang.String)` and one matching line gives you the signature, the summary, and the address to cite. The alphabetical index splits declarations by first letter so a reader looking for `defaults` can fetch just `D.md`. HTML pages advertise their Markdown twins in the document head, and the generated `.ignore` keeps duplicate formats out of recursive source searches. [BuildPlan in Markdown](https://elide-dev.github.io/doclet/elide/example/runtime/BuildPlan.md) · [Index for D](https://elide-dev.github.io/doclet/elide/index-all/D.md)
-
-The HTML carries the declaration and its prose. Shared JavaScript builds the navigation tree and expands small custom elements into search and theme controls. CSS draws the icons and styles the signatures. The browser uses native HTML popovers and CSS anchor positioning for hovercards, `<details>` for expandable members, and `light-dark()` for theme colors. A client fetching one type page can read its API directly, without executing JavaScript or parsing a copy of the library’s navigation tree.
-
-We tested those layout decisions against recorded agent behavior. In one ablation we replayed **201 agent commands** against three Markdown layouts. Keeping the anchor, signature, summary, and citation together, with additional prose on subsequent lines, **cut command output by 28%** while keeping a plain text match citable. [Optimization rounds and ablation results](docs/climb/README.md#2026-11-29--six-models-over-http)
+| 🏷️ JSpecify · implied input, nullable result | 📦 JMOD · requirements and exports |
+| :---: | :---: |
+| [![Expanded find method with non-null and nullable badges](docs/previews/nullness.png)](https://elide-dev.github.io/doclet/elide/example/runtime/PlanCatalog.html#find%28java.lang.String%29) | [![Runtime Kit module descriptor with requirements and exports](docs/previews/jmod.png)](https://elide-dev.github.io/doclet/field-notes/build-info/jvm-artifacts.html#artifact-2) |
+| **🔥 GraalVM · embedded build report** | **🎨 Social card · generated at build time** |
+| [![Native Image report showing the build environment and analysis tabs](docs/previews/native-image.png)](https://elide-dev.github.io/doclet/graalvm/build-info/native-image.html) | [![BuildPlan social card in the library’s colors](https://elide-dev.github.io/doclet/link-previews/social/example/runtime/BuildPlan.png)](https://elide-dev.github.io/doclet/link-previews/example/runtime/BuildPlan.html) |
 
 ## Results: six models over HTTP
 
-On ten Apache Commons Codec questions, agents using the generated reference gave **80/80 grounded answers**, up from **77/80** with stock Javadoc, using **4.5% fewer input tokens** and **9.8% fewer output tokens** in aggregate. A grounded answer had to explain the behavior correctly and cite the exact overload.
+> [!IMPORTANT]
+> **80/80 correct, cited answers** on the Commons Codec benchmark, up from **77/80** with stock Javadoc. Across six models, agents used **4.5% fewer input tokens** and **9.8% fewer output tokens**.
 
-Each cell reads **stock Javadoc → Elide Doclet**. Both sites came from the same sources on JDK 25. Each question started a fresh agent at `index.html` over HTTP with a 60-second budget. Five models ran once and Sol ran three times. Input tokens include cached reads. Costs are estimates at the benchmark’s API list prices.
+| Documentation | Grounded answers | Input tokens | Output tokens | Est. cost | Wall time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Stock Javadoc | 77/80 | 5.14M | 45,589 | $3.32 | 1,085 s |
+| **Elide Doclet** | **80/80** | **4.91M** | **41,132** | **$3.23** | **1,036 s** |
+
+<details>
+<summary>📊 Results by model and benchmark setup</summary>
+
+Each cell reads **stock Javadoc → Elide Doclet**. Each agent started at `index.html` over HTTP and had 60 seconds to explain the behavior and cite the exact overload. Both sites used the same sources and JDK 25. Each model answered ten questions, with three runs for Sol. Input includes cached tokens.
 
 | Model | Grounded | Input tokens | Output tokens | Est. cost | Wall time |
 | --- | --- | --- | --- | --- | --- |
@@ -36,29 +45,19 @@ Each cell reads **stock Javadoc → Elide Doclet**. Both sites came from the sam
 | Claude Sonnet 5.5 | 10/10 → 10/10 | 297K → 216K | 8,382 → 6,974 | $0.20 → $0.19 | 103 s → 88 s |
 | Claude Opus 5.5 | 9/10 → 10/10 | 236K → 215K | 8,656 → 7,490 | $0.33 → $0.32 | 124 s → 126 s |
 | Claude Fable 5.2 | 10/10 → 10/10 | 293K → 294K | 9,428 → 8,750 | $0.81 → $0.85 | 115 s → 107 s |
-| **Total** | 77/80 → 80/80 | 5.14M → 4.91M | 45,589 → 41,132 | $3.32 → $3.23 | 1085 s → 1036 s |
 
-[Benchmark questions](samples/evals/codec/questions.json) · [Run and report scripts](docs/climb/experiments/six-model/) · [Grading notes](docs/climb/experiments/six-model/GRADER.md)
+[Questions](samples/evals/codec/questions.json) · [Harness](docs/climb/experiments/six-model/) · [Grading notes](docs/climb/experiments/six-model/GRADER.md)
 
-## See what ships with your API
+</details>
 
-**Annotation contracts.** In the sample below, the package’s JSpecify `@NullMarked` default makes the lookup key non-null, while `@Nullable` on the result tells callers to handle a miss. The doclet tracks nested type uses and `@NullUnmarked` scopes, recognizes JCIP thread safety, Android thread restrictions and Error Prone return-value contracts, and lets you label your own annotations. Here, `@HotPath` appears as “latency-sensitive.”
+**Why the pages are small.** Native popovers, CSS anchor positioning, `<details>`, and `light-dark()` power the UI. Shared CSS and JavaScript supply icons, controls, and navigation. An agent fetching one type gets the declaration and prose without loading the UI.
 
-[![Expanded PlanCatalog.find declaration with its implied non-null input, nullable return, and latency-sensitive badge](docs/previews/nullness.png)](https://elide-dev.github.io/doclet/elide/example/runtime/PlanCatalog.html#find%28java.lang.String%29)
-
-**JARs, JMODs, and class directories.** Inspect a module’s exports and requirements, then follow a type’s artifact links to see exactly which bytecode ships. The sample maps the same API to a JMOD and a multi-release JAR with Java 17 base classes and Java 21 entries.
-
-[![Runtime Kit JMOD descriptor expanded to show its java.base requirement and example.runtime export, below the multi-release JAR entry](docs/previews/jmod.png)](https://elide-dev.github.io/doclet/field-notes/build-info/jvm-artifacts.html#artifact-2)
-
-**GraalVM Native Image.** Trace reachability registrations back to documented types, inspect `native-image.properties`, and open the original build report inside the reference. Attach the build’s CycloneDX SBOM, JUnit results, or coverage report alongside it.
-
-[![Embedded GraalVM build report with its environment, code area, image heap, resources, and SBOM tabs](docs/previews/native-image.png)](https://elide-dev.github.io/doclet/graalvm/build-info/native-image.html)
+**Why the Markdown looks this way.** One matching line gives you the signature, summary, and citation. Replaying **201 agent commands** across three layouts showed **28% less command output** with this layout. [Read the ablation](docs/climb/README.md#2026-11-29--six-models-over-http) · [Inspect the Markdown](https://elide-dev.github.io/doclet/elide/example/runtime/BuildPlan.md) · [Open llms.txt](https://elide-dev.github.io/doclet/elide/llms.txt)
 
 ## Generate your first site
 
-Set `JAVA_HOME` to **JDK 21+** (**23+** for `///` Markdown comments) and put **Node.js or Bun** on PATH. The JAR includes the renderer. Your library can target an older Java release. [Gradle and Maven toolchains](docs/reference.md#build-tool-compatibility)
-
-From this checkout, generate a complete reference for the example library with the released JAR. In your project, substitute your Java source path and root package.
+> [!TIP]
+> Set `JAVA_HOME` to **JDK 21+** (**23+** for `///` comments) and put **Node.js or Bun** on PATH. From this checkout, run the example below and open `build/docs/index.html`.
 
 ```sh
 version=0.7.0 # x-release-please-version
@@ -68,18 +67,22 @@ curl -fL "https://maven.elide.dev/dev/elide/elide-doclet/$version/elide-doclet-$
   -sourcepath tests/consumer/src/main/java -subpackages example
 ```
 
-Open `build/docs/index.html` to browse the site. To look up an overload from the shell, search the Markdown or select its record from the declaration index. The record’s `href` points to that exact member.
+<details>
+<summary>🔬 Query the generated site</summary>
 
 ```sh
 rg 'Finds a book' build/docs/example/Example.md
 jq 'select(.symbol == "example.Example.find(String)") | {signature, returns, href}' build/docs/contracts.ndjson
 ```
 
+</details>
+
 ## Build plugins
 
-### Gradle
+<details>
+<summary>🐘 Gradle · ./gradlew javadoc</summary>
 
-Add the Elide Maven repository to `settings.gradle.kts` so Gradle can resolve the plugin.
+In `settings.gradle.kts`:
 
 ```kotlin
 pluginManagement {
@@ -90,7 +93,7 @@ pluginManagement {
 }
 ```
 
-Apply the plugin in `build.gradle.kts`. It configures the Java plugin’s Javadoc tasks and supports Gradle’s configuration cache.
+In `build.gradle.kts`:
 
 ```kotlin
 plugins {
@@ -99,11 +102,14 @@ plugins {
 }
 ```
 
-Run `./gradlew javadoc` and open `build/docs/javadoc/index.html`. To include your branding and Markdown guides, set `elideDoclet.theme=docs/theme.json` and `elideDoclet.guides=docs/guides` in `gradle.properties`.
+Open `build/docs/javadoc/index.html`. The plugin supports the configuration cache.
 
-### Maven
+</details>
 
-Add these elements to your POM. Run `mvn elide-doclet:javadoc` and open `target/reports/apidocs/index.html`. The execution below also generates the site during `mvn package`.
+<details>
+<summary>🪶 Maven · mvn elide-doclet:javadoc</summary>
+
+Add to your POM. The execution also builds docs during `mvn package`. Open `target/reports/apidocs/index.html`.
 
 ```xml
 <pluginRepositories>
@@ -126,47 +132,21 @@ Add these elements to your POM. Run `mvn elide-doclet:javadoc` and open `target/
 </build>
 ```
 
-### Dokka and Elide
+</details>
 
-For Kotlin/JVM, add `dev.elide:elide-doclet-dokka-plugin` at the doclet release version to Dokka’s plugin classpath from the Elide Maven repository. Use it with `dokka-base` and `analysis-kotlin-symbols` 2.3.0. It renders KDoc and Kotlin declarations into the same site formats as the Java frontend. The runnable example wires a JVM source set to the `reference` task. [Dokka build example](tests/dokka/build.gradle) · [Combined Java and Kotlin handbook](https://elide-dev.github.io/doclet/catalog/latest/guides/handbook/guides/runtime-greetings.html)
+<details>
+<summary>🟣 Kotlin/JVM · Dokka</summary>
 
-Elide users can pass the standalone JAR and doclet options through `elide javadoc --`. [Tested Elide invocation](scripts/smoke-test-elide)
+Add `dev.elide:elide-doclet-dokka-plugin` at the doclet release version from `https://maven.elide.dev` to Dokka’s plugin classpath alongside `dokka-base` and `analysis-kotlin-symbols` 2.3.0. [Runnable Gradle example](tests/dokka/build.gradle) · [Mixed Java and Kotlin handbook](https://elide-dev.github.io/doclet/catalog/latest/guides/handbook/guides/runtime-greetings.html)
 
-## Add your build outputs
+</details>
 
-Once your build has produced its artifacts, pass their paths to Javadoc. For example, append these options to the standalone command, substituting paths from your build.
+[Elide CLI example](scripts/smoke-test-elide) · [Build attachments](docs/reference.md#build-information) · [Themes and social cards](docs/reference.md#branding) · [Offline and CDN options](docs/reference.md#output-options) · [Multi-version catalogs](docs/reference.md#multiple-modules-and-releases)
 
-```sh
---jvm-artifact build/libs/catalogue.jar \
---jvm-artifact build/jmods/catalogue.jmod \
---attachment native-image build/native/build-report.html \
---attachment sbom build/reports/bom.cdx.json
-```
+<details>
+<summary>📸 Regenerate the four screenshots</summary>
 
-The generator reads reachability metadata under `META-INF/native-image/` in the supplied JAR. Use `--graalvm-metadata` for a separate metadata file. Gradle, Maven, and Dokka also accept artifact and attachment lists. [Build input options and plugin examples](docs/reference.md#build-information)
-
-## Customize and publish
-
-A link to `BuildPlan` can show the record’s signature and summary in a chat preview. The doclet draws a 1200 × 630 PNG at build time with a bundled WebAssembly renderer and writes its URL into the page’s Open Graph metadata. To get cards in your library’s colors, save a theme like this as `docs/theme.json`, set `baseUrl` to the public site root, and pass `--theme docs/theme.json`.
-
-```json
-{
-  "extends": "elide",
-  "library": { "name": "Catalogue SDK" },
-  "baseUrl": "https://docs.example.org/catalogue/"
-}
-```
-
-<a href="https://elide-dev.github.io/doclet/link-previews/example/runtime/BuildPlan.html"><img src="https://elide-dev.github.io/doclet/link-previews/social/example/runtime/BuildPlan.png" alt="Generated social card for BuildPlan showing its record signature and summary" width="480"></a>
-
-- **Write guides** in Markdown and link directly to an overload. The type page links readers back to the guide. [Guide syntax](docs/reference.md#guides-and-signature-layout)
-- **Ship a theme** with separate company and library logos, light and dark palettes, local fonts, and links back to source. Start from the bundled `neutral`, `elide`, or `graalvm` theme. [Theme options](docs/reference.md#themes) · [Sample theme files](samples/themes/)
-- **Publish a catalog** of modules and versions with shared guides and cross-module links. [Catalog manifest](docs/reference.md#multiple-modules-and-releases)
-- **Export the API model** with `--model-only` to write `api.json` for your own tooling. [Model and output options](docs/reference.md#output-options)
-
-## Regenerate the previews
-
-The images above come from the checked-in Runtime Kit sources, themes, and build report. From the repository root, use JDK 25, Node.js, and Google Chrome with the project’s Mise tools installed.
+From the repository root with JDK 25, Node.js, Google Chrome, and the project’s Mise tools installed:
 
 ```sh
 mise exec -- scripts/build-samples
@@ -174,4 +154,4 @@ npm ci --prefix samples/browser
 node samples/browser/readme-previews.mjs
 ```
 
-The last command loads the generated pages locally, opens the type hovercard, expands the documented method, module descriptor, and report, and writes four PNGs to `docs/previews/`. [Sample sources](samples/java/example/runtime/) · [Build fixtures](samples/build-info/) · [Build and verification commands](docs/reference.md#build-and-verify)
+</details>
