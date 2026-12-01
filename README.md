@@ -20,14 +20,14 @@ Publish a Java or Kotlin API as a static site. Readers can follow a method from 
 
 ## Generate your first site
 
-Use **JDK 21+** for Javadoc (**23+** for `///` Markdown comments) and put **Node.js or Bun** on PATH. The JAR includes the renderer. Your library can target an older Java release. [Gradle and Maven toolchains](docs/reference.md#build-tool-compatibility)
+Set `JAVA_HOME` to **JDK 21+** (**23+** for `///` Markdown comments) and put **Node.js or Bun** on PATH. The JAR includes the renderer. Your library can target an older Java release. [Gradle and Maven toolchains](docs/reference.md#build-tool-compatibility)
 
 From this checkout, generate a complete reference for the example library with the released JAR. In your project, substitute your Java source path and root package.
 
 ```sh
 version=0.7.0 # x-release-please-version
 curl -fL "https://maven.elide.dev/dev/elide/elide-doclet/$version/elide-doclet-$version.jar" -o elide-doclet.jar
-javadoc -doclet dev.elide.doclet.ElideDoclet -docletpath elide-doclet.jar \
+"$JAVA_HOME/bin/javadoc" -doclet dev.elide.doclet.ElideDoclet -docletpath elide-doclet.jar \
   -d build/docs --module-name catalogue --theme elide \
   -sourcepath tests/consumer/src/main/java -subpackages example
 ```
