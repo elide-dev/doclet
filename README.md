@@ -1,20 +1,31 @@
-# Elide Doclet
+<h1 align="center">Elide Doclet</h1>
 
-**Java and Kotlin API docs you can browse offline, grep by signature, or hand to a coding agent.**
+<p align="center">Java and Kotlin API docs for the browser, the terminal, and coding agents.</p>
 
-[**🔎 Live API**](https://elide-dev.github.io/doclet/elide/example/runtime/BuildPlan.html) · [**🎨 Theme gallery**](https://elide-dev.github.io/doclet/) · [**🚀 Quickstart**](#generate-your-first-site)
+<p align="center">
+  <a href="https://github.com/elide-dev/doclet/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/elide-dev/doclet"></a>
+  <a href="https://github.com/elide-dev/doclet/actions/workflows/on.push.yml"><img alt="CI on main" src="https://github.com/elide-dev/doclet/actions/workflows/on.push.yml/badge.svg?branch=main"></a>
+  <a href="https://app.codecov.io/gh/elide-dev/doclet"><img alt="Test coverage on main" src="https://codecov.io/gh/elide-dev/doclet/branch/main/graph/badge.svg"></a>
+</p>
 
-- 🤖 **Agent editions** — Markdown for every page, `llms.txt` for discovery, `llms-full.txt` for the whole site, and `contracts.ndjson` for exact overload citations.
-- 🔍 **Interactive signatures** — hover over a type, expand a method, copy its declaration, or jump to a symbol with keyboard search.
-- 🧬 **Java + Kotlin** — Java records and sealed types, Kotlin nullable types, variance and suspend function types. Link KDoc and Javadoc from one shared guide.
-- 🏷️ **Annotation contracts** — see where JSpecify nullness comes from, which types are thread-safe, and which calls carry your own `@HotPath` badge.
-- 📦 **Build artifacts** — inspect JMOD exports, multi-release JAR bytecode, GraalVM reachability metadata, Native Image reports, and SBOMs.
-- 🎨 **Themes + social cards** — brand light and dark modes, link to source, and generate a shareable preview for each type, package, guide, and overview.
-- 🌐 **Offline + CDN** — open `index.html` from disk with search intact. Use `--standalone` to embed page controls and styles, or `--precompress` for Brotli and Zstandard on your CDN.
+<br>
 
-[![Hovering over Target in BuildPlan reveals the enum’s purpose without leaving the record](docs/previews/hovercard.png)](https://elide-dev.github.io/doclet/elide/example/runtime/BuildPlan.html)
+[![Explore the live reference. Hovering over Target reveals its role without leaving the BuildPlan page.](docs/previews/hovercard.png)](https://elide-dev.github.io/doclet/elide/example/runtime/BuildPlan.html)
 
-## Inside the generated site
+## Highlights
+
+- 🔍 **Browse the API.** Hovercards, keyboard search, and expandable signatures for Java records, sealed types, and Kotlin nullable, generic, and suspend function types.
+
+- 🏷️ **Inspect the contract.** See where JSpecify nullness comes from, which types are thread-safe, and which calls carry your own annotation.
+
+- 🤖 **Fetch one declaration.** Markdown twins, `llms.txt`, `llms-full.txt`, and `contracts.ndjson` give agents a path from a question to the exact overload.
+
+- 📦 **Explore the build.** Follow a type into its JMOD or multi-release JAR. Open GraalVM Native Image reports, reachability metadata, and SBOMs alongside the source docs.
+
+- 🎨 **Publish in your colors.** Themes and generated social cards carry your branding. Browse offline, embed styles with `--standalone`, or precompress for a CDN.
+
+<details>
+<summary>See the themes, annotation badges, and build reports</summary>
 
 | 🏷️ JSpecify · implied input, nullable result | 📦 JMOD · requirements and exports |
 | :---: | :---: |
@@ -22,10 +33,15 @@
 | **🔥 GraalVM · embedded build report** | **🎨 Social card · generated at build time** |
 | [![Native Image report showing the build environment and analysis tabs](docs/previews/native-image.png)](https://elide-dev.github.io/doclet/graalvm/build-info/native-image.html) | [![BuildPlan social card in the library’s colors](https://elide-dev.github.io/doclet/link-previews/social/example/runtime/BuildPlan.png)](https://elide-dev.github.io/doclet/link-previews/example/runtime/BuildPlan.html) |
 
+[Browse the interactive theme gallery](https://elide-dev.github.io/doclet/)
+
+</details>
+
+<br>
+
 ## Results: six models over HTTP
 
-> [!IMPORTANT]
-> **80/80 correct, cited answers** on the Commons Codec benchmark, up from **77/80** with stock Javadoc. Across six models, agents used **4.5% fewer input tokens** and **9.8% fewer output tokens**.
+On ten Apache Commons Codec questions, six models used **4.5% fewer input tokens** and **9.8% fewer output tokens** with Elide. A grounded answer identifies the behavior and cites the exact overload.
 
 | Documentation | Grounded answers | Input tokens | Output tokens | Est. cost | Wall time |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -46,13 +62,11 @@ Each cell reads **stock Javadoc → Elide Doclet**. Each agent started at `index
 | Claude Opus 5.5 | 9/10 → 10/10 | 236K → 215K | 8,656 → 7,490 | $0.33 → $0.32 | 124 s → 126 s |
 | Claude Fable 5.2 | 10/10 → 10/10 | 293K → 294K | 9,428 → 8,750 | $0.81 → $0.85 | 115 s → 107 s |
 
-[Questions](samples/evals/codec/questions.json) · [Harness](docs/climb/experiments/six-model/) · [Grading notes](docs/climb/experiments/six-model/GRADER.md)
+Native HTML popovers, CSS anchor positioning, and `light-dark()` handle presentation. Shared CSS and JavaScript supply controls and navigation, keeping repeated UI markup out of each type page. In a replay of 201 agent commands, putting the signature, summary, and citation on one Markdown line cut command output by 28%. [Read the experiments](docs/climb/README.md#2026-11-29--six-models-over-http)
 
 </details>
 
-**Why the pages are small.** Native popovers, CSS anchor positioning, `<details>`, and `light-dark()` power the UI. Shared CSS and JavaScript supply icons, controls, and navigation. An agent fetching one type gets the declaration and prose without loading the UI.
-
-**Why the Markdown looks this way.** One matching line gives you the signature, summary, and citation. Replaying **201 agent commands** across three layouts showed **28% less command output** with this layout. [Read the ablation](docs/climb/README.md#2026-11-29--six-models-over-http) · [Inspect the Markdown](https://elide-dev.github.io/doclet/elide/example/runtime/BuildPlan.md) · [Open llms.txt](https://elide-dev.github.io/doclet/elide/llms.txt)
+<br>
 
 ## Generate your first site
 
@@ -141,7 +155,26 @@ Add `dev.elide:elide-doclet-dokka-plugin` at the doclet release version from `ht
 
 </details>
 
-[Elide CLI example](scripts/smoke-test-elide) · [Build attachments](docs/reference.md#build-information) · [Themes and social cards](docs/reference.md#branding) · [Offline and CDN options](docs/reference.md#output-options) · [Multi-version catalogs](docs/reference.md#multiple-modules-and-releases)
+<details>
+<summary>Elide CLI</summary>
+
+Pass the standalone JAR and doclet options through `elide javadoc --`. [Example invocation](scripts/smoke-test-elide)
+
+</details>
+
+<br>
+
+## Reference
+
+<details>
+<summary>Configuration and examples</summary>
+
+- [Build attachments and Native Image reports](docs/reference.md#build-information)
+- [Themes and social cards](docs/reference.md#branding)
+- [Offline and CDN options](docs/reference.md#output-options)
+- [Multi-version catalogs](docs/reference.md#multiple-modules-and-releases)
+
+</details>
 
 <details>
 <summary>📸 Regenerate the four screenshots</summary>
