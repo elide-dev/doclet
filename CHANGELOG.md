@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/elide-dev/doclet/compare/v0.6.0...v0.7.0) (2026-11-30)
+
+
+### Features
+
+* document Native Image metadata and JVM build artifacts ([#29](https://github.com/elide-dev/doclet/issues/29)) ([744648b](https://github.com/elide-dev/doclet/commit/744648b8de29eb6613c0f46257abc85d8a56335a))
+
 ## [0.6.0](https://github.com/elide-dev/doclet/compare/v0.5.0...v0.6.0) (2026-11-30)
 
 
