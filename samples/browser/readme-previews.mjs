@@ -22,6 +22,12 @@ try {
       animations: "disabled",
     });
   }
+  await open("elide/example/runtime/BuildPlan.html");
+  const target = page.locator('main a[href="Target.html"]').first();
+  await target.hover();
+  await page.locator("#apidocs-card:popover-open").getByText(/Selects the runtime/).waitFor();
+  await capture("hovercard");
+
   await open("elide/example/runtime/PlanCatalog.html#find(java.lang.String)");
   const member = page.locator('details:has(> div > header[id="find(java.lang.String)"])');
   await member.getByText("the matching plan, or null on a miss").waitFor();

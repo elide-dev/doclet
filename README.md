@@ -1,8 +1,44 @@
 # Elide Doclet
 
-Publish a Java or Kotlin API as a static site. Readers can follow a method from its signature to its nullness contract, the JMOD that ships its class, and the guide that shows how to call it. The same build produces searchable HTML, Markdown, and a JSON model. Open the site from disk or deploy the output directory to a static host.
+Elide Doclet turns Java and Kotlin source into a static API reference for developers and the agents they work with. Hover over a type to learn what it does without leaving the signature. Give an agent the same page and it can find one overload, read its contract, and cite it.
 
-[Try the Runtime Kit feature tour](https://elide-dev.github.io/doclet/elide/guides/feature-tour.html) · [Browse the theme gallery](https://elide-dev.github.io/doclet/) · [Release notes](CHANGELOG.md)
+[Explore the live reference](https://elide-dev.github.io/doclet/elide/example/runtime/BuildPlan.html) · [Try the theme gallery](https://elide-dev.github.io/doclet/) · [Generate your first site](#generate-your-first-site)
+
+- **Give agents a choice of reading depth.** Every API page has a Markdown twin. `llms.txt` maps the site, `llms-full.txt` collects it in one file, and `contracts.ndjson` gives tools one record per declaration with its signature, documented behavior, and exact citation. [Open the sample’s llms.txt](https://elide-dev.github.io/doclet/elide/llms.txt)
+- **Browse without losing your place.** Hovercards explain linked types in context. Expand a member to see its parameters, return value, exceptions, and a copyable signature. Keyboard search takes you straight to a type or member.
+- **Keep the language in the signature.** Javadoc handles Java records, sealed types, and type-use annotations. Dokka preserves Kotlin nullable types, generic variance, and suspend function types. A shared guide can link to declarations in either language. [Java and Kotlin handbook](https://elide-dev.github.io/doclet/catalog/latest/guides/handbook/guides/runtime-greetings.html)
+- **See where nullness comes from.** Trace a parameter’s implied nullness to its JSpecify scope, spot an explicitly nullable result, or label a project annotation such as `@HotPath`. Thread-safety and return-value annotations appear alongside the declarations they govern.
+- **Follow source through to the build.** See which JAR or JMOD contains a class, compare bytecode versions in a multi-release JAR, inspect GraalVM reachability metadata, and open the Native Image build report alongside the API.
+- **Give the reference your library’s identity.** Themes control light and dark palettes, typography, logos, and source links. Add a public base URL to generate a distinct social preview card for each type, package, guide, and overview. [See a generated card](https://elide-dev.github.io/doclet/link-previews/social/example/runtime/BuildPlan.png)
+- **Open it offline or serve it from a CDN.** Search and navigation work from disk. `--standalone` embeds the navigation, styles, and scripts in each page. Keep the adjacent assets for full-site search and bundled fonts. `--precompress` writes Brotli and Zstandard variants for a CDN or origin configured to serve them. [Output options](docs/reference.md#output-options)
+
+[![BuildPlan in the Elide theme with a hovercard explaining the Target enum in place](docs/previews/hovercard.png)](https://elide-dev.github.io/doclet/elide/example/runtime/BuildPlan.html)
+
+## What an agent reads
+
+Search the sample Markdown for `defaults(java.lang.String)` and one matching line gives you the signature, the summary, and the address to cite. The alphabetical index splits declarations by first letter so a reader looking for `defaults` can fetch just `D.md`. HTML pages advertise their Markdown twins in the document head, and the generated `.ignore` keeps duplicate formats out of recursive source searches. [BuildPlan in Markdown](https://elide-dev.github.io/doclet/elide/example/runtime/BuildPlan.md) · [Index for D](https://elide-dev.github.io/doclet/elide/index-all/D.md)
+
+The HTML carries the declaration and its prose. Shared JavaScript builds the navigation tree and expands small custom elements into search and theme controls. CSS draws the icons and styles the signatures. The browser uses native HTML popovers and CSS anchor positioning for hovercards, `<details>` for expandable members, and `light-dark()` for theme colors. A client fetching one type page can read its API directly, without executing JavaScript or parsing a copy of the library’s navigation tree.
+
+We tested those layout decisions against recorded agent behavior. In one ablation we replayed **201 agent commands** against three Markdown layouts. Keeping the anchor, signature, summary, and citation together, with additional prose on subsequent lines, **cut command output by 28%** while keeping a plain text match citable. [Optimization rounds and ablation results](docs/climb/README.md#2026-11-29--six-models-over-http)
+
+## Results: six models over HTTP
+
+On ten Apache Commons Codec questions, agents using the generated reference gave **80/80 grounded answers**, up from **77/80** with stock Javadoc, using **4.5% fewer input tokens** and **9.8% fewer output tokens** in aggregate. A grounded answer had to explain the behavior correctly and cite the exact overload.
+
+Each cell reads **stock Javadoc → Elide Doclet**. Both sites came from the same sources on JDK 25. Each question started a fresh agent at `index.html` over HTTP with a 60-second budget. Five models ran once and Sol ran three times. Input tokens include cached reads. Costs are estimates at the benchmark’s API list prices.
+
+| Model | Grounded | Input tokens | Output tokens | Est. cost | Wall time |
+| --- | --- | --- | --- | --- | --- |
+| GPT-6 Luna | 8/10 → 10/10 | 1.30M → 1.24M | 6,558 → 5,599 | $0.032 → $0.030 | 202 s → 178 s |
+| GPT-6.2 Sol | 30/30 → 30/30 | 2.25M → 2.26M | 9,245 → 9,236 | $0.93 → $0.94 | 375 s → 381 s |
+| GPT-6.2 Astra | 10/10 → 10/10 | 760K → 673K | 3,320 → 3,083 | $1.00 → $0.90 | 167 s → 155 s |
+| Claude Sonnet 5.5 | 10/10 → 10/10 | 297K → 216K | 8,382 → 6,974 | $0.20 → $0.19 | 103 s → 88 s |
+| Claude Opus 5.5 | 9/10 → 10/10 | 236K → 215K | 8,656 → 7,490 | $0.33 → $0.32 | 124 s → 126 s |
+| Claude Fable 5.2 | 10/10 → 10/10 | 293K → 294K | 9,428 → 8,750 | $0.81 → $0.85 | 115 s → 107 s |
+| **Total** | 77/80 → 80/80 | 5.14M → 4.91M | 45,589 → 41,132 | $3.32 → $3.23 | 1085 s → 1036 s |
+
+[Benchmark questions](samples/evals/codec/questions.json) · [Run and report scripts](docs/climb/experiments/six-model/) · [Grading notes](docs/climb/experiments/six-model/GRADER.md)
 
 ## See what ships with your API
 
@@ -111,10 +147,22 @@ The generator reads reachability metadata under `META-INF/native-image/` in the 
 
 ## Customize and publish
 
+A link to `BuildPlan` can show the record’s signature and summary in a chat preview. The doclet draws a 1200 × 630 PNG at build time with a bundled WebAssembly renderer and writes its URL into the page’s Open Graph metadata. To get cards in your library’s colors, save a theme like this as `docs/theme.json`, set `baseUrl` to the public site root, and pass `--theme docs/theme.json`.
+
+```json
+{
+  "extends": "elide",
+  "library": { "name": "Catalogue SDK" },
+  "baseUrl": "https://docs.example.org/catalogue/"
+}
+```
+
+<a href="https://elide-dev.github.io/doclet/link-previews/example/runtime/BuildPlan.html"><img src="https://elide-dev.github.io/doclet/link-previews/social/example/runtime/BuildPlan.png" alt="Generated social card for BuildPlan showing its record signature and summary" width="480"></a>
+
 - **Write guides** in Markdown and link directly to an overload. The type page links readers back to the guide. [Guide syntax](docs/reference.md#guides-and-signature-layout)
-- **Brand the site** with light and dark colors, company and library logos, source links, and per-page social cards. [Themes](docs/reference.md#themes) · [Link previews](docs/reference.md#link-previews)
+- **Ship a theme** with separate company and library logos, light and dark palettes, local fonts, and links back to source. Start from the bundled `neutral`, `elide`, or `graalvm` theme. [Theme options](docs/reference.md#themes) · [Sample theme files](samples/themes/)
 - **Publish a catalog** of modules and versions with shared guides and cross-module links. [Catalog manifest](docs/reference.md#multiple-modules-and-releases)
-- **Support programmatic readers** with Markdown twins, `llms.txt`, declaration contracts, and `api.json`. For data pipelines, `--model-only` exports the model directly. [Agent retrieval benchmarks](docs/climb/README.md#2026-11-29--six-models-over-http)
+- **Export the API model** with `--model-only` to write `api.json` for your own tooling. [Model and output options](docs/reference.md#output-options)
 
 ## Regenerate the previews
 
@@ -126,4 +174,4 @@ npm ci --prefix samples/browser
 node samples/browser/readme-previews.mjs
 ```
 
-The last command opens the generated pages locally, expands the documented method, module descriptor, and report, and writes three PNGs to `docs/previews/`. [Sample sources](samples/java/example/runtime/) · [Build fixtures](samples/build-info/) · [Build and verification commands](docs/reference.md#build-and-verify)
+The last command loads the generated pages locally, opens the type hovercard, expands the documented method, module descriptor, and report, and writes four PNGs to `docs/previews/`. [Sample sources](samples/java/example/runtime/) · [Build fixtures](samples/build-info/) · [Build and verification commands](docs/reference.md#build-and-verify)
