@@ -2,17 +2,16 @@
 # Rebuild the standalone renderer from its pinned components source and lockfile.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-revision=84a7ea0c8aedf0fa3ee36a40be6c03afbe542671
+# elide-dev/components v0.3.0
+revision=ebe590bcaa325b739cebe6175de084b73f36e4a3
 resources="$PWD/doclet/src/main/resources"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 git -C "$1" archive "$revision" | tar -x -C "$work"
-patch -s -d "$work" -p1 < scripts/renderer-contracts.patch
-patch -s -d "$work" -p1 < scripts/renderer-build-info.patch
-patch -s -d "$work" -p1 < scripts/renderer-annotations.patch
 cd "$work"
 bun install --frozen-lockfile --ignore-scripts
 bun run --filter '@elide/tokens' build
+bun run --filter '@elide/code-core' --filter '@elide/brand' build
 (cd packages/apidocs && bun run build)
 dist=packages/apidocs/dist
 target="$resources/dev/elide/apidocs/renderer"
@@ -21,7 +20,9 @@ cp "$dist"/{render.js,runner.mjs,apidocs-1.schema.json} "$target/"
 rsync -a --delete "$dist/assets/" "$target/assets/"
 # The link-preview rasterizer: Takumi's bindings and WebAssembly. Its npm package carries no license file, so
 # META-INF/licenses/takumi.txt holds its licenses and third-party notices, from its repository.
-rsync -a --delete "$dist/social/" "$target/social/"
+rsync -a --delete --exclude=takumi.txt "$dist/social/" "$target/social/"
+cp "$dist/catalog.mjs" "$target/../catalog/"
+cp "$dist/social/takumi.txt" "$resources/META-INF/licenses/"
 for package in preact preact-render-to-string @fontsource-variable/jetbrains-mono; do
   cp "packages/apidocs/node_modules/$package/LICENSE" "$resources/META-INF/licenses/${package##*/}.txt"
 done

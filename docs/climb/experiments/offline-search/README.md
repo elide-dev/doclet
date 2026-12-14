@@ -11,7 +11,7 @@ These files were moved here unchanged from `doclet/src/main/resources/dev/elide/
 | `guide.md` | Published as `search/offline-api.md`; its ranking command already uses `python3 -c`, which runs in a read-only sandbox |
 | `LICENSE.txt` | License of the teacher vocabulary (`vocabulary.json.gz`, regenerated, not committed) |
 | `check.py` | The smoke check that exercised the published guide |
-| `search-fields.patch` | The `search-fields.ts` section removed from `scripts/renderer-contracts.patch` |
+| `search-fields.patch` | The `search-fields.ts` section removed from `docs/climb/experiments/renderer-contracts.patch` |
 | `update-renderer.diff` | The lines removed from `scripts/update-renderer` that bundled `fields.mjs` |
 
 To restore it, regenerate the vocabulary, move it and the first four files back to `renderer/offline-search/`, reapply the two patches, and in `runner.mjs` import `addOfflineSearch` and `searchFields` and call `addOfflineSearch(files, searchFields(JSON.parse(model)))` after `api.render(...)`. The pages it links from are now written with one line per declaration, so its Markdown heading hook (`# title`) still applies.
