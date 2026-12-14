@@ -4,24 +4,29 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 # elide-dev/components v0.4.0
 revision=05fcbe26ba9af9cff2decf53c95edd7aec4f88a6
-resources="$PWD/doclet/src/main/resources"
+root="$PWD"
+resources="$root/doclet/src/main/resources"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 git -C "$1" archive "$revision" | tar -x -C "$work"
 cd "$work"
 bun install --frozen-lockfile --ignore-scripts
-bun run --filter '@elide-dev/tokens' build
-bun run --filter '@elide-dev/brand' build
-# Bun links the workspace package. Populate its exports with the matching npm release.
-version=$(node -p "require('./packages/code-core/package.json').version")
-archive=$(npm pack --silent --ignore-scripts "@elide-dev/code-core@$version")
-integrity='sha512-speyNMKAL/9YflL4/W/EqQTxMORGPi/NkKfsF0yVPhq3rHQ+dQ72Dj70wJnFkwXFG+U9jeZMxD49JzJgqplm1g=='
-if [[ "sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)" != "$integrity" ]]; then
-  echo "Unexpected integrity for @elide-dev/code-core@$version" >&2
-  exit 1
+# Keep code-core in Turbo's dependency graph, using the verified npm dist as its build output.
+cp "$root/scripts/renderer-code-core" packages/code-core/
+(cd packages/code-core && npm pkg set scripts.build="bash renderer-code-core" --workspaces=false)
+cache_dir=${XDG_CACHE_HOME:-$HOME/.cache}/elide-doclet/turbo
+if [[ -w /build/caches/turbo ]]; then cache_dir=/build/caches/turbo/doclet; fi
+cache_dir=${TURBO_CACHE_DIR:-$cache_dir}
+cache=local:rw
+if [[ -n "${BUILD_LEASE_TOKEN:-}" ]]; then
+  export TURBO_API=https://build.elide.cloud/v1/cache/turbo
+  export TURBO_TEAM=elide-dev
+  export TURBO_TOKEN="$BUILD_LEASE_TOKEN"
+  cache=local:rw,remote:r
+  if [[ "${BUILD_CACHE_PUSH:-}" == true ]]; then cache=local:rw,remote:rw; fi
 fi
-tar -xzf "$archive" -C packages/code-core --strip-components=1 package/dist
-(cd packages/apidocs && bun run build)
+unset BUILD_LEASE_TOKEN
+node_modules/.bin/turbo run build --filter=@elide-dev/apidocs --cache="$cache" --cache-dir="$cache_dir"
 dist=packages/apidocs/dist
 target="$resources/dev/elide/apidocs/renderer"
 mkdir -p "$target"
