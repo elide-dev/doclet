@@ -34,8 +34,8 @@ import org.jetbrains.dokka.renderers.Renderer
 
 /**
  * A Dokka plugin that writes a module's API reference from the `apidocs/1` model, with the
- * `@elide-dev/apidocs` renderer this jar carries, in place of Dokka's HTML renderer: static HTML and
- * Markdown pages, `llms.txt` indexes and the model itself (`api.json`), in Dokka's output
+ * `@elide-dev/apidocs` renderer this jar carries, in place of Dokka's HTML renderer: static HTML
+ * and Markdown pages, `llms.txt` indexes and the model itself (`api.json`), in Dokka's output
  * directory. The `modelOnly` option writes `api.json` alone.
  *
  * Put the jar on Dokka's `pluginsClasspath` beside `dokka-base` and the Kotlin analysis plugin, and
