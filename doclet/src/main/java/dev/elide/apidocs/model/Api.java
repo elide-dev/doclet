@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * The {@code apidocs/1} model of one module's public API: what the Javadoc doclet and the Dokka
  * plugin extract and the renderer reads. {@link Json} writes it; {@code
- * schema/apidocs-1.schema.json} in {@code @elide/apidocs} describes the same shape.
+ * schema/apidocs-1.schema.json} in {@code @elide-dev/apidocs} describes the same shape.
  *
  * <p>Conventions shared by every record: a {@code null} component, an empty list and {@code false}
  * are left out of the JSON, so each is the default when absent. Lists keep the order the extractor

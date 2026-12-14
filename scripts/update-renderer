@@ -2,16 +2,25 @@
 # Rebuild the standalone renderer from its pinned components source and lockfile.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# elide-dev/components v0.3.0
-revision=ebe590bcaa325b739cebe6175de084b73f36e4a3
+# elide-dev/components v0.4.0
+revision=05fcbe26ba9af9cff2decf53c95edd7aec4f88a6
 resources="$PWD/doclet/src/main/resources"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 git -C "$1" archive "$revision" | tar -x -C "$work"
 cd "$work"
 bun install --frozen-lockfile --ignore-scripts
-bun run --filter '@elide/tokens' build
-bun run --filter '@elide/code-core' --filter '@elide/brand' build
+bun run --filter '@elide-dev/tokens' build
+bun run --filter '@elide-dev/brand' build
+# Bun links the workspace package. Populate its exports with the matching npm release.
+version=$(node -p "require('./packages/code-core/package.json').version")
+archive=$(npm pack --silent --ignore-scripts "@elide-dev/code-core@$version")
+integrity='sha512-speyNMKAL/9YflL4/W/EqQTxMORGPi/NkKfsF0yVPhq3rHQ+dQ72Dj70wJnFkwXFG+U9jeZMxD49JzJgqplm1g=='
+if [[ "sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)" != "$integrity" ]]; then
+  echo "Unexpected integrity for @elide-dev/code-core@$version" >&2
+  exit 1
+fi
+tar -xzf "$archive" -C packages/code-core --strip-components=1 package/dist
 (cd packages/apidocs && bun run build)
 dist=packages/apidocs/dist
 target="$resources/dev/elide/apidocs/renderer"
