@@ -27,11 +27,11 @@ from zipfile import ZIP_DEFLATED, ZipFile
 root = Path(argv[1])
 classes = root / "classes-21"
 with ZipFile(root / "runtime-kit.jar", "a", compression=ZIP_DEFLATED) as jar:
+    (root / "MANIFEST.MF").write_bytes(jar.read("META-INF/MANIFEST.MF"))
     for entry in sorted((classes / "example/runtime").glob("*.class")):
         jar.write(entry, "META-INF/versions/21/" + entry.relative_to(classes).as_posix())
 PYTHON
 "${jdk}jmod" create --class-path "$work/classes-17" --module-version 1.0 "$work/runtime-kit.jmod"
-unzip -p "$work/runtime-kit.jar" META-INF/MANIFEST.MF > "$work/MANIFEST.MF"
 report="$work/runtime-kit-build-report.html"
 gzip -dc samples/build-info/runtime-kit-build-report.html.gz > "$report"
 
