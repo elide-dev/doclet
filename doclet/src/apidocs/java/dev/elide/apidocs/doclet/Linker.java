@@ -38,10 +38,10 @@ import javax.lang.model.util.Types;
 final class Linker {
   private final Elements elements;
   private final Types types;
-  private final List<Api.External> externals;
+  private final List<ExternalLinks.Target> externals;
   private final Set<String> documented = new HashSet<>();
 
-  Linker(Elements elements, Types types, List<Api.External> externals) {
+  Linker(Elements elements, Types types, List<ExternalLinks.Target> externals) {
     this.elements = elements;
     this.types = types;
     this.externals = externals;
@@ -142,15 +142,26 @@ final class Linker {
           default -> ((TypeElement) target.getEnclosingElement()).getQualifiedName().toString();
         };
     // The longest prefix wins: java.util.logging. (java.logging) over java.util. (java.base).
-    Api.External external = null;
+    ExternalLinks.Target match = null;
     for (var candidate : externals) {
-      if (qualified.startsWith(candidate.prefix())
-          && (external == null || candidate.prefix().length() > external.prefix().length())) {
-        external = candidate;
+      if (qualified.startsWith(candidate.external().prefix())
+          && (match == null
+              || candidate.external().prefix().length() > match.external().prefix().length())) {
+        match = candidate;
       }
     }
-    if (external == null) {
+    if (match == null) {
       return null;
+    }
+    var external = match.external();
+    var inventory = match.inventory();
+    if (inventory != null) {
+      if (!external.prefix().equals(pkg.getQualifiedName() + ".")) return null;
+      if (!(target instanceof PackageElement)) {
+        var owner =
+            target instanceof TypeElement t ? t : (TypeElement) target.getEnclosingElement();
+        if (!inventory.types().contains(typeId(owner))) return null;
+      }
     }
     ModuleElement module = elements.getModuleOf(target);
     var moduleName =
@@ -160,15 +171,14 @@ final class Linker {
       base += "/";
     }
     var dir = base + pkg.getQualifiedName().toString().replace('.', '/') + "/";
-    return switch (target) {
-      case PackageElement p -> dir + "package-summary.html";
-      case TypeElement t -> dir + typeName(t) + ".html";
-      default ->
-          dir
-              + typeName((TypeElement) target.getEnclosingElement())
-              + ".html#"
-              + fragment(anchor(target));
-    };
+    boolean astro = inventory != null && inventory.astro();
+    if (target instanceof PackageElement) {
+      if (astro) return dir;
+      return dir + (inventory == null ? "package-summary.html" : "index.html");
+    }
+    var owner = target instanceof TypeElement t ? t : (TypeElement) target.getEnclosingElement();
+    var page = dir + typeName(owner) + (astro ? "" : ".html");
+    return target instanceof TypeElement ? page : page + "#" + fragment(anchor(target));
   }
 
   /** An anchor as a URL fragment, escaped as the JDK doclet escapes it. */

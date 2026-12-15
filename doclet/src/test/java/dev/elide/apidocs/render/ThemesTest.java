@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.elide.apidocs.model.Json;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -106,8 +107,8 @@ class ThemesTest {
   @Test
   void roundTripsJson() {
     var text = "{\"a\":[1,2.5,true,null,\"q\\\"\\u00e9\\n\"],\"b\":{}}";
-    var value = new Themes.Reader(text).document();
-    assertEquals(value, new Themes.Reader(Themes.write(value)).document());
+    var value = Json.read(text);
+    assertEquals(value, Json.read(Themes.write(value)));
   }
 
   @Test
@@ -144,6 +145,6 @@ class ThemesTest {
 
   @SuppressWarnings("unchecked")
   private static Map<String, Object> read(Path file) throws Exception {
-    return (Map<String, Object>) new Themes.Reader(Files.readString(file)).document();
+    return (Map<String, Object>) Json.read(Files.readString(file));
   }
 }

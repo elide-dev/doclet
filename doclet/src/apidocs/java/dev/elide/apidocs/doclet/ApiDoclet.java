@@ -282,7 +282,7 @@ public class ApiDoclet implements Doclet {
                   ? " (set footer or brand in the --theme file instead)"
                   : ""));
     }
-    List<Api.External> externals = new ArrayList<>();
+    List<ExternalLinks.Target> externals = new ArrayList<>();
     for (var link : links) {
       try {
         externals.addAll(ExternalLinks.read(link[0], link[1]));
@@ -298,7 +298,10 @@ public class ApiDoclet implements Doclet {
     var linker = new Linker(environment.getElementUtils(), environment.getTypeUtils(), externals);
     Api.Model model =
         new Extractor(environment, linker, report, customTags, snippetPath, annotations)
-            .extract(moduleName, moduleVersion, List.copyOf(externals));
+            .extract(
+                moduleName,
+                moduleVersion,
+                externals.stream().map(ExternalLinks.Target::external).toList());
     if (report.downgraded() > 0) {
       report.note(
           report.downgraded()

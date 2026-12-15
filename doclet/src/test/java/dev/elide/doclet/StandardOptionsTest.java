@@ -166,4 +166,76 @@ class StandardOptionsTest {
     assertTrue(result.warnings().stream().anyMatch(w -> w.startsWith("-group ")));
     assertEquals(11, result.warnings().size(), result::toString);
   }
+
+  private static final String DOCLET_MODEL =
+      """
+      {"schema":"apidocs/1","packages":[{"name":"java.util","types":[
+        {"id":"java.util.Map"},{"id":"java.util.Map$Entry"}]}]}
+      """;
+
+  private static final Map<String, String> LINK_SOURCES =
+      Map.of(
+          "demo/Links.java",
+          """
+          package demo;
+          /** See {@link java.util}, {@link java.util.Map.Entry}, {@link java.util.Map#size()},
+           * {@link java.util.List}, {@link java.util.List#size()} and {@link java.util.logging.Logger}. */
+          public class Links {}
+          """);
+
+  @Test
+  void docletLinksRespectPublishedPackagesAndTypes(@TempDir Path directory) throws Exception {
+    var site = Files.createDirectories(directory.resolve("other docs"));
+    Files.writeString(site.resolve("element-list"), "java.util\n");
+    Files.writeString(site.resolve("api.json"), DOCLET_MODEL);
+    var result =
+        Javadoc.run(
+            directory,
+            LINK_SOURCES,
+            List.of("-linkoffline", "https://sdk.example", site.toString()));
+    assertTrue(result.ok(), result::toString);
+    var page = result.page("demo/Links.html");
+    assertTrue(page.contains("https://sdk.example/java/util/index.html"));
+    assertTrue(page.contains("https://sdk.example/java/util/Map.Entry.html"));
+    assertTrue(page.contains("https://sdk.example/java/util/Map.html#size()"));
+    assertFalse(page.contains("List.html"));
+    assertFalse(page.contains("Logger.html"));
+    assertFalse(page.contains("package-summary.html"));
+  }
+
+  @Test
+  void docletLinksOverHttp(@TempDir Path directory) throws Exception {
+    var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    for (var file :
+        Map.of(
+                "element-list",
+                "module:java.base\njava.util\n",
+                "apidocs-links.json",
+                """
+                {"schema":"apidocs-links/1","layout":"astro","types":["java.util.Map"]}
+                """)
+            .entrySet()) {
+      server.createContext(
+          "/" + file.getKey(),
+          ex -> {
+            var data = file.getValue().getBytes(StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(200, data.length);
+            try (var out = ex.getResponseBody()) {
+              out.write(data);
+            }
+          });
+    }
+    server.start();
+    try {
+      var url = "http://127.0.0.1:" + server.getAddress().getPort() + "/";
+      var result = Javadoc.run(directory, LINK_SOURCES, List.of("-link", url));
+      assertTrue(result.ok(), result::toString);
+      assertTrue(result.model().contains(url + "java/util/Map#size()"));
+      assertTrue(result.page("demo/Links.html").contains("href=\"" + url + "java/util/\""));
+      assertFalse(result.model().contains("Map.Entry.html"));
+      assertFalse(result.model().contains(url + "java/util/List.html"));
+    } finally {
+      server.stop(0);
+    }
+  }
 }
