@@ -2,8 +2,8 @@
 # Rebuild the standalone renderer from its pinned components source and lockfile.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# elide-dev/components v0.4.0
-revision=05fcbe26ba9af9cff2decf53c95edd7aec4f88a6
+# elide-dev/components v0.7.0
+revision=ce81c93ba9f18d33a9b379b6829cf7b4a3efb5e1
 root="$PWD"
 resources="$root/doclet/src/main/resources"
 work=$(mktemp -d)

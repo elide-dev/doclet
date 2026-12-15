@@ -203,7 +203,7 @@ The default theme uses the library name. Supply a JSON theme to change the heade
 | Gradle | Set `elideDoclet.theme=docs/theme.json` in `gradle.properties` |
 | Maven | Add `<configuration><theme>${project.basedir}/docs/theme.json</theme></configuration>` to the plugin |
 
-For a logo, set `logo.light` and `logo.dark` to SVG markup and `logo.alt` to its accessible name. Set `baseUrl` to generate canonical URLs and a sitemap. The renderer accepts the complete [theme definition](https://github.com/elide-dev/components/blob/05fcbe26ba9af9cff2decf53c95edd7aec4f88a6/packages/apidocs/src/theme.ts).
+For a logo, set `logo.light` and `logo.dark` to SVG markup and `logo.alt` to its accessible name. Set `baseUrl` to generate canonical URLs and a sitemap. The renderer accepts the complete [theme definition](https://github.com/elide-dev/components/blob/ce81c93ba9f18d33a9b379b6829cf7b4a3efb5e1/packages/apidocs/src/theme.ts).
 
 ### Company and library brands
 
