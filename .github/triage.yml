@@ -19,3 +19,4 @@ build:
   - mise.toml
   - '.github/**'
   - '*release-please*.json'
+  - 'publishing/**'

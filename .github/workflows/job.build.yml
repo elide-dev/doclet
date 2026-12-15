@@ -103,6 +103,8 @@ jobs:
           for member in doclet gradle-plugin maven-plugin dokka-plugin; do
             find "$member/.dev/staging/publish/maven" -type f \( -name '*.pom' -o -name '*.jar' \) -exec cp {} dist/ \;
           done
+      - name: Exercise Central packaging and anonymous clients with a disposable key
+        run: scripts/test-central dist/elide-doclet-[0-9]*.jar
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: maven-artifacts
