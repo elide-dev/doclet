@@ -72,7 +72,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.publish.outputs.tag }}
-        run: gh release upload "$TAG" dist/*.jar dist/*.pom --clobber
+        run: |
+          (cd dist && sha256sum -- *.jar *.pom > SHA256SUMS)
+          gh release upload "$TAG" dist/*.jar dist/*.pom dist/SHA256SUMS --clobber
       - name: Set up documentation JDK
         if: steps.publish.outputs.tag != ''
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
