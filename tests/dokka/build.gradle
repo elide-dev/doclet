@@ -9,9 +9,9 @@ configurations {
     pluginsClasspath
 }
 dependencies {
-    cli 'org.jetbrains.dokka:dokka-cli:2.3.0'
-    pluginsClasspath 'org.jetbrains.dokka:dokka-base:2.3.0'
-    pluginsClasspath 'org.jetbrains.dokka:analysis-kotlin-symbols:2.3.0'
+    cli 'org.jetbrains.dokka:dokka-cli:2.3.1'
+    pluginsClasspath 'org.jetbrains.dokka:dokka-base:2.3.1'
+    pluginsClasspath 'org.jetbrains.dokka:analysis-kotlin-symbols:2.3.1'
     pluginsClasspath "dev.elide:elide-doclet-dokka-plugin:${docletVersion}"
 }
 

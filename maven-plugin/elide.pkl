@@ -1,5 +1,6 @@
 amends "elide:project.pkl"
 
+import "elide:Dependencies.pkl" as deps
 import "elide:Jvm.pkl" as Jvm
 
 name = "elide-doclet-maven-plugin"
@@ -13,8 +14,8 @@ artifacts {
 }
 
 dependencies {
-  maven {
-    packages { core; "org.twdata.maven:mojo-executor:2.4.1" }
-    compileOnly { "org.apache.maven:maven-core:3.9.9"; "javax.inject:javax.inject:1" }
-  }
+  core
+  "maven:org.twdata.maven:mojo-executor:2.4.1"
+  deps.compileOnly("maven:org.apache.maven:maven-core:3.10.3")
+  deps.compileOnly("maven:javax.inject:javax.inject:1")
 }

@@ -164,7 +164,7 @@ Add to your POM. The execution also builds docs during `mvn package`. Open `targ
 <details>
 <summary>🟣 Kotlin/JVM · Dokka</summary>
 
-Add `dev.elide:elide-doclet-dokka-plugin` at the doclet release version from `https://maven.elide.dev` to Dokka’s plugin classpath alongside `dokka-base` and `analysis-kotlin-symbols` 2.3.0. [Runnable Gradle example](tests/dokka/build.gradle) · [Mixed Java and Kotlin handbook](https://elide-dev.github.io/doclet/catalog/latest/guides/handbook/guides/runtime-greetings.html)
+Add `dev.elide:elide-doclet-dokka-plugin` at the doclet release version from `https://maven.elide.dev` to Dokka’s plugin classpath alongside `dokka-base` and `analysis-kotlin-symbols` 2.3.1. [Runnable Gradle example](tests/dokka/build.gradle) · [Mixed Java and Kotlin handbook](https://elide-dev.github.io/doclet/catalog/latest/guides/handbook/guides/runtime-greetings.html)
 
 </details>
 
