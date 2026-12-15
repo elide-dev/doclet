@@ -203,7 +203,7 @@ The default theme uses the library name. Supply a JSON theme to change the heade
 | Gradle | Set `elideDoclet.theme=docs/theme.json` in `gradle.properties` |
 | Maven | Add `<configuration><theme>${project.basedir}/docs/theme.json</theme></configuration>` to the plugin |
 
-For a logo, set `logo.light` and `logo.dark` to SVG markup and `logo.alt` to its accessible name. Set `baseUrl` to generate canonical URLs and a sitemap. The renderer accepts the complete [theme definition](https://github.com/elide-dev/components/blob/ce81c93ba9f18d33a9b379b6829cf7b4a3efb5e1/packages/apidocs/src/theme.ts).
+For a logo, set `logo.light` and `logo.dark` to SVG markup and `logo.alt` to its accessible name. Set `baseUrl` to generate canonical URLs and a sitemap. The renderer accepts the complete [theme definition](https://github.com/elide-dev/components/blob/fa3d9b56c7d7acada41845c52ead650607e13cb7/packages/apidocs/src/theme.ts).
 
 ### Company and library brands
 
@@ -321,6 +321,10 @@ The standalone test loads the published JAR through Javadoc. `scripts/check-size
 The shared model and `DocumentationSite.write` have no Javadoc dependencies. Another frontend can produce an `Api.Model` and use the same renderer. The renderer distribution is checked in so building the doclet or using it offline requires no frontend dependency installation.
 
 To refresh it, run `scripts/update-renderer /path/to/components` with a checkout containing the pinned release. The script builds the private `@elide-dev/apidocs` workspace from source and verifies the matching `@elide-dev/code-core` npm archive before bundling search. When updating the release, refresh the archive checksum with `npm view @elide-dev/code-core@VERSION dist.integrity`.
+
+The renderer uses Components v0.8.0 with the [logical sizing fix for catalog search](https://github.com/elide-dev/components/pull/193). Remove `scripts/catalog-sizing.patch` and its application when the pinned release includes that change.
+
+The refresh checks generated CSS classes and their use in markup with `bun run styles:check`. Turborepo runs strict TypeScript checks, React Doctor and the renderer build. Catalog and unused CSS tests run before copying the distribution.
 
 The refresh uses the pinned workspace's Turborepo build graph. Its local cache survives the temporary checkout under `/build/caches/turbo/doclet` when the shared Turbo cache is writable, otherwise under `$XDG_CACHE_HOME/elide-doclet/turbo` (default `~/.cache/elide-doclet/turbo`). Set `TURBO_CACHE_DIR` to an absolute path to override it. For Elide Cloud, supply a short-lived `BUILD_LEASE_TOKEN` for the `elide-dev-components` project. Remote access defaults to reads. Only trusted builds with a writable lease should set `BUILD_CACHE_PUSH=true`. Ordinary `elide build` uses the bundled files and needs no lease.
 

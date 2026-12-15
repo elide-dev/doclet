@@ -2,15 +2,18 @@
 # Rebuild the standalone renderer from its pinned components source and lockfile.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# elide-dev/components v0.7.0
-revision=ce81c93ba9f18d33a9b379b6829cf7b4a3efb5e1
+# elide-dev/components v0.8.0
+revision=fa3d9b56c7d7acada41845c52ead650607e13cb7
 root="$PWD"
 resources="$root/doclet/src/main/resources"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 git -C "$1" archive "$revision" | tar -x -C "$work"
 cd "$work"
+# Drop this backport with the first release containing elide-dev/components#193.
+git apply "$root/scripts/catalog-sizing.patch"
 bun install --frozen-lockfile --ignore-scripts
+bun run styles:check
 # Keep code-core in Turbo's dependency graph, using the verified npm dist as its build output.
 cp "$root/scripts/renderer-code-core" packages/code-core/
 (cd packages/code-core && npm pkg set scripts.build="bash renderer-code-core" --workspaces=false)
@@ -26,7 +29,8 @@ if [[ -n "${BUILD_LEASE_TOKEN:-}" ]]; then
   if [[ "${BUILD_CACHE_PUSH:-}" == true ]]; then cache=local:rw,remote:rw; fi
 fi
 unset BUILD_LEASE_TOKEN
-node_modules/.bin/turbo run build --filter=@elide-dev/apidocs --cache="$cache" --cache-dir="$cache_dir"
+node_modules/.bin/turbo run build lint --filter=@elide-dev/apidocs --cache="$cache" --cache-dir="$cache_dir"
+(cd packages/apidocs && bun test test/dead-css.test.ts test/doclet.test.ts)
 dist=packages/apidocs/dist
 target="$resources/dev/elide/apidocs/renderer"
 mkdir -p "$target"
