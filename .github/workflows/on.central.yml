@@ -41,7 +41,7 @@ jobs:
           git archive "refs/tags/v$VERSION" doclet | tar -x -C source
           jar="elide-doclet-$VERSION.jar"
           gh release download "v$VERSION" --pattern "$jar" --pattern SHA256SUMS
-          grep -F "  $jar" SHA256SUMS | sha256sum --strict --check
+          awk -v jar="$jar" '$2 == jar {print $1 "  " jar}' SHA256SUMS | sha256sum --strict --check
           echo "JAR=$jar" >> "$GITHUB_ENV"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
