@@ -10,6 +10,7 @@ build:
   - 'gradle-plugin/**'
   - 'maven-plugin/**'
   - 'scripts/**'
+  - 'publishing/**'
   - 'tests/consumer/**'
   - 'samples/**'
   - '**/*.java'

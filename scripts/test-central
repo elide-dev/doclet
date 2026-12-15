@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Exercise publication locally with a disposable signing identity. No Portal credentials.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+work=$(mktemp -d)
+export GNUPGHOME="$work/gnupg"
+mkdir -m 700 "$GNUPGHOME"
+trap 'gpgconf --kill gpg-agent; rm -rf "$work"' EXIT
+scripts/stage-central . "$1" "$work/repo"
+gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key \
+  'Doclet CI <ci@example.invalid>' rsa2048 sign 1d
+scripts/sign-central "$work/repo" "$work/bundle.zip"
+unzip -q "$work/bundle.zip" -d "$work/unpacked"
+scripts/check-central "$1" "$work/unpacked"

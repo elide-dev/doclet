@@ -1,0 +1,82 @@
+name: Maven Central
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable Doclet release version without the v prefix
+        required: true
+        type: string
+      operation:
+        description: Stage for Portal approval or verify a published release
+        required: true
+        type: choice
+        options: [stage, verify]
+permissions:
+  contents: read
+concurrency: central-doclet-${{ inputs.version }}
+jobs:
+  central:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: maven-central
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          disable-sudo: true
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify release and extract its source tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor "refs/tags/v$VERSION" HEAD
+          mkdir source
+          git archive "refs/tags/v$VERSION" doclet | tar -x -C source
+          jar="elide-doclet-$VERSION.jar"
+          gh release download "v$VERSION" --pattern "$jar" --pattern SHA256SUMS
+          grep -F "  $jar" SHA256SUMS | sha256sum --strict --check
+          echo "JAR=$jar" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: '9.9.4'
+      - name: Verify anonymous Maven and Gradle downloads from Central
+        if: inputs.operation == 'verify'
+        run: scripts/check-central "$JAR"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: inputs.operation == 'stage'
+        with:
+          node-version: '24'
+      - name: Prepare release attachments
+        if: inputs.operation == 'stage'
+        run: |
+          scripts/stage-central source "$JAR" repository
+          scripts/check-central "$JAR" repository
+      - name: Sign the Central bundle
+        if: inputs.operation == 'stage'
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
+        run: |
+          GNUPGHOME=$(mktemp -d)
+          export GNUPGHOME
+          trap 'gpgconf --kill gpg-agent; rm -rf "$GNUPGHOME"' EXIT
+          gpg --batch --import <<<"$SIGNING_KEY"
+          unset SIGNING_KEY
+          scripts/sign-central repository central.zip
+      - name: Stage and wait for Portal validation
+        if: inputs.operation == 'stage'
+        env:
+          CENTRAL_USER: ${{ secrets.PUBLISH_USER_CENTRAL }}
+          CENTRAL_TOKEN: ${{ secrets.PUBLISH_TOKEN_CENTRAL }}
+        run: scripts/upload-central central.zip

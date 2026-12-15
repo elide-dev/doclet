@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Stage the tested core binary and its matching source and API documentation for Central.
+set -euo pipefail
+source_root=$(realpath "${1:?checkout of the release tag}")
+binary=$(realpath "${2:?tested doclet jar}")
+repository=$(realpath -m "${3:?empty Maven repository}")
+version=$(sed -n 's/^version = "\([^"]*\)".*/\1/p' "$source_root/doclet/elide.pkl")
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $(basename "$binary") == "elide-doclet-$version.jar" ]] || {
+  echo "Expected a versioned JAR matching the source release" >&2
+  exit 1
+}
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+dest="$repository/dev/elide/elide-doclet/$version"
+mkdir -p "$(dirname "$dest")"
+mkdir "$dest"
+base="$dest/elide-doclet-$version"
+cp "$binary" "$base.jar"
+src="$source_root/doclet/src"
+javadoc -quiet -doclet dev.elide.doclet.ElideDoclet -docletpath "$binary" \
+  -d "$work/docs" --module-name elide-doclet --module-version "$version" --theme elide \
+  -sourcepath "$src/main/java:$src/apidocs/java" -subpackages dev.elide
+test -s "$work/docs/dev/elide/doclet/ElideDoclet.html"
+jar --create --file "$base-javadoc.jar" -C "$work/docs" .
+jar --create --file "$base-sources.jar" -C "$src/main/java" . -C "$src/apidocs/java" . \
+  -C "$src/main/resources" META-INF/licenses
+sed "s/@VERSION@/$version/g" "$(dirname "$0")/../publishing/central.pom" > "$base.pom"
