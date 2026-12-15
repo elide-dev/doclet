@@ -38,9 +38,9 @@ jobs:
             *-plugin/elide.pkl
             maven-plugin/src/main/java/**/*.java
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          gradle-version: '9.5.1'
+          gradle-version: '9.9.4'
       - run: elide build
       - name: Test generator with coverage
         working-directory: doclet
@@ -53,8 +53,16 @@ jobs:
           fail_ci_if_error: true
           flags: generator
           files: doclet/.dev/reports/coverage/jvm/jvm-test/jvm-test.xml
+      - name: Collect all generator test suites
+        id: suites
+        if: ${{ !cancelled() }}
+        run: |
+          shopt -s nullglob
+          reports=(doclet/.dev/reports/tests/jvm/test/TEST-*.xml)
+          IFS=,
+          echo "files=${reports[*]}" >> "$GITHUB_OUTPUT"
       - name: Report generator test results
-        if: ${{ !cancelled() && hashFiles('doclet/.dev/reports/tests/jvm/test/*.xml') != '' }}
+        if: ${{ !cancelled() && steps.suites.outputs.files != '' }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           use_oidc: true
@@ -62,7 +70,7 @@ jobs:
           fail_ci_if_error: true
           report_type: test_results
           flags: generator
-          files: doclet/.dev/reports/tests/jvm/test/TEST-dev.elide.doclet.ElideDocletTest.xml
+          files: ${{ steps.suites.outputs.files }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -131,7 +139,7 @@ jobs:
             17
             21
             25
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           gradle-version: '7.6.4'
       - run: elide publish --dry-run
@@ -152,7 +160,7 @@ jobs:
             DOCLET_TEST_MAVEN_JAVA_HOME="$JAVA_HOME_17_X64" \
             DOCLET_TEST_JAVADOC="$JAVA_HOME_21_X64/bin/javadoc" scripts/smoke-test-plugins maven
 
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
           install: false
       - name: Test Elide 1.6.4 Javadoc
