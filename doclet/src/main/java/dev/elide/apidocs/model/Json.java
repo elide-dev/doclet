@@ -25,8 +25,8 @@ import java.util.TreeMap;
  * Name}. A {@link Tagged} record writes {@code "kind": tag()} first. {@code null}, {@code false}
  * and empty lists are left out. Enum constants write in lower camel case ({@code ENUM_CONSTANT} is
  * {@code "enumConstant"}). Maps write their keys sorted. Strings escape quotes, backslashes,
- * control characters and U+2028/U+2029, and keep other characters as they are (the output is
- * UTF-8).
+ * control characters, unpaired surrogates and U+2028/U+2029, and keep other characters as they are
+ * (the output is UTF-8).
  */
 public final class Json {
   private final StringBuilder out = new StringBuilder();
@@ -217,7 +217,11 @@ public final class Json {
         case '\b' -> out.append("\\b");
         case '\f' -> out.append("\\f");
         default -> {
-          if (c < 0x20 || c == ' ' || c == ' ') {
+          if (Character.isHighSurrogate(c)
+              && i + 1 < s.length()
+              && Character.isLowSurrogate(s.charAt(i + 1))) {
+            out.append(c).append(s.charAt(++i));
+          } else if (Character.isSurrogate(c) || c < 0x20 || c == ' ' || c == ' ') {
             out.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
           } else {
             out.append(c);
