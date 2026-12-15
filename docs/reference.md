@@ -203,7 +203,7 @@ The default theme uses the library name. Supply a JSON theme to change the heade
 | Gradle | Set `elideDoclet.theme=docs/theme.json` in `gradle.properties` |
 | Maven | Add `<configuration><theme>${project.basedir}/docs/theme.json</theme></configuration>` to the plugin |
 
-For a logo, set `logo.light` and `logo.dark` to SVG markup and `logo.alt` to its accessible name. Set `baseUrl` to generate canonical URLs and a sitemap. The renderer accepts the complete [theme definition](https://github.com/elide-dev/components/blob/05fcbe26ba9af9cff2decf53c95edd7aec4f88a6/packages/apidocs/src/theme.ts).
+For a logo, set `logo.light` and `logo.dark` to SVG markup and `logo.alt` to its accessible name. Set `baseUrl` to generate canonical URLs and a sitemap. The renderer accepts the complete [theme definition](https://github.com/elide-dev/components/blob/fa3d9b56c7d7acada41845c52ead650607e13cb7/packages/apidocs/src/theme.ts).
 
 ### Company and library brands
 
@@ -277,7 +277,7 @@ For a standalone model export, use `--model-only`. It writes `api.json` into the
 
 The doclet accepts the standard doclet's common options, so an existing Javadoc configuration keeps working:
 
-- `-link <url>` and `-linkoffline <url> <dir-or-url>` read another Javadoc site's `element-list` (or `package-list`). Types, members and packages from that site link to its pages in signatures and in `{@link}`. Modular sites get a directory per module. For example, `-linkoffline https://docs.oracle.com/en/java/javase/25/docs/api/ <dir with the JDK's element-list>` links JDK types. If a list cannot be read, javadoc prints a warning and the run continues.
+- `-link <url>` and `-linkoffline <url> <dir-or-url>` read another Javadoc site's `element-list` (or `package-list`). Types, members and packages from that site link to its pages in signatures and in `{@link}`. Standard modular Javadoc sites get a directory per module. For Doclet sites, keep `apidocs-links.json` (or the older `api.json`) alongside `element-list` when linking offline. This lets the doclet select the package URL and skip unpublished types. The compact index also identifies Astro URLs. For example, `-linkoffline https://docs.oracle.com/en/java/javase/25/docs/api/ <dir with the JDK's element-list>` links JDK types. If a list cannot be read, javadoc prints a warning and the run continues.
 - `-tag <name>:<locations>:<header>` defines a custom block tag. Its content follows the description under the header. A tag whose locations include `X` is left out.
 - `-windowtitle`, `-doctitle`, `-notimestamp` and `-quiet` work as before.
 - Javadoc accepts these options and prints a warning that they have no effect: `-header`, `-bottom`, `-footer`, `-top`, `-use`, `-author`, `-version`, `-splitindex`, `-nonavbar`, `-nodeprecated`, `-nodeprecatedlist`, `-nohelp`, `-noindex`, `-nosince`, `-notree`, `-linksource`, `-stylesheetfile`, `-overview`, `-group`, `-charset`, `-docencoding` and similar presentation options. To change branding and the footer, use a theme.
@@ -321,6 +321,10 @@ The standalone test loads the published JAR through Javadoc. `scripts/check-size
 The shared model and `DocumentationSite.write` have no Javadoc dependencies. Another frontend can produce an `Api.Model` and use the same renderer. The renderer distribution is checked in so building the doclet or using it offline requires no frontend dependency installation.
 
 To refresh it, run `scripts/update-renderer /path/to/components` with a checkout containing the pinned release. The script builds the private `@elide-dev/apidocs` workspace from source and verifies the matching `@elide-dev/code-core` npm archive before bundling search. When updating the release, refresh the archive checksum with `npm view @elide-dev/code-core@VERSION dist.integrity`.
+
+The renderer uses Components v0.8.0 with the [logical sizing fix for catalog search](https://github.com/elide-dev/components/pull/193). Remove `scripts/catalog-sizing.patch` and its application when the pinned release includes that change.
+
+The refresh checks generated CSS classes and their use in markup with `bun run styles:check`. Turborepo runs strict TypeScript checks, React Doctor and the renderer build. Catalog and unused CSS tests run before copying the distribution.
 
 The refresh uses the pinned workspace's Turborepo build graph. Its local cache survives the temporary checkout under `/build/caches/turbo/doclet` when the shared Turbo cache is writable, otherwise under `$XDG_CACHE_HOME/elide-doclet/turbo` (default `~/.cache/elide-doclet/turbo`). Set `TURBO_CACHE_DIR` to an absolute path to override it. For Elide Cloud, supply a short-lived `BUILD_LEASE_TOKEN` for the `elide-dev-components` project. Remote access defaults to reads. Only trusted builds with a writable lease should set `BUILD_CACHE_PUSH=true`. Ordinary `elide build` uses the bundled files and needs no lease.
 

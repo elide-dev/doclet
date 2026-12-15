@@ -83,6 +83,7 @@ jobs:
       - name: Lighthouse, Good CSS and agent-readiness gates
         run: |
           npm ci --prefix samples/browser --ignore-scripts
+          node scripts/check-catalog.mjs
           node samples/browser/quality.mjs
       - name: Save quality evidence
         if: always()

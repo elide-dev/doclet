@@ -5,13 +5,13 @@
 
 package dev.elide.apidocs.render;
 
+import dev.elide.apidocs.model.Json;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -66,7 +66,7 @@ public final class Themes {
       if (!text.contains("\"extends\"")) return theme;
       Object parsed;
       try {
-        parsed = new Reader(text).document();
+        parsed = Json.read(text);
       } catch (IllegalArgumentException e) {
         throw new IOException("Cannot read the theme " + theme + ": " + e.getMessage(), e);
       }
@@ -114,8 +114,7 @@ public final class Themes {
   @SuppressWarnings("unchecked")
   private static Map<String, Object> builtIn(String name) throws IOException {
     try (var in = open(name)) {
-      return (Map<String, Object>)
-          new Reader(new String(in.readAllBytes(), StandardCharsets.UTF_8)).document();
+      return (Map<String, Object>) Json.read(new String(in.readAllBytes(), StandardCharsets.UTF_8));
     }
   }
 
@@ -197,141 +196,6 @@ public final class Themes {
       out.append('}');
     } else {
       throw new IllegalArgumentException("Not a JSON value: " + value.getClass().getName());
-    }
-  }
-
-  /** A strict JSON reader: objects keep their member order, numbers read as doubles. */
-  static final class Reader {
-    private final String text;
-    private int at;
-
-    Reader(String text) {
-      this.text = text;
-    }
-
-    Object document() {
-      var value = value();
-      space();
-      if (at != text.length()) throw error("unexpected text after the value");
-      return value;
-    }
-
-    private Object value() {
-      space();
-      if (at >= text.length()) throw error("unexpected end");
-      char c = text.charAt(at);
-      return switch (c) {
-        case '{' -> object();
-        case '[' -> array();
-        case '"' -> string();
-        case 't' -> literal("true", Boolean.TRUE);
-        case 'f' -> literal("false", Boolean.FALSE);
-        case 'n' -> literal("null", null);
-        default -> number();
-      };
-    }
-
-    private Map<String, Object> object() {
-      var map = new LinkedHashMap<String, Object>();
-      at++;
-      space();
-      if (peek('}')) return map;
-      do {
-        space();
-        if (!peekAt('"')) throw error("expected a member name");
-        var key = string();
-        space();
-        expect(':');
-        map.put(key, value());
-        space();
-      } while (peek(','));
-      expect('}');
-      return map;
-    }
-
-    private List<Object> array() {
-      var list = new ArrayList<>();
-      at++;
-      space();
-      if (peek(']')) return list;
-      do {
-        list.add(value());
-        space();
-      } while (peek(','));
-      expect(']');
-      return list;
-    }
-
-    private String string() {
-      at++;
-      var out = new StringBuilder();
-      while (true) {
-        if (at >= text.length()) throw error("unterminated string");
-        char c = text.charAt(at++);
-        if (c == '"') return out.toString();
-        if (c != '\\') {
-          out.append(c);
-          continue;
-        }
-        if (at >= text.length()) throw error("unterminated string");
-        char e = text.charAt(at++);
-        switch (e) {
-          case '"', '\\', '/' -> out.append(e);
-          case 'b' -> out.append('\b');
-          case 'f' -> out.append('\f');
-          case 'n' -> out.append('\n');
-          case 'r' -> out.append('\r');
-          case 't' -> out.append('\t');
-          case 'u' -> {
-            if (at + 4 > text.length()) throw error("short unicode escape");
-            out.append((char) Integer.parseInt(text.substring(at, at + 4), 16));
-            at += 4;
-          }
-          default -> throw error("bad escape \\" + e);
-        }
-      }
-    }
-
-    private Object literal(String word, Object value) {
-      if (!text.startsWith(word, at)) throw error("unexpected token");
-      at += word.length();
-      return value;
-    }
-
-    private Number number() {
-      int start = at;
-      while (at < text.length() && "+-0123456789.eE".indexOf(text.charAt(at)) >= 0) at++;
-      if (start == at) throw error("unexpected character '" + text.charAt(at) + "'");
-      var token = text.substring(start, at);
-      try {
-        return token.matches("-?\\d+") ? (Number) Long.parseLong(token) : Double.parseDouble(token);
-      } catch (NumberFormatException e) {
-        throw error("bad number " + token);
-      }
-    }
-
-    private void space() {
-      while (at < text.length() && Character.isWhitespace(text.charAt(at))) at++;
-    }
-
-    private boolean peekAt(char c) {
-      return at < text.length() && text.charAt(at) == c;
-    }
-
-    private boolean peek(char c) {
-      if (peekAt(c)) {
-        at++;
-        return true;
-      }
-      return false;
-    }
-
-    private void expect(char c) {
-      if (!peek(c)) throw error("expected '" + c + "'");
-    }
-
-    private IllegalArgumentException error(String message) {
-      return new IllegalArgumentException(message + " at offset " + at);
     }
   }
 }

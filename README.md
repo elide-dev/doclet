@@ -82,6 +82,19 @@ curl -fL "https://maven.elide.dev/dev/elide/elide-doclet/$version/elide-doclet-$
 ```
 
 <details>
+<summary>Verify a GitHub release with SHA256SUMS</summary>
+
+For releases that include a checksum manifest, download the artifacts and verify them in an empty directory.
+The JARs and POMs are also available anonymously from [Elide Maven](https://maven.elide.dev/).
+
+```sh
+gh release download "v$version" -R elide-dev/doclet -p '*.jar' -p '*.pom' -p SHA256SUMS
+sha256sum -c SHA256SUMS
+```
+
+</details>
+
+<details>
 <summary>🔬 Query the generated site</summary>
 
 ```sh
