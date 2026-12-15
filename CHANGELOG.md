@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.8.0](https://github.com/elide-dev/doclet/compare/v0.7.0...v0.8.0) (2026-12-15)
+
+### Documentation sites
+
+* Catalogs inherit module branding and themes. Version and module links have larger touch targets, and search announces result counts and empty results. [#40](https://github.com/elide-dev/doclet/pull/40)
+* Cross-site links use the correct package pages and skip unpublished types. The new `apidocs-links.json` index supports static and Astro URLs even with `--no-model`. Keep it beside `element-list` for offline linking. [#21](https://github.com/elide-dev/doclet/issues/21)
+* Unpaired UTF-16 surrogates in comments no longer prevent documentation generation. [#20](https://github.com/elide-dev/doclet/issues/20)
+
+### Tooling and distribution
+
+* The renderer uses Components 0.8.0 with typed CSS. Renderer refreshes run through Turborepo with strict TypeScript and stylesheet checks. [#39](https://github.com/elide-dev/doclet/pull/39) [#40](https://github.com/elide-dev/doclet/pull/40)
+* The workspace builds with Elide 1.7.0-rc.1. The Kotlin plugin now targets Dokka 2.3.1. [#42](https://github.com/elide-dev/doclet/pull/42)
+* GitHub releases include `SHA256SUMS` for all four JARs and their POMs. The same artifacts are available anonymously from [Elide Maven](https://maven.elide.dev/).
+
 ## [0.7.0](https://github.com/elide-dev/doclet/compare/v0.6.0...v0.7.0) (2026-11-30)
 
 
