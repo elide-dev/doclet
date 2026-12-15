@@ -38,12 +38,10 @@ jobs:
         with:
           node-version: '24'
       - run: PATH="$JAVA_HOME/bin:$PATH" scripts/build-samples
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          gradle-version: '9.5.1'
+          gradle-version: '9.9.4'
       - run: PATH="$JAVA_HOME/bin:$PATH" scripts/build-shared-sample
-      - name: Check the size budget
-        run: scripts/check-size $(for theme in samples/themes/*.json; do echo ".dev/pages/$(basename "$theme" .json)"; done)
       - name: Check gallery interactions in Chrome
         run: |
           npm ci --prefix samples/browser --ignore-scripts

@@ -1,5 +1,6 @@
 amends "elide:project.pkl"
 
+import "elide:Dependencies.pkl" as deps
 import "elide:Jvm.pkl" as Jvm
 
 name = "elide-doclet-dokka-plugin"
@@ -11,12 +12,8 @@ artifacts {
   ["elide-doclet-dokka-plugin"] = new Jvm.Jar {}
 }
 dependencies {
-  maven {
-    packages { core }
-    compileOnly {
-      "org.jetbrains.dokka:dokka-core:2.3.0"
-      "org.jetbrains.dokka:dokka-base:2.3.0"
-      "org.jetbrains.dokka:analysis-kotlin-symbols:2.3.0"
-    }
-  }
+  core
+  deps.compileOnly("maven:org.jetbrains.dokka:dokka-core:2.3.1")
+  deps.compileOnly("maven:org.jetbrains.dokka:dokka-base:2.3.1")
+  deps.compileOnly("maven:org.jetbrains.dokka:analysis-kotlin-symbols:2.3.1")
 }

@@ -8,9 +8,10 @@ format:
 build:
   - 'doclet/**'
   - 'gradle-plugin/**'
+  - 'dokka-plugin/**'
   - 'maven-plugin/**'
   - 'scripts/**'
-  - 'tests/consumer/**'
+  - 'tests/**'
   - 'samples/**'
   - '**/*.java'
   - '**/*.kt'

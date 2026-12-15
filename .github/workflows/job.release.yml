@@ -27,7 +27,7 @@ jobs:
         with:
           disable-sudo: true
           egress-policy: audit
-      - uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5.0.1
+      - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         if: inputs.build_run == ''
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,9 +83,9 @@ jobs:
           java-version: '25'
       - name: Set up Gradle consumer
         if: steps.publish.outputs.tag != ''
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          gradle-version: '9.5.1'
+          gradle-version: '9.9.4'
       - name: Resolve public plugins with empty caches
         if: steps.publish.outputs.tag != ''
         env:

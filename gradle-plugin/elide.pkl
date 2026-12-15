@@ -1,5 +1,6 @@
 amends "elide:project.pkl"
 
+import "elide:Dependencies.pkl" as deps
 import "elide:Jvm.pkl" as Jvm
 
 name = "elide-doclet-gradle-plugin"
@@ -13,10 +14,8 @@ artifacts {
 }
 
 dependencies {
-  maven {
-    packages { core }
-    compileOnly { "dev.gradleplugins:gradle-api:8.11.1" }
-  }
+  core
+  deps.compileOnly("maven:dev.gradleplugins:gradle-api:8.11.1")
 }
 
 // Gradle resolves this marker coordinate for plugins { id("dev.elide.doclet") }.
