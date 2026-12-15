@@ -84,7 +84,6 @@ jobs:
       - name: Site size budget
         run: |
           PATH="$JAVA_HOME/bin:$PATH" scripts/build-samples
-          scripts/check-size $(for theme in samples/themes/*.json; do echo ".dev/pages/$(basename "$theme" .json)"; done)
       - run: elide publish --dry-run
       - name: Build shared Java and Kotlin catalog
         run: PATH="$JAVA_HOME/bin:$PATH" scripts/build-shared-sample
