@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/elide-dev/doclet/compare/v0.7.0...v0.8.0) (2026-12-15)
+
+
+### Features
+
+* support Elide 1.7 builds and Dokka 2.3.1 ([#42](https://github.com/elide-dev/doclet/issues/42)) ([6be4d41](https://github.com/elide-dev/doclet/commit/6be4d4180c294ab1bfd3eaa0536a6ec3267d26e6))
+
 ## [0.7.0](https://github.com/elide-dev/doclet/compare/v0.6.0...v0.7.0) (2026-11-30)
 
 
