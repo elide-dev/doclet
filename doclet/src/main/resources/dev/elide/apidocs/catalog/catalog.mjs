@@ -100,7 +100,7 @@ function scan(dir, visit, prefix = "") {
 }
 
 function segment(id) {
-  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id))
+  if (typeof id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id))
     throw new Error("Invalid catalog path segment: " + id);
   return id;
 }
@@ -277,11 +277,11 @@ function build(manifest, output) {
         const script = read(path.join(m.dir, "assets/search-index.js")).trim();
         const match = /^window\.apidocsSearch\s*=\s*([\s\S]*?);?$/.exec(script);
         if (!match) throw new Error("Unknown search index format: " + m.dir);
-        for (const [label, kind, href, owner, summary] of JSON.parse(
+        for (const [label, kind, href, owner, summary, ...details] of JSON.parse(
           match[1],
         )) {
           if (!m.files.has(href.split("#")[0])) continue;
-          search.push([label, kind, prefix + href, id, owner, summary]);
+          search.push([label, kind, prefix + href, id, owner, summary, ...details]);
         }
         for (const file of m.files) {
           const src = path.join(m.dir, file);
@@ -346,7 +346,7 @@ function build(manifest, output) {
             base + file,
             read(src)
               .replace(
-                '<a class="brand" ',
+                /<a class=(?:"brand"|brand) /,
                 () =>
                   '<a class="brand" aria-label="' +
                   escape(m.model.module.name + " overview") +
@@ -373,12 +373,13 @@ function build(manifest, output) {
           ...search.filter((row) => row[3] !== id),
         ];
         const entries = ranked.map(
-          ([label, kind, href, module, owner, summary]) => [
+          ([label, kind, href, module, owner, summary, ...details]) => [
             label,
             kind,
             path.posix.relative(prefix, href),
             module === id ? owner : module + " · " + owner,
             summary,
+            ...details,
           ],
         );
         write(

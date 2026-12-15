@@ -28,7 +28,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const FLAGS = { "no-markdown": "markdown", "no-llms": "llms", "no-model": "model" };
 
 function args(argv) {
-  const out = { outputs: {} };
+  const out = { outputs: { compact: true } };
   for (let i = 0; i < argv.length; i += 2) {
     const key = argv[i];
     if (key === "--standalone" || key === "--precompress") {

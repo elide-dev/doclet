@@ -133,7 +133,7 @@ Build the experimental bundle in a scratch directory with the same dependencies 
 trial=.dev/compact-renderer-040
 mkdir -p "$trial"
 git -C "$components" archive 84a7ea0c8aedf0fa3ee36a40be6c03afbe542671 | tar -x -C "$trial"
-patch -s -d "$trial" -p1 < scripts/renderer-contracts.patch
+patch -s -d "$trial" -p1 < docs/climb/experiments/renderer-contracts.patch
 patch -s -d "$trial" -p1 < docs/climb/experiments/compact-entry.patch
 (
   cd "$trial"
@@ -608,7 +608,7 @@ The rebuilt site is byte-identical to `.dev/grep-064/codec`. On run 054's record
 
 ### Run 065 · the shaping moved into the renderer
 
-Runs 055 to 064 shaped the renderer's output after the fact: a module called by the runner rewrote the rendered HTML and Markdown with patterns. That was a workaround for a missing checkout. The pinned renderer revision is on `origin/perf/apidocs-size` of `elide-dev/components`; with it fetched, `scripts/update-renderer` rebuilds the bundle byte for byte, and the changes now live in the renderer source through [renderer-contracts.patch](../../scripts/renderer-contracts.patch). The runner is the upstream file again and the post-render module is retired. [Retired module](experiments/post-render/README.md)
+Runs 055 to 064 shaped the renderer's output after the fact: a module called by the runner rewrote the rendered HTML and Markdown with patterns. That was a workaround for a missing checkout. The pinned renderer revision is on `origin/perf/apidocs-size` of `elide-dev/components`; with it fetched, `scripts/update-renderer` rebuilds the bundle byte for byte, and the changes now live in the renderer source through [renderer-contracts.patch](../../docs/climb/experiments/renderer-contracts.patch). The runner is the upstream file again and the post-render module is retired. [Retired module](experiments/post-render/README.md)
 
 - **Markdown writer.** `memberMarkdown` writes each member as one line and no longer builds sections for a later pass to flatten. A parameter or result with no documentation is left to the signature, which removes 42, 419 and 289 "No description." entries from Codec, CommonMark and JCommander. A type in a parameter or result is one code span. `llms-full.txt` is written by the same function and has the same lines. Apart from those entries and the `java` fence tags, every word of the member documentation is still present, and all 1,720 addresses resolve.
 - **HTML serializer.** `render` breaks lines as it serializes each page.

@@ -9,7 +9,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 /**
- * Runs the {@code @elide/apidocs} renderer over a model and writes the site. The doclet and the
+ * Runs the {@code @elide-dev/apidocs} renderer over a model and writes the site. The doclet and the
  * Dokka plugin use only this interface, so how the renderer runs can change without touching them.
  */
 public interface RenderEngine {

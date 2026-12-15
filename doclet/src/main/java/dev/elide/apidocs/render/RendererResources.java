@@ -41,7 +41,7 @@ public final class RendererResources {
           "This build carries no API reference renderer ("
               + PREFIX
               + "render.js is missing); build "
-              + "@elide/apidocs (bun run build in packages/apidocs) before building the tool");
+              + "@elide-dev/apidocs (bun run build in packages/apidocs) before building the tool");
     }
     try {
       switch (marker.getProtocol()) {

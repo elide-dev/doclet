@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+version=$(node -p "require('./package.json').version")
+archive=$(npm pack --silent --ignore-scripts "@elide-dev/code-core@$version")
+integrity='sha512-speyNMKAL/9YflL4/W/EqQTxMORGPi/NkKfsF0yVPhq3rHQ+dQ72Dj70wJnFkwXFG+U9jeZMxD49JzJgqplm1g=='
+if [[ "sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)" != "$integrity" ]]; then
+  echo "Unexpected integrity for @elide-dev/code-core@$version" >&2
+  exit 1
+fi
+tar -xzf "$archive" --strip-components=1 package/dist
