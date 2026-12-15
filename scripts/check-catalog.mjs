@@ -90,7 +90,24 @@ try {
   assert.match(await response.text(), /BuildPlan/);
   browser = await chromium.launch({ channel: "chrome" });
   const page = await browser.newPage();
-  await page.goto(origin + "/latest/index.html");
+  for (const [width, colorScheme] of [[375, "dark"], [1280, "light"]]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ colorScheme });
+    for (const route of ["/", "/latest/changes/v1.html", "/latest/index.html"]) {
+      await page.goto(origin + route);
+      const logo = page.locator(".brand img:visible");
+      assert.equal(await logo.count(), 1, route);
+      assert.ok(await logo.evaluate(img => img.naturalWidth > 0), route);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), route);
+      assert.equal(await page.getByRole("navigation", { name: "Catalog" }).count(), 1);
+    }
+    const query = page.getByRole("searchbox");
+    assert.ok((await query.boundingBox()).height >= 44);
+    await query.fill("no-such-symbol");
+    assert.equal(await page.getByRole("status").innerText(), "No matches");
+    await query.clear();
+    assert.equal(await page.getByRole("status").innerText(), "");
+  }
   await page.locator("#query").fill("Prepare your first build");
   const matches = page.locator("#results a");
   await matches

@@ -204,6 +204,48 @@ class StandardOptionsTest {
   }
 
   @Test
+  void linksToRenderedSiteWithoutModel(@TempDir Path directory) throws Exception {
+    var sdk = directory.resolve("sdk");
+    var library =
+        Javadoc.run(
+            sdk,
+            Map.of(
+                "sdk/Outer.java",
+                """
+                package sdk;
+                public class Outer {
+                  public static class Published {}
+                  /** @hidden */ public static class Hidden {}
+                }
+                """),
+            List.of("--no-model"));
+    assertTrue(library.ok(), library::toString);
+    assertFalse(Files.exists(library.docs().resolve("api.json")));
+    assertTrue(Files.isRegularFile(library.docs().resolve("apidocs-links.json")));
+    var consumer =
+        Javadoc.run(
+            directory.resolve("consumer"),
+            Map.of(
+                "app/Client.java",
+                """
+                package app;
+                /** See {@link sdk}, {@link sdk.Outer.Published} and {@link sdk.Outer.Hidden}. */
+                public class Client {}
+                """),
+            List.of(
+                "--source-path",
+                sdk.resolve("src").toString(),
+                "-linkoffline",
+                "https://sdk.example/",
+                library.docs().toString()));
+    assertTrue(consumer.ok(), consumer::toString);
+    var page = consumer.page("app/Client.html");
+    assertTrue(page.contains("https://sdk.example/sdk/index.html"));
+    assertTrue(page.contains("https://sdk.example/sdk/Outer.Published.html"));
+    assertFalse(page.contains("Outer.Hidden.html"));
+  }
+
+  @Test
   void docletLinksOverHttp(@TempDir Path directory) throws Exception {
     var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
     for (var file :
