@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/elide-dev/doclet/compare/v0.9.0...v0.10.0) (2026-12-18)
+
+
+### Features
+
+* adopt Components 0.10.0 and the API catalog search Web Component ([#47](https://github.com/elide-dev/doclet/issues/47)) ([d62bd28](https://github.com/elide-dev/doclet/commit/d62bd2872071cb40bb837951c3930a289bdaeaec))
+
 ## [0.9.0](https://github.com/elide-dev/doclet/compare/v0.8.0...v0.9.0) (2026-12-18)
 
 ### Generated documentation
