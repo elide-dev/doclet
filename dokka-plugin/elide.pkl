@@ -4,7 +4,7 @@ import "elide:Dependencies.pkl" as deps
 import "elide:Jvm.pkl" as Jvm
 
 name = "elide-doclet-dokka-plugin"
-version = "0.8.0" // x-release-please-version
+version = "0.9.0" // x-release-please-version
 local core = project("elide-doclet")
 
 jvm { java { release = 17 } }

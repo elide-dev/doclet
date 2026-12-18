@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/elide-dev/doclet/compare/v0.8.0...v0.9.0) (2026-12-18)
+
+
+### Features
+
+* show JVM targets in type headers and refresh typography with Components 0.9.1 ([#45](https://github.com/elide-dev/doclet/issues/45)) ([b84c393](https://github.com/elide-dev/doclet/commit/b84c393368ecd65a3a4ce12a6712b7224d4a4436))
+
 ## [0.8.0](https://github.com/elide-dev/doclet/compare/v0.7.0...v0.8.0) (2026-12-15)
 
 ### Documentation sites
