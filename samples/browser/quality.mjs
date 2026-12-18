@@ -168,7 +168,28 @@ try {
     .locator("main")
     .getByRole("link", { name: "BuildPlan.defaults", exact: true })
     .click();
-  assert.ok(await page.locator('[id="defaults(java.lang.String)"]').count());
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+  const member = page.locator("details.member", {
+    has: page.locator('[id="defaults(java.lang.String)"]'),
+  });
+  if (!(await member.evaluate(details => details.open))) {
+    await member.locator("summary").click();
+  }
+  await member.locator("header button[data-copy-link]").click();
+  await member.locator("button[data-copy-link][data-copied]").waitFor();
+  const { text, html } = await page.evaluate(async () => {
+    const [item] = await navigator.clipboard.read();
+    return {
+      text: await (await item.getType("text/plain")).text(),
+      html: await (await item.getType("text/html")).text(),
+    };
+  });
+  assert.ok(text.endsWith("/example/runtime/BuildPlan.html#defaults(java.lang.String)"), text);
+  assert.ok(html.includes('data-apidocs-symbol="apidocs-symbol/1"'));
+  assert.ok(html.includes('data-name="example.runtime.BuildPlan#defaults(java.lang.String)"'));
+  await page.locator(".page-name button[data-copy-link]").click();
+  await page.locator(".page-name button[data-copy-link][data-copied]").waitFor();
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /\/example\/runtime\/BuildPlan\.html$/);
   await page.locator("[data-search] input").fill("Greeter");
   await page
     .locator("[data-search] a")
