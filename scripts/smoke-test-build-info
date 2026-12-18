@@ -127,8 +127,8 @@ def includes(path, *needles):
         assert needle in content, (path, needle)
 
 includes('index.html', 'build-info/native-image.html', 'build-info/jvm-artifacts.html', 'build-info/attachments.html')
-includes('example/Widget.Nested.html', 'bytecode 52.0', 'bytecode 61.0', '../build-info/jvm-artifacts.html#artifact-1')
-includes('example/Widget.Nested.md', 'bytecode 52.0', 'bytecode 61.0')
+includes('example/Widget.Nested.html', 'type-release', '>8</span>', 'bytecode 52.0', 'bytecode 61.0', '../build-info/jvm-artifacts.html')
+includes('example/Widget.Nested.md', 'bytecode 52.0', 'bytecode 61.0', '../build-info/jvm-artifacts.html#artifact-1')
 includes('build-info/native-image.html', 'Reflection', 'typeReached', 'JavaArgs', '-Xmx1g', 'Automatic feature service providers',
          'Native Image features', '../example/Widget.Nested.html', 'jvm-artifacts.html#artifact-1', 'Native Image report',
          '<template><iframe', 'Open full report', 'previews/report-3.html')

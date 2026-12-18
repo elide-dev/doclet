@@ -2,16 +2,14 @@
 # Rebuild the standalone renderer from its pinned components source and lockfile.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# elide-dev/components v0.8.0
-revision=fa3d9b56c7d7acada41845c52ead650607e13cb7
+# elide-dev/components v0.9.1
+revision=d5f61b5fd388ba0f4ae12d93102e4e5fa0b66063
 root="$PWD"
 resources="$root/doclet/src/main/resources"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 git -C "$1" archive "$revision" | tar -x -C "$work"
 cd "$work"
-# Drop this backport with the first release containing elide-dev/components#193.
-git apply "$root/scripts/catalog-sizing.patch"
 bun install --frozen-lockfile --ignore-scripts
 bun run styles:check
 # Keep code-core in Turbo's dependency graph, using the verified npm dist as its build output.
@@ -41,6 +39,6 @@ rsync -a --delete "$dist/assets/" "$target/assets/"
 rsync -a --delete --exclude=takumi.txt "$dist/social/" "$target/social/"
 cp "$dist/catalog.mjs" "$target/../catalog/"
 cp "$dist/social/takumi.txt" "$resources/META-INF/licenses/"
-for package in preact preact-render-to-string @fontsource-variable/jetbrains-mono; do
+for package in preact preact-render-to-string @fontsource-variable/jetbrains-mono @fontsource-variable/inter @fontsource-variable/instrument-sans; do
   cp "packages/apidocs/node_modules/$package/LICENSE" "$resources/META-INF/licenses/${package##*/}.txt"
 done

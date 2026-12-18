@@ -73,8 +73,9 @@ javadoc -doclet dev.elide.doclet.ElideDoclet -docletpath tools/elide-doclet.jar 
   available as a ZIP download.
 - **JVM artifacts** reads an explicit list of JARs, JMODs, or class directories. It shows JPMS
   descriptors and multi-release JAR roots, including whether the manifest enables them.
-  A type page links to each matching artifact and shows the class-file version from its header,
-  including per-release versions and the preview marker when present.
+  The HTML type header shows the lowest Java release targeted by the matching class files.
+  Hover over the release number for each artifact’s bytecode version, multi-release entry and
+  preview status. The Markdown page lists these details with direct links to the artifacts.
 - **Attachments** links to SBOMs, Native Image reports, JUnit XML, coverage reports, or any other
   file supplied as a lowercase kind and path. JUnit XML, JaCoCo XML, and Cobertura XML show
   totals when available. Each download is a ZIP containing the original file, so HTML reports
@@ -116,7 +117,7 @@ Without a theme the site uses the neutral built-in look. Pass `--theme` with a t
 | Built-in theme | Look |
 | --- | --- |
 | `graalvm` | GraalVM logo, favicon and colors, with no footer text or links |
-| `elide` | Elide's colors, JetBrains Mono, logo and mark, and footer links to elide.dev and elide.help ([company and library brands](#company-and-library-brands)) |
+| `elide` | Elide's colors, Inter, Instrument Sans, JetBrains Mono, logo and mark, and footer links to elide.dev and elide.help ([company and library brands](#company-and-library-brands)) |
 | `neutral` | The default look, named |
 
 | Entry point | Theme |
@@ -203,13 +204,13 @@ The default theme uses the library name. Supply a JSON theme to change the heade
 | Gradle | Set `elideDoclet.theme=docs/theme.json` in `gradle.properties` |
 | Maven | Add `<configuration><theme>${project.basedir}/docs/theme.json</theme></configuration>` to the plugin |
 
-For a logo, set `logo.light` and `logo.dark` to SVG markup and `logo.alt` to its accessible name. Set `baseUrl` to generate canonical URLs and a sitemap. The renderer accepts the complete [theme definition](https://github.com/elide-dev/components/blob/fa3d9b56c7d7acada41845c52ead650607e13cb7/packages/apidocs/src/theme.ts).
+For a logo, set `logo.light` and `logo.dark` to SVG markup and `logo.alt` to its accessible name. Set `baseUrl` to generate canonical URLs and a sitemap. The renderer accepts the complete [theme definition](https://github.com/elide-dev/components/blob/d5f61b5fd388ba0f4ae12d93102e4e5fa0b66063/packages/apidocs/src/theme.ts).
 
 ### Company and library brands
 
 A theme can name two brands. `company` is the maker of many libraries: its `name`, `logo`, square `mark` and `url`. `library` is one library's own `name`, `logo` and `mark`. Without a library brand, pages carry the company's logo and use its mark as the favicon. With one, the top bar shows the company's mark, linked to the company's `url`, then the library's logo and name, and the library's mark becomes the favicon. A logo or mark may be SVG markup or the path of an `.svg` file, relative to the theme file.
 
-The `elide` preset is Elide's company brand: Elide's colors, JetBrains Mono, the Elide lockup and mark, and footer links to elide.dev and elide.help. Pass `--theme elide` (Gradle `elideDoclet.theme=elide`, Maven `<theme>elide</theme>`) to use it as is, or extend it for one of Elide's libraries:
+The `elide` preset is Elide's company brand: Elide's colors, Inter, Instrument Sans, JetBrains Mono, the Elide lockup and mark, and footer links to elide.dev and elide.help. Pass `--theme elide` (Gradle `elideDoclet.theme=elide`, Maven `<theme>elide</theme>`) to use it as is, or extend it for one of Elide's libraries:
 
 ```json
 {
@@ -232,7 +233,7 @@ Cards are drawn during the build, without a browser, by [Takumi](https://github.
 
 ### Fonts
 
-A theme may ship font files (`fonts`, as the `elide` preset ships JetBrains Mono) or load families from a font service with `fontStylesheets`, such as Google Fonts:
+A theme may ship font files (`fonts`, as the `elide` preset ships Inter, Instrument Sans and JetBrains Mono) or load families from a font service with `fontStylesheets`, such as Google Fonts:
 
 ```json
 {
@@ -322,7 +323,7 @@ The shared model and `DocumentationSite.write` have no Javadoc dependencies. Ano
 
 To refresh it, run `scripts/update-renderer /path/to/components` with a checkout containing the pinned release. The script builds the private `@elide-dev/apidocs` workspace from source and verifies the matching `@elide-dev/code-core` npm archive before bundling search. When updating the release, refresh the archive checksum with `npm view @elide-dev/code-core@VERSION dist.integrity`.
 
-The renderer uses Components v0.8.0 with the [logical sizing fix for catalog search](https://github.com/elide-dev/components/pull/193). Remove `scripts/catalog-sizing.patch` and its application when the pinned release includes that change.
+The renderer uses [Components v0.9.1](https://github.com/elide-dev/components/releases/tag/v0.9.1), which includes logical sizing for catalog search and metric-matched fallback fonts for Inter and Instrument Sans.
 
 The refresh checks generated CSS classes and their use in markup with `bun run styles:check`. Turborepo runs strict TypeScript checks, React Doctor and the renderer build. Catalog and unused CSS tests run before copying the distribution.
 
