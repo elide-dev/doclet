@@ -2,7 +2,7 @@
 set -euo pipefail
 version=$(node -p "require('./package.json').version")
 archive=$(npm pack --silent --ignore-scripts "@elide-dev/code-core@$version")
-integrity='sha512-JSMP6arJzcswmaFPiz/GIZNRWJLMfXcEqSLmfOh7IDQgIXQqkrdu32u3AvQoHp/FVhaAwjpbStrCBRBPa3L/UA=='
+integrity='sha512-b7x4zvR/25BZNxxg2WIgBXqlnJ+oYL+Us9eRMj/KJMUn7kEX4asp+H6rZQdhz8zwaKsPY5QIdfJ/ArPJZd2osg=='
 if [[ "sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)" != "$integrity" ]]; then
   echo "Unexpected integrity for @elide-dev/code-core@$version" >&2
   exit 1

@@ -180,6 +180,8 @@ java -cp elide-doclet.jar dev.elide.apidocs.render.Catalog serve build/reference
 
 Build into a new output directory, then publish its contents to any static host. The catalog offers version and module navigation, cross-module guide and API search, a `latest/` copy of the selected release, and API changes against each older release. Version links preserve the current page when it exists. The optional loopback HTTP server serves standalone sites too. Request an HTML URL with `Accept: text/markdown` to receive its Markdown twin, or use the explicit `.md` URL on GitHub Pages.
 
+On a version's module list, press `/` to search across modules. Use the arrow keys to select a result, Enter to follow it and Escape to clear the query. Search ranks exact names ahead of partial matches. The catalog bundles the search element locally, so it also works over `file:` URLs.
+
 A guide suite is a directory of Markdown files using the same title and first-paragraph summary format as module guides. In a suite, write links as `[label](api/<module>/<declaration-id>)`. Kotlin types also accept their qualified name. The catalog validates links against that version’s Java and Kotlin models, adds backlinks on the declaration pages, and makes all suites and modules searchable from the reference search box. Keep drafts under a `drafts/` directory. Set `"includeDrafts": true` on a preview version to include them. [Shared Java and Kotlin sample](https://elide-dev.github.io/doclet/catalog/latest/guides/handbook/guides/runtime-greetings.html)
 
 ## Branding
@@ -204,7 +206,7 @@ The default theme uses the library name. Supply a JSON theme to change the heade
 | Gradle | Set `elideDoclet.theme=docs/theme.json` in `gradle.properties` |
 | Maven | Add `<configuration><theme>${project.basedir}/docs/theme.json</theme></configuration>` to the plugin |
 
-For a logo, set `logo.light` and `logo.dark` to SVG markup and `logo.alt` to its accessible name. Set `baseUrl` to generate canonical URLs and a sitemap. The renderer accepts the complete [theme definition](https://github.com/elide-dev/components/blob/d5f61b5fd388ba0f4ae12d93102e4e5fa0b66063/packages/apidocs/src/theme.ts).
+For a logo, set `logo.light` and `logo.dark` to SVG markup and `logo.alt` to its accessible name. Set `baseUrl` to generate canonical URLs and a sitemap. The renderer accepts the complete [theme definition](https://github.com/elide-dev/components/blob/30e6c8710cdec54a71f007055fa283c39fc62f05/packages/apidocs/src/theme.ts).
 
 ### Company and library brands
 
@@ -225,11 +227,15 @@ The `elide` preset is Elide's company brand: Elide's colors, Inter, Instrument S
 
 Leave `logo.alt` empty when the library's name follows the logo, so screen readers do not hear it twice.
 
+### Symbol links
+
+Use **Link** on a package, type or member to copy its URL. For an overloaded method the URL includes the parameter types. Browsers with rich clipboard support also copy an HTML link with `data-apidocs-symbol="apidocs-symbol/1"`, the qualified name and the declaration kind. Plain-text destinations receive the URL.
+
 ### Link previews
 
-With `baseUrl` set, the overview and each guide, package and type page get their own link-preview card: a 1200 by 630 PNG at `social/<page>.png`, which the page's `og:image` names. A card shows the page's kind as the navigator's glyph, its name, its declaration in the theme's syntax colors and its summary, in the theme's colors, with its accent as the card's one bold field. Members share their type's card, since an anchor does not change the URL a preview fetches. Index pages use the theme's `socialImage`.
+With `baseUrl` set, the overview and each guide, package and type page get a 1200 by 630 PNG at `social/<page>.png`, named by the page's `og:image`. The overview shows package, type and member counts. Type cards break members down by kind and show release or deprecation information when available. Members share their type's card. Index pages use the theme's `socialImage`.
 
-Cards are drawn during the build, without a browser, by [Takumi](https://github.com/kane50613/takumi)'s WebAssembly renderer, which the doclet carries. Commons Codec's 118 cards take under a second, at 23 to 33 KB each. The `elide` preset draws them on its dark colors; another theme can pick with `"socialCard": { "scheme": "dark" }`, or turn them off with `"socialCard": false`.
+The bundled [Takumi](https://github.com/kane50613/takumi) WebAssembly renderer draws cards during the build without a browser. Cards default to light. Set `"socialCard": { "scheme": "dark" }` for dark cards or `"socialCard": false` to disable them.
 
 ### Fonts
 
@@ -323,7 +329,7 @@ The shared model and `DocumentationSite.write` have no Javadoc dependencies. Ano
 
 To refresh it, run `scripts/update-renderer /path/to/components` with a checkout containing the pinned release. The script builds the private `@elide-dev/apidocs` workspace from source and verifies the matching `@elide-dev/code-core` npm archive before bundling search. When updating the release, refresh the archive checksum with `npm view @elide-dev/code-core@VERSION dist.integrity`.
 
-The renderer uses [Components v0.9.1](https://github.com/elide-dev/components/releases/tag/v0.9.1), which includes logical sizing for catalog search and metric-matched fallback fonts for Inter and Instrument Sans.
+The renderer uses [Components v0.10.0](https://github.com/elide-dev/components/releases/tag/v0.10.0). The refresh applies `scripts/catalog-elements.patch` ([Components PR #212](https://github.com/elide-dev/components/pull/212)) to connect the release's `eld-docs-catalog-search` Web Component to the standalone catalog. Its controls and results live in Shadow DOM. API articles and module links remain readable without JavaScript.
 
 The refresh checks generated CSS classes and their use in markup with `bun run styles:check`. Turborepo runs strict TypeScript checks, React Doctor and the renderer build. Catalog and unused CSS tests run before copying the distribution.
 

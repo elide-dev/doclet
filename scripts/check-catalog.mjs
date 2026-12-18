@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
+import { pathToFileURL } from "node:url";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { chromium } from "../samples/browser/node_modules/playwright-core/index.mjs";
@@ -101,19 +102,28 @@ try {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), route);
       assert.equal(await page.getByRole("navigation", { name: "Catalog" }).count(), 1);
     }
-    const query = page.getByRole("searchbox");
+    const query = page.getByRole("combobox", { name: "Search all modules" });
     assert.ok((await query.boundingBox()).height >= 44);
     await query.fill("no-such-symbol");
     assert.equal(await page.getByRole("status").innerText(), "No matches");
-    await query.clear();
-    assert.equal(await page.getByRole("status").innerText(), "");
+    await query.press("Escape");
+    assert.equal(await query.inputValue(), "");
+    assert.equal(await page.getByRole("status").count(), 0);
   }
-  await page.locator("#query").fill("Prepare your first build");
-  const matches = page.locator("#results a");
+  const query = page.getByRole("combobox", { name: "Search all modules" });
+  await query.blur();
+  await page.keyboard.press("/");
+  assert.ok(await query.evaluate(input => input.matches(":focus")));
+  await query.fill("Prepare your first build");
+  const matches = page.getByRole("option");
   await matches
-    .filter({ hasText: "tools · Prepare your first build" })
+    .filter({ hasText: /Prepare your first build.*tools/is })
     .first()
     .waitFor();
+  const selected = page.getByRole("option", { selected: true });
+  const target = new URL(await selected.getAttribute("href"), page.url());
+  await query.press("Enter");
+  await page.waitForURL(target.href);
   await page.goto(typeURL);
   await page.locator(".catalog-menu summary").click();
   await page.locator(".catalog-menu").getByText("v1", { exact: true }).click();
@@ -121,6 +131,13 @@ try {
     new URL(page.url()).pathname,
     "/v1/api/core/example/runtime/BuildPlan.html",
   );
+  await page.goto(pathToFileURL(path.join(out, "latest/index.html")).href);
+  await query.fill("BuildPlan");
+  assert.equal(await selected.locator("code").innerText(), "BuildPlan");
+  await query.press("ArrowDown");
+  assert.equal(await query.getAttribute("aria-activedescendant"), "row-1");
+  await query.press("ArrowUp");
+  assert.equal(await query.getAttribute("aria-activedescendant"), "row-0");
 } finally {
   if (browser) await browser.close();
   server?.kill();

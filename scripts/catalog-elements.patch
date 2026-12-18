@@ -1,0 +1,194 @@
+diff --git a/bun.lock b/bun.lock
+index 20e1495..9f2cd3a 100644
+--- a/bun.lock
++++ b/bun.lock
+@@ -169,6 +169,7 @@
+       "dependencies": {
+         "@elide-dev/brand": "workspace:*",
+         "@elide-dev/code-core": "workspace:*",
++        "@elide-dev/elements": "workspace:*",
+         "@elide-dev/tokens": "workspace:*",
+         "@fontsource-variable/geist": "^5.3.1",
+         "@fontsource-variable/google-sans-flex": "^5.3.5",
+@@ -245,7 +246,7 @@
+     },
+     "packages/code-core": {
+       "name": "@elide-dev/code-core",
+-      "version": "0.9.1",
++      "version": "0.10.0",
+       "devDependencies": {
+         "@types/bun": "^1.3.0",
+         "typescript": "^7.0.2",
+@@ -253,7 +254,7 @@
+     },
+     "packages/elements": {
+       "name": "@elide-dev/elements",
+-      "version": "0.9.1",
++      "version": "0.10.0",
+       "dependencies": {
+         "@elide-dev/code-core": "workspace:*",
+         "@lit-labs/ssr": "4.1.0",
+@@ -318,7 +319,7 @@
+     },
+     "packages/ui": {
+       "name": "@elide-dev/components",
+-      "version": "0.9.1",
++      "version": "0.10.0",
+       "dependencies": {
+         "@base-ui/react": "1.9.0",
+         "@elide-dev/code-core": "workspace:*",
+diff --git a/packages/apidocs/package.json b/packages/apidocs/package.json
+index 9fddc69..ecbd508 100644
+--- a/packages/apidocs/package.json
++++ b/packages/apidocs/package.json
+@@ -44,6 +44,7 @@
+   "dependencies": {
+     "@elide-dev/brand": "workspace:*",
+     "@elide-dev/code-core": "workspace:*",
++    "@elide-dev/elements": "workspace:*",
+     "@elide-dev/tokens": "workspace:*",
+     "@fontsource-variable/geist": "^5.3.1",
+     "@fontsource-variable/google-sans-flex": "^5.3.5",
+diff --git a/packages/apidocs/scripts/assets.ts b/packages/apidocs/scripts/assets.ts
+index fe8c28b..354ead9 100644
+--- a/packages/apidocs/scripts/assets.ts
++++ b/packages/apidocs/scripts/assets.ts
+@@ -35,5 +35,9 @@ const takumi = await Bun.build({ entrypoints: [pkg("src/social-takumi.ts")], tar
+ if (!takumi.success) throw new AggregateError(takumi.logs, "bundling src/social-takumi.ts failed");
+ writeFileSync(pkg("dist/social/takumi.mjs"), await takumi.outputs[0]!.text());
+ copyFileSync(require.resolve("@takumi-rs/wasm/takumi_wasm_bg.wasm"), pkg("dist/social/takumi.wasm"));
+-copyFileSync(pkg("src/catalog.mjs"), pkg("dist/catalog.mjs"));
++// Keep the catalog CLI self-contained for hosts that extract just this file.
++const client = await Bun.build({ entrypoints: [pkg("src/catalog-search.ts")], target: "browser", format: "iife", minify: true });
++if (!client.success) throw new AggregateError(client.logs, "bundling src/catalog-search.ts failed");
++writeFileSync(pkg("dist/catalog.mjs"),
++  "const catalogClient = " + JSON.stringify(await client.outputs[0]!.text()) + ";\n" + readFileSync(pkg("src/catalog.mjs"), "utf8"));
+ copyFileSync(pkg("takumi.txt"), pkg("dist/social/takumi.txt"));
+diff --git a/packages/apidocs/src/catalog-search.ts b/packages/apidocs/src/catalog-search.ts
+new file mode 100644
+index 0000000..7259c95
+--- /dev/null
++++ b/packages/apidocs/src/catalog-search.ts
+@@ -0,0 +1,10 @@
++import { defineDocsCatalogSearch } from "@elide-dev/elements/docs-catalog-search";
++
++type Row = [label: string, kind: string, href: string, module: string, owner: string, summary: string, details?: string];
++declare const catalogSearch: Row[];
++
++defineDocsCatalogSearch();
++const search = document.querySelector("eld-docs-catalog-search")!;
++search.entries = catalogSearch.map(([label, kind, href, module, owner, summary, details]) => ({
++  label, kind, href, module, owner, summary, ...(details ? { details } : {}),
++}));
+diff --git a/packages/apidocs/src/catalog.mjs b/packages/apidocs/src/catalog.mjs
+index 916e332..64edfb6 100644
+--- a/packages/apidocs/src/catalog.mjs
++++ b/packages/apidocs/src/catalog.mjs
+@@ -38,11 +38,11 @@ function catalogPage(version, prefix, title, content) {
+   const footer = `<footer><nav aria-label="Catalog">${link(prefix + "../index.html", "All versions")}${link(prefix + "index.html", "Modules · " + version.id)}</nav></footer>`;
+   const style = (themed ? "" : "body{font:1rem/1.6 system-ui;color-scheme:light dark}") +
+     "main,footer{box-sizing:border-box;max-inline-size:60rem;margin:2rem auto;padding:0 1rem;overflow-wrap:anywhere}footer nav{padding-block-start:1rem;border-block-start:1px solid var(--apidocs-rule,currentColor)}" +
+-    "nav{display:flex;gap:1rem;flex-wrap:wrap}input{font:inherit;color:inherit;background:var(--apidocs-surface,Canvas);border:1px solid var(--apidocs-rule-strong,currentColor);border-radius:var(--apidocs-radius,0);padding:.4rem;max-inline-size:100%}pre{white-space:pre-wrap}" +
++    "nav{display:flex;gap:1rem;flex-wrap:wrap}eld-docs-catalog-search::part(input){font:inherit;color:inherit;background:var(--apidocs-surface,Canvas);border:1px solid var(--apidocs-rule-strong,currentColor);border-radius:var(--apidocs-radius,0);padding:.4rem;max-inline-size:100%}pre{white-space:pre-wrap}" +
+     ".destinations{padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr));gap:.75rem}" +
+     ".destinations li{margin:0}.destinations a{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem;border:1px solid var(--apidocs-rule-strong,currentColor);border-radius:var(--apidocs-radius,0);background:var(--apidocs-surface,Canvas);font-weight:600}" +
+     ".destinations a::after{content:'→' / '';flex:none}.destinations a:is(:hover,:focus-visible){border-color:currentColor;background:var(--apidocs-accent-soft,Canvas)}" +
+-    "label,input{display:block}input{box-sizing:border-box;inline-size:100%;margin-block-start:.5rem;min-block-size:44px}#status{color:var(--apidocs-muted,inherit)}" +
++    "eld-docs-catalog-search:not(:defined){display:none}eld-docs-catalog-search{--eld-doc-link:var(--apidocs-link,LinkText);margin-block:1rem}eld-docs-catalog-search::part(input){box-sizing:border-box;inline-size:100%;margin-block-start:.5rem;min-block-size:44px}" +
+     ".brand img{max-inline-size:50vw;object-fit:contain}main li{margin-block:.4rem}";
+   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title>${styles}${icon}<style>${style}</style></head><body>${header}<main><h1>${escape(title)}</h1>${content}</main>${footer}</body></html>`;
+ }
+@@ -434,7 +434,7 @@ function build(manifest, output) {
+       }
+       write(
+         v.id + "/search.js",
+-        "window.catalogSearch=" + JSON.stringify(search) + ";",
++        "const catalogSearch=" + JSON.stringify(search) + ";\n" + catalogClient,
+       );
+       write(
+         v.id + "/index.html",
+@@ -444,11 +444,9 @@ function build(manifest, output) {
+           v.id,
+           link("../index.html", "All versions") +
+             list(moduleLinks, true) +
+-            '<label>Search all modules <input type="search" id="query" aria-controls="results"></label><p id="status" role="status"></p><ul id="results"></ul>' +
++            '<eld-docs-catalog-search label="Search all modules" placeholder="Search all modules (/)" empty="No matches" shortcut></eld-docs-catalog-search>' +
+             comparisons.join(" · ") +
+-            '<script src="search.js"></script><script>' +
+-            searchClient.toString() +
+-            ";searchClient();</script>",
++            '<script src="search.js"></script>',
+         ),
+       );
+     }
+@@ -462,41 +460,6 @@ function build(manifest, output) {
+   }
+ }
+ 
+-function searchClient() {
+-  const input = document.querySelector("#query"),
+-    results = document.querySelector("#results"),
+-    status = document.querySelector("#status");
+-  input.addEventListener("input", () => {
+-    results.replaceChildren();
+-    status.textContent = "";
+-    const q = input.value.toLowerCase().trim();
+-    if (!q) return;
+-    for (const [
+-      label,
+-      kind,
+-      href,
+-      module,
+-      owner,
+-      summary,
+-    ] of window.catalogSearch) {
+-      if (![label, module, owner, summary].join(" ").toLowerCase().includes(q))
+-        continue;
+-      const item = document.createElement("li"),
+-        a = document.createElement("a");
+-      a.href = href;
+-      a.textContent = module + " · " + label + " (" + kind + ")";
+-      item.append(a);
+-      results.append(item);
+-      if (results.childElementCount === 100) {
+-        status.textContent = "Showing the first 100 matches";
+-        return;
+-      }
+-    }
+-    const count = results.childElementCount;
+-    status.textContent = count === 0 ? "No matches" : count === 1 ? "1 match" : count + " matches";
+-  });
+-}
+-
+ function serve(directory, port) {
+   const root = fs.realpathSync(directory);
+   const mime = {
+diff --git a/packages/apidocs/test/doclet.test.ts b/packages/apidocs/test/doclet.test.ts
+index 4798399..4d63c31 100644
+--- a/packages/apidocs/test/doclet.test.ts
++++ b/packages/apidocs/test/doclet.test.ts
+@@ -71,7 +71,8 @@ test("catalog combines local search with sibling modules and compares versions",
+       expect(html).toContain(`href="${prefix}api/core/assets/theme.css"`);
+       expect(html).not.toMatch(/(?:\{|;)(?:min-|max-)?(?:width|height):/);
+     }
+-    expect(read("index.html")).toContain('id="status" role="status"');
++    expect(read("index.html")).toContain('<eld-docs-catalog-search label="Search all modules"');
++    expect(read("search.js")).toContain("eld-docs-catalog-search");
+     expect(read("../index.html")).toContain("Latest · v2");
+     expect(read("changes/v1.html")).toContain("Added module sdk");
+     expect(read("api/core/index.html")).toContain("Versions and modules");
+diff --git a/packages/elements/src/doclet.ts b/packages/elements/src/doclet.ts
+index 70f458e..b062f21 100644
+--- a/packages/elements/src/doclet.ts
++++ b/packages/elements/src/doclet.ts
+@@ -64,7 +64,9 @@ export abstract class DocletElement extends LitElement {
+     iframe { width:100%; height:24rem; border:none; }
+     input { width:100%; font:inherit; }
+     [role=listbox] { overflow:auto; max-height:50vh; }
+-    [role=option] { display:block; padding:.6rem; }
++    [role=option] { display:block; padding:.6rem; color:inherit; text-decoration:none; }
++    [role=option] code { color:var(--eld-doc-link, var(--primary-emphasis, LinkText)); }
++    [role=option]:is(:hover, [aria-selected=true]) code { text-decoration:underline; text-underline-offset:.2em; }
+     [aria-selected=true] { background:color-mix(in srgb,currentColor 12%,transparent); }
+     small { display:block; }
+     .sr { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }

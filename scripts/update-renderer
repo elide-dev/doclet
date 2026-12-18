@@ -2,14 +2,15 @@
 # Rebuild the standalone renderer from its pinned components source and lockfile.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# elide-dev/components v0.9.1
-revision=d5f61b5fd388ba0f4ae12d93102e4e5fa0b66063
+# elide-dev/components v0.10.0
+revision=30e6c8710cdec54a71f007055fa283c39fc62f05
 root="$PWD"
 resources="$root/doclet/src/main/resources"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 git -C "$1" archive "$revision" | tar -x -C "$work"
 cd "$work"
+git apply "$root/scripts/catalog-elements.patch"
 bun install --frozen-lockfile --ignore-scripts
 bun run styles:check
 # Keep code-core in Turbo's dependency graph, using the verified npm dist as its build output.
@@ -28,7 +29,7 @@ if [[ -n "${BUILD_LEASE_TOKEN:-}" ]]; then
 fi
 unset BUILD_LEASE_TOKEN
 node_modules/.bin/turbo run build lint --filter=@elide-dev/apidocs --cache="$cache" --cache-dir="$cache_dir"
-(cd packages/apidocs && bun test test/dead-css.test.ts test/doclet.test.ts)
+(cd packages/apidocs && bun test test/dead-css.test.ts test/doclet.test.ts test/social.test.ts test/symbol-link.test.ts)
 dist=packages/apidocs/dist
 target="$resources/dev/elide/apidocs/renderer"
 mkdir -p "$target"
@@ -39,6 +40,10 @@ rsync -a --delete "$dist/assets/" "$target/assets/"
 rsync -a --delete --exclude=takumi.txt "$dist/social/" "$target/social/"
 cp "$dist/catalog.mjs" "$target/../catalog/"
 cp "$dist/social/takumi.txt" "$resources/META-INF/licenses/"
-for package in preact preact-render-to-string @fontsource-variable/jetbrains-mono @fontsource-variable/inter @fontsource-variable/instrument-sans; do
+for package in preact preact-render-to-string @fontsource-variable/{jetbrains-mono,inter,instrument-sans,geist,google-sans-flex}; do
   cp "packages/apidocs/node_modules/$package/LICENSE" "$resources/META-INF/licenses/${package##*/}.txt"
+done
+lit=$(realpath packages/elements/node_modules/lit)
+for package in lit lit-html; do
+  cp "$lit/../$package/LICENSE" "$resources/META-INF/licenses/$package.txt"
 done
