@@ -28,6 +28,14 @@ try {
     await card.waitFor({ state: "hidden" });
   }
   await selectTheme("elide");
+  // A fallback can look correct even when the JAR omitted a bundled font.
+  for (const font of ['16px "Inter Variable"', 'italic 16px "Inter Variable"', '16px "Instrument Sans Variable"']) {
+    const loaded = await docs.locator("body").evaluate(async (body, font) => {
+      const faces = await body.ownerDocument.fonts.load(font, "Elide");
+      return faces.some(face => face.status === "loaded");
+    }, font);
+    assert.ok(loaded, font);
+  }
   const search = docs.locator("[data-search] input");
   await search.fill("BuildStep");
   await docs.locator("#apidocs-result-0").waitFor();

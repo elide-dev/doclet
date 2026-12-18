@@ -133,11 +133,18 @@ class BuildInformationTest {
     assertFalse(artifacts.contains("META-INF/versions/8/"));
     assertIncludes(
         run.page("example/Widget.Nested.html"),
-        "bytecode 55.0",
-        "bytecode 61.0",
-        "jvm-artifacts.html#artifact-1");
+        "type-release",
+        "Java 11 · bytecode 55.0 in widgets.jar",
+        "Java 17 · bytecode 61.0 in widgets.jar (Java 17 entry)",
+        ">11</span>",
+        "build-info/jvm-artifacts.html");
+    assertIncludes(run.page("example/Widget.Nested.md"), "jvm-artifacts.html#artifact-1");
     assertIncludes(
         run.page("example/Widget.html"),
+        "bytecode 55.0 in widgets.jmod",
+        "bytecode 55.0 in classes");
+    assertIncludes(
+        run.page("example/Widget.md"),
         "jvm-artifacts.html#artifact-3",
         "jvm-artifacts.html#artifact-4");
     assertIncludes(run.page("guides/usage.html"), "Use a widget.");

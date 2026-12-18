@@ -1,9 +1,0 @@
-diff --git a/packages/apidocs/src/catalog.mjs b/packages/apidocs/src/catalog.mjs
-index a8e0588..916e332 100644
---- a/packages/apidocs/src/catalog.mjs
-+++ b/packages/apidocs/src/catalog.mjs
-@@ -44,3 +44,3 @@ function catalogPage(version, prefix, title, content) {
-     ".destinations a::after{content:'→' / '';flex:none}.destinations a:is(:hover,:focus-visible){border-color:currentColor;background:var(--apidocs-accent-soft,Canvas)}" +
--    "label,input{display:block}input{box-sizing:border-box;width:100%;margin-block-start:.5rem;min-height:44px}#status{color:var(--apidocs-muted,inherit)}" +
-+    "label,input{display:block}input{box-sizing:border-box;inline-size:100%;margin-block-start:.5rem;min-block-size:44px}#status{color:var(--apidocs-muted,inherit)}" +
-     ".brand img{max-inline-size:50vw;object-fit:contain}main li{margin-block:.4rem}";
