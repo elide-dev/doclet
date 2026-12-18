@@ -2,10 +2,13 @@
 
 ## [0.9.0](https://github.com/elide-dev/doclet/compare/v0.8.0...v0.9.0) (2026-12-18)
 
+### Generated documentation
 
-### Features
+* Type headers now show the lowest Java release targeted by the available class files. Hover over the version to see bytecode and artifact details. Markdown retains direct links to each artifact.
+* The Elide theme bundles Inter for prose and Instrument Sans for headings, with metric-matched fallbacks to reduce layout shifts while the fonts load. Code still uses JetBrains Mono.
+* Dokka references without a resolved target now use the class or member name as the fallback label.
 
-* show JVM targets in type headers and refresh typography with Components 0.9.1 ([#45](https://github.com/elide-dev/doclet/issues/45)) ([b84c393](https://github.com/elide-dev/doclet/commit/b84c393368ecd65a3a4ce12a6712b7224d4a4436))
+The renderer uses [Components v0.9.1](https://github.com/elide-dev/components/releases/tag/v0.9.1), including the catalog search sizing fix previously carried as a local patch. [#45](https://github.com/elide-dev/doclet/pull/45)
 
 ## [0.8.0](https://github.com/elide-dev/doclet/compare/v0.7.0...v0.8.0) (2026-12-15)
 
