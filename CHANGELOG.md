@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.10.0](https://github.com/elide-dev/doclet/compare/v0.9.0...v0.10.0) (2026-12-18)
+
+### Generated documentation
+
+* Use **Link** on a package, type or member to copy its URL, including the parameter types for an overload. Browsers with rich clipboard support also copy an HTML link with the symbol name and declaration kind.
+* Search across modules from a version page with `/`. Use the arrow keys and Enter to open a ranked result, or Escape to clear the search. The catalog bundles the search Web Component locally and keeps its controls and results in Shadow DOM.
+* Link previews now show page-specific API counts and a language breakdown. Cards default to light. Set `"socialCard": { "scheme": "dark" }` for dark previews.
+
+The renderer uses [Components v0.10.0](https://github.com/elide-dev/components/releases/tag/v0.10.0) with the [standalone catalog integration](https://github.com/elide-dev/components/pull/212).
+
 ## [0.9.0](https://github.com/elide-dev/doclet/compare/v0.8.0...v0.9.0) (2026-12-18)
 
 ### Generated documentation

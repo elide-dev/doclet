@@ -74,7 +74,7 @@ Native HTML popovers, CSS anchor positioning, and `light-dark()` handle presenta
 > Set `JAVA_HOME` to **JDK 21+** (**23+** for `///` comments) and put **Node.js or Bun** on PATH. From this checkout, run the example below and open `build/docs/index.html`.
 
 ```sh
-version=0.9.0 # x-release-please-version
+version=0.10.0 # x-release-please-version
 curl -fL "https://maven.elide.dev/dev/elide/elide-doclet/$version/elide-doclet-$version.jar" -o elide-doclet.jar
 "$JAVA_HOME/bin/javadoc" -doclet dev.elide.doclet.ElideDoclet -docletpath elide-doclet.jar \
   -d build/docs --module-name catalogue --theme elide \
@@ -125,7 +125,7 @@ In `build.gradle.kts`:
 ```kotlin
 plugins {
     java
-    id("dev.elide.doclet") version "0.9.0" // x-release-please-version
+    id("dev.elide.doclet") version "0.10.0" // x-release-please-version
 }
 ```
 
@@ -150,7 +150,7 @@ Add to your POM. The execution also builds docs during `mvn package`. Open `targ
     <plugin>
       <groupId>dev.elide</groupId>
       <artifactId>elide-doclet-maven-plugin</artifactId>
-      <version>0.9.0</version><!-- x-release-please-version -->
+      <version>0.10.0</version><!-- x-release-please-version -->
       <executions>
         <execution><goals><goal>javadoc</goal></goals></execution>
       </executions>
