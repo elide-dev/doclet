@@ -7,7 +7,7 @@ workflows:
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'elide-dev/format@aae4b4e776ae3ef91a609b7d7e1cf6864a6e6fe8'
         - 'elide-dev/setup-elide@10fbf30cebffd3538c428369950dc2094137f02b'
-        - 'step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab'
+        - 'step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c'
     '.github/workflows/job.build.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880'
@@ -16,31 +16,31 @@ workflows:
         - 'codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5'
         - 'elide-dev/setup-elide@10fbf30cebffd3538c428369950dc2094137f02b'
         - 'gradle/actions@e8fca55a592a1b6a1217db26eec54c8faaf5aceb'
-        - 'jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd'
-        - 'step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab'
+        - 'jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01'
+        - 'step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c'
     '.github/workflows/job.release.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333'
         - 'actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880'
-        - 'googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759'
+        - 'googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc'
         - 'gradle/actions@e8fca55a592a1b6a1217db26eec54c8faaf5aceb'
-        - 'step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab'
+        - 'step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c'
     '.github/workflows/job.triage.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
-        - 'step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab'
+        - 'step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c'
         - 'step-security/paths-filter@5f3d1a83daa17363d18b529d60375e1e36566799'
     '.github/workflows/on.pages.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346'
         - 'actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880'
         - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
-        - 'actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9'
+        - 'actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf'
         - 'elide-dev/setup-elide@10fbf30cebffd3538c428369950dc2094137f02b'
         - 'gradle/actions@e8fca55a592a1b6a1217db26eec54c8faaf5aceb'
-        - 'step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab'
+        - 'step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c'
     '.github/workflows/on.pr.yml':
         - 'actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13'
-        - 'step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab'
+        - 'step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c'
     '.github/workflows/on.push.yml': []
 dependencies:
     'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1':
@@ -78,9 +78,9 @@ dependencies:
         commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
-    'actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f':
-        ref: 'v7.0.0'
-        commit: 'sha1-bbbca2ddaa5d8feaa63e36b76fdaad77386f024f'
+    'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a':
+        ref: 'v7.0.1'
+        commit: 'sha1-043fb46d1a93c77aae656e7c1c64a875d1fc6a0a'
         owner_id: 44036562
         repo_id: 192625955
     'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9':
@@ -88,13 +88,13 @@ dependencies:
         commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         owner_id: 44036562
         repo_id: 192625955
-    'actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9':
-        ref: 'v5.0.0'
-        commit: 'sha1-fc324d3547104276b827a68afc52ff2a11cc49c9'
+    'actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf':
+        ref: 'v5.0.1'
+        commit: 'sha1-184611a949513b20f61dfa428290541c8711cfdf'
         owner_id: 44036562
         repo_id: 496012378
         uses:
-            - 'actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f'
+            - 'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a'
     'codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5':
         ref: 'v7.1.1'
         commit: 'sha1-303a32d7a59b442fa8d48b6a1cc6825c09c847a5'
@@ -112,9 +112,9 @@ dependencies:
         commit: 'sha1-10fbf30cebffd3538c428369950dc2094137f02b'
         owner_id: 101684957
         repo_id: 705409146
-    'googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759':
-        ref: 'v5.0.3'
-        commit: 'sha1-551209b7dd10cb61b2fbcdce28aa097d1e689759'
+    'googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc':
+        ref: 'v5.0.4'
+        commit: 'sha1-27f1e904f8f8f51ba798e71484ab92895a74d0dc'
         owner_id: 16785467
         repo_id: 262236530
     'gradle/actions@e8fca55a592a1b6a1217db26eec54c8faaf5aceb':
@@ -122,14 +122,14 @@ dependencies:
         commit: 'sha1-e8fca55a592a1b6a1217db26eec54c8faaf5aceb'
         owner_id: 124156
         repo_id: 743626948
-    'jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd':
-        ref: 'v5.6.1'
-        commit: 'sha1-ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd'
+    'jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01':
+        ref: 'v5.6.2'
+        commit: 'sha1-409a78585f16b1cb5a75497118d8054c35839b01'
         owner_id: 216188
         repo_id: 738284564
-    'step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab':
-        ref: 'v2.24.0'
-        commit: 'sha1-a0aec960f8e7f7f2a0335a089fb53d28a4bedeab'
+    'step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c':
+        ref: 'v2.24.1'
+        commit: 'sha1-2729a7c62761011636927c1fdd6ae297c79cf96c'
         owner_id: 88700172
         repo_id: 422287306
     'step-security/paths-filter@5f3d1a83daa17363d18b529d60375e1e36566799':
