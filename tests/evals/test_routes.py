@@ -238,6 +238,35 @@ B result for type b.
         self.assertIn("B result", result["excerpt"])
         self.assertNotIn("A result", result["excerpt"])
 
+    def test_compact_overview_reads_the_named_type_and_keeps_the_inline_anchor(self):
+        self.write("index.html", """
+<link rel=alternate type=text/markdown href="index.md">
+<link rel=describedby href="contracts.ndjson">
+<ul class=index-list data-dir=p/><li>Other<li>Value<li>Third</ul>""")
+        self.write("p/Value.md", """
+### read(String)
+<a id="read(java.lang.String)"></a>`public int read(String key)`. Reads a key. Cite: `p/Value.html#read(java.lang.String)`
+A missing key returns zero.
+Otherwise, a positive number is returned.
+""")
+        result = route(self.entry, "What does Value.read(String) return for a missing key?", "scoped")
+        self.assertEqual(result["anchor"], "read(java.lang.String)")
+        self.assertEqual([r["path"] for r in result["requests"]], ["index.html", "p/Value.md"])
+        self.assertIn("missing key returns zero", result["excerpt"])
+        self.assertNotIn("Cite:", result["excerpt"])
+
+    def test_compact_overview_resolves_nested_owners_through_contracts(self):
+        self.write("index.html", """
+<link rel=alternate type=text/markdown href="index.md">
+<link rel=describedby href="contracts.ndjson">
+<ul class=index-list data-dir=p/><li>Outer</ul>""")
+        self.write("contracts.ndjson", """
+{"href":"p/Outer.Inner.html#read()","name":"read","returns":{"doc":"a string"}}
+""".strip())
+        result = route(self.entry, "What does Outer.Inner.read() return?", "scoped")
+        self.assertEqual(result["path"], "p/Outer.Inner")
+        self.assertEqual([r["path"] for r in result["requests"]], ["index.html", "contracts.ndjson"])
+
     def test_scoped_finds_native_type_and_exact_overload_without_a_global_read(self):
         self.write("index.html", """
 <link rel="alternate" type="text/markdown" href="index.md">

@@ -266,9 +266,10 @@ Maven 3.6.3+ can run the plugin on JDK 17+. Select JDK 21+ for Javadoc through M
 
 Omit the Markdown pages, agent indexes, or JSON model with `--no-markdown`, `--no-llms`, or `--no-model`. In Gradle, pass boolean switches through the Javadoc task, for example `options.addBooleanOption("-no-markdown", true)`.
 
-Use `index-all.md` to find a declaration by name. Each record in `contracts.ndjson` gives its signature and canonical member link. When a record has `detailsOmitted: true`, follow that link for the full prose. From this checkout you can query a generated site by directory or URL.
+Open `index-all.md` and follow the first letter of the declaration name. For example, look for `decode` in `index-all/D.md`. Each record in `contracts.ndjson` gives its signature and canonical member link. When a record has `detailsOmitted: true`, follow that link for the full prose. From this checkout, pass a local directory to search its full index or use `--html-entry` to follow links from the overview. When a question names one top-level type, the HTML reader can read its Markdown page directly. Check the returned path, anchor and excerpt before relying on an answer.
 
 ```sh
+python3 scripts/query_docs.py build/docs --html-entry 'What does Example.find(String) return?'
 python3 scripts/query_docs.py https://elide-dev.github.io/doclet/graalvm/ 'What compiler arguments does BuildPlan.defaults use?'
 ```
 

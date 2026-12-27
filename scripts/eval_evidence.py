@@ -48,7 +48,7 @@ def markdown_members(body):
             continue
         end = heading_positions[i + 1].start() if i + 1 < len(heading_positions) else len(body)
         block = body[heading.end():end]
-        tag = re.match(r'<a id="([^"\n]+)"></a>\n', block)
+        tag = re.match(r'<a id="([^"\n]+)"></a>\n?', block)
         yield heading[2], unescape(tag[1]) if tag else None, block[tag.end():] if tag else block
 
 
@@ -70,6 +70,8 @@ def markdown_detail(body, member, card, *, normalize_contracts=False):
 
 def markdown_member_passage(label, body, *, normalize_contracts=False):
     block = re.sub(r"^`{3,}[^\n]*\n.*?\n`{3,}\s*$", "", body, flags=re.M | re.S)
+    # The address is returned separately. Keep the excerpt budget for the declaration itself.
+    block = re.sub(r" Cite: `[^\n`]+\.html#[^\n`]+`(?=\n|$)", "", block, count=1)
     block = MARKDOWN_LINK.sub(r"\1", block).replace("`", "")
     block = re.sub(r"^\*\*[^*\n]*\bReturns\*\* [^:\n]*:\s*", "Returns: ", block, flags=re.M)
     if normalize_contracts:
