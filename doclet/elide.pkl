@@ -1,7 +1,7 @@
 amends "elide:project.pkl"
 
-import "elide:Jvm.pkl" as Jvm
-import "elide:Coverage.pkl" as Coverage
+import "elide:jvm.pkl" as Jvm
+import "elide:coverage.pkl" as Coverage
 
 name = "elide-doclet"
 version = "0.10.0" // x-release-please-version
@@ -15,7 +15,7 @@ jvm {
 }
 
 artifacts {
-  ["elide-doclet"] = new Jvm.Jar {}
+  ["elide-doclet"] = Jvm.jar()
 }
 
 coverage {

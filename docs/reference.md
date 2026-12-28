@@ -317,7 +317,7 @@ mise trust
 mise install
 mise exec -- hk install
 elide build
-(cd doclet && elide test --coverage --reporter=junit)
+(cd doclet && elide test --coverage --report html,junit --report-dir .dev/reports/ci)
 scripts/smoke-test
 scripts/build-samples && scripts/check-size .dev/pages/signal
 elide publish --dry-run

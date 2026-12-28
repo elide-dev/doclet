@@ -6,7 +6,7 @@ workflows:
     '.github/workflows/check.format.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'elide-dev/format@aae4b4e776ae3ef91a609b7d7e1cf6864a6e6fe8'
-        - 'elide-dev/setup-elide@10fbf30cebffd3538c428369950dc2094137f02b'
+        - 'elide-dev/setup-elide@885b57daa9d688d3b7bad0f42c816d45f3135f98'
         - 'step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab'
     '.github/workflows/job.build.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
@@ -14,7 +14,7 @@ workflows:
         - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         - 'codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5'
-        - 'elide-dev/setup-elide@10fbf30cebffd3538c428369950dc2094137f02b'
+        - 'elide-dev/setup-elide@885b57daa9d688d3b7bad0f42c816d45f3135f98'
         - 'gradle/actions@e8fca55a592a1b6a1217db26eec54c8faaf5aceb'
         - 'jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd'
         - 'step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab'
@@ -35,7 +35,7 @@ workflows:
         - 'actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880'
         - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         - 'actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9'
-        - 'elide-dev/setup-elide@10fbf30cebffd3538c428369950dc2094137f02b'
+        - 'elide-dev/setup-elide@885b57daa9d688d3b7bad0f42c816d45f3135f98'
         - 'gradle/actions@e8fca55a592a1b6a1217db26eec54c8faaf5aceb'
         - 'step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab'
     '.github/workflows/on.pr.yml':
@@ -107,9 +107,9 @@ dependencies:
         commit: 'sha1-aae4b4e776ae3ef91a609b7d7e1cf6864a6e6fe8'
         owner_id: 101684957
         repo_id: 1287370180
-    'elide-dev/setup-elide@10fbf30cebffd3538c428369950dc2094137f02b':
-        ref: 'v4.2.0'
-        commit: 'sha1-10fbf30cebffd3538c428369950dc2094137f02b'
+    'elide-dev/setup-elide@885b57daa9d688d3b7bad0f42c816d45f3135f98':
+        ref: 'v5.0.0'
+        commit: 'sha1-885b57daa9d688d3b7bad0f42c816d45f3135f98'
         owner_id: 101684957
         repo_id: 705409146
     'googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759':

@@ -22,7 +22,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up Elide
-        uses: elide-dev/setup-elide@10fbf30cebffd3538c428369950dc2094137f02b # v4.2.0
+        uses: elide-dev/setup-elide@885b57daa9d688d3b7bad0f42c816d45f3135f98 # v5.0.0
         with:
           version: ${{ inputs.elide-version }}
           channel: release
@@ -44,7 +44,10 @@ jobs:
       - run: elide build
       - name: Test generator with coverage
         working-directory: doclet
-        run: elide test --coverage --reporter=junit
+        run: |
+          elide test --coverage --report html,junit --report-dir .dev/reports/ci
+          test -s .dev/reports/ci/tests/junit.xml
+          test -s .dev/reports/coverage/jvm/jvm-test/jvm-test.xml
       - name: Report generator coverage
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
@@ -53,16 +56,8 @@ jobs:
           fail_ci_if_error: true
           flags: generator
           files: doclet/.dev/reports/coverage/jvm/jvm-test/jvm-test.xml
-      - name: Collect all generator test suites
-        id: suites
-        if: ${{ !cancelled() }}
-        run: |
-          shopt -s nullglob
-          reports=(doclet/.dev/reports/tests/jvm/test/TEST-*.xml)
-          IFS=,
-          echo "files=${reports[*]}" >> "$GITHUB_OUTPUT"
       - name: Report generator test results
-        if: ${{ !cancelled() && steps.suites.outputs.files != '' }}
+        if: ${{ !cancelled() && hashFiles('doclet/.dev/reports/ci/tests/junit.xml') != '' }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           use_oidc: true
@@ -70,7 +65,7 @@ jobs:
           fail_ci_if_error: true
           report_type: test_results
           flags: generator
-          files: ${{ steps.suites.outputs.files }}
+          files: doclet/.dev/reports/ci/tests/junit.xml
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -127,7 +122,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: elide-dev/setup-elide@10fbf30cebffd3538c428369950dc2094137f02b # v4.2.0
+      - uses: elide-dev/setup-elide@885b57daa9d688d3b7bad0f42c816d45f3135f98 # v5.0.0
         with:
           version: ${{ inputs.elide-version }}
           channel: release
