@@ -53,6 +53,63 @@ class MemberLookupTest(unittest.TestCase):
         self.assertEqual(chosen.anchor, "read(b.Item)")
         self.assertEqual(chosen.summary, "Visible contract.")
 
+    def test_shards_resolve_citations_and_preserve_overloads(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "index-all.md").write_text(
+                "- [B](index-all/B.md): 2 declarations\n"
+                "- [R](index-all/R.md): 2 declarations\n"
+                "- [R](index-all/R.md): 2 declarations\n"
+                "- [#](index-all/other.md): 1 declaration\n")
+            shards = root / "index-all"
+            shards.mkdir()
+            (shards / "B.md").write_text(
+                "- `A.B` — A type. — p/A.B.html\n"
+                "- `A.B(String[])` (deprecated) — p/A.B.html#%3Cinit%3E(java.lang.String%5B%5D)\n")
+            (shards / "R.md").write_text(
+                "- `A.B.read(Item)` — Reads — from A. — p/A.B.html#read(a.Item)\n"
+                "- `A.B.read(Item)` (deprecated for removal) — Reads B. — p/A.B.html#read%28b.Item%29\n")
+            (shards / "other.md").write_text("- `A.B._CODE` — p/A.B.html#_CODE\n")
+            (shards / "Z.md").write_text("- `Stale` — Stale.html\n")
+            self.assertEqual(load_members(root, "markdown"), [
+                Member("p/A.B", "", "B", "A type."),
+                Member("p/A.B", "<init>(java.lang.String[])", "B(String[])", ""),
+                Member("p/A.B", "read(a.Item)", "read(Item)", "Reads — from A."),
+                Member("p/A.B", "read(b.Item)", "read(Item)", "Reads B."),
+                Member("p/A.B", "_CODE", "_CODE", ""),
+            ])
+
+    def test_directory_reference_joins_shards_to_contracts(self):
+        from query_docs import Reference
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "index-all.md").write_text("- [R](index-all/R.md): 1 declaration\n")
+            (root / "index-all").mkdir()
+            (root / "index-all/R.md").write_text("- `Value.read(String)` — p/Value.html#read%28java.lang.String%29\n")
+            (root / "contracts.ndjson").write_text(
+                '{"name":"read","href":"p/Value.html#read(java.lang.String)","returns":{"doc":"a string"}}\n')
+            answer = Reference(root, "markdown").lookup("What does Value.read(String) return?", 600)
+            self.assertEqual(answer["anchor"], "read(java.lang.String)")
+            self.assertIn("a string", answer["excerpt"])
+
+    def test_shards_reject_paths_outside_the_site(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "site"
+            (root / "index-all").mkdir(parents=True)
+            (root / "index-all.md").write_text(
+                "- [A](index-all/A.md)\n- [B](index-all/../B.md)\n- [C](https://example.invalid/index-all/C.md)\n")
+            shard = root / "index-all/A.md"
+            shard.write_text("- `A` — p/A.html\n- `B` — %2E%2E/B.html\n- `C` — https://example.invalid/C.html\n"
+                             "- `D` — ..%5CD.html\n- `E` — /E.html\n")
+            self.assertEqual(load_members(root, "markdown"), [Member("p/A", "", "A", "")])
+            (root / "p").symlink_to(root.parent, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, "escaped site root"):
+                load_members(root, "markdown")
+            shard.unlink()
+            shard.symlink_to(root.parent / "outside.md")
+            with self.assertRaisesRegex(ValueError, "escaped site root"):
+                load_members(root, "markdown")
+
     def test_full_index_signature_can_retrieve_beyond_an_abbreviated_glance(self):
         md = """## Methods
 

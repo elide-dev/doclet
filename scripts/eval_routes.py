@@ -315,6 +315,19 @@ def _scoped(sources, entry, root, question, chars):
         if target.startswith(base) and target.endswith(".html"):
             path = unquote(target[len(base):]).removesuffix(".html")
             pages[path] = target.removesuffix(".html") + ".md"
+    # Compact overviews omit the closing li and build links in the browser.
+    # Read only the item's own text. Its children can include the following types.
+    for listing in root.iter("ul"):
+        prefix = unquote(listing.get("data-dir") or "")
+        if "data-dir" not in listing.attrib or "index-list" not in listing.get("class", "").split():
+            continue
+        if not re.fullmatch(r"(?:[\w$-]+/)*", prefix):
+            continue
+        for item in listing.iter("li"):
+            name = (item.text or "").strip()
+            if re.fullmatch(r"[\w$]+(?:\.[\w$]+)*", name):
+                path = prefix + name
+                pages.setdefault(path, urljoin(base, quote(path + ".md", safe="/")))
     owner = _named_type(question, pages)
     if not owner and not _link(root, "contracts.ndjson", relation="describedby"):
         href = _link(root, "index-all.md", relation="index")
@@ -325,6 +338,9 @@ def _scoped(sources, entry, root, question, chars):
                      for m in load_members(site, "markdown") if not m.anchor}
             owner = _named_type(question, pages)
     if not owner:
+        return None
+    # Compact lists contain top-level types only. Let the contracts resolve nested owners.
+    if re.search(r"(?<![\w$])" + re.escape(PurePosixPath(owner).name) + r"\.[\w$]+[.#][\w$]", question):
         return None
     body = sources.read(pages[owner], "content")
     type_record = Member(owner, "", PurePosixPath(owner).name, "")
@@ -495,6 +511,8 @@ def route(entry_url, question, variant, *, chars=600, encode=None, allow_https=F
                            and urlsplit(tag.get("href")).path.endswith(".md")]
     twin = markdown_alternates[0] if len(markdown_alternates) == 1 else None
     adaptive = variant in {"javadoc-adaptive", "javadoc-lazy", "javadoc-scoped", "adaptive", "scoped"}
+    # Keep dependent clauses such as "Otherwise, ..." with their condition in the type reader.
+    linked = alternatives > 1 or variant == "scoped"
     if variant in {"javadoc", "javadoc-adaptive", "javadoc-lazy"}:
         member, passage = _javadoc(sources, entry, root, question, adaptive, lazy=variant == "javadoc-lazy",
                                     return_types=alternatives > 1 and bool(requested_return_type(question)))
@@ -504,7 +522,7 @@ def route(entry_url, question, variant, *, chars=600, encode=None, allow_https=F
         scoped = _scoped(sources, entry, root, question, chars) if variant == "scoped" and twin else None
         member, passage = scoped or _contracts(sources, entry, root, question, chars, adaptive,
                                                scoped=variant == "scoped", has_markdown=bool(twin),
-                                               allow_legacy=allow_legacy, linked=alternatives > 1)
+                                               allow_legacy=allow_legacy, linked=linked)
     else:
         llms_url = urljoin(entry, _require(_link(root, "llms.txt"), "HTML llms.txt"))
         llms = sources.read(llms_url)
@@ -518,7 +536,7 @@ def route(entry_url, question, variant, *, chars=600, encode=None, allow_https=F
     if variant in {"scoped", "javadoc-scoped"} and member:
         # The evidence selector supplies the title once for both native type readers.
         passage = passage.removeprefix(member.label + ": ").lstrip()
-    excerpt = (select_evidence(question, member, passage, chars, linked=alternatives > 1)
+    excerpt = (select_evidence(question, member, passage, chars, linked=linked)
                if adaptive and member else passage[:chars])
     extract = extract_adaptive_answer if adaptive else extract_contract_answer
     answer = extract(question, excerpt, member.owner) if member and (adaptive or len(passage) <= chars) else None

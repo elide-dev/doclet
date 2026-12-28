@@ -206,7 +206,7 @@ The default theme uses the library name. Supply a JSON theme to change the heade
 | Gradle | Set `elideDoclet.theme=docs/theme.json` in `gradle.properties` |
 | Maven | Add `<configuration><theme>${project.basedir}/docs/theme.json</theme></configuration>` to the plugin |
 
-For a logo, set `logo.light` and `logo.dark` to SVG markup and `logo.alt` to its accessible name. Set `baseUrl` to generate canonical URLs and a sitemap. The renderer accepts the complete [theme definition](https://github.com/elide-dev/components/blob/30e6c8710cdec54a71f007055fa283c39fc62f05/packages/apidocs/src/theme.ts).
+For a logo, set `logo.light` and `logo.dark` to SVG markup and `logo.alt` to its accessible name. Set `baseUrl` to generate canonical URLs and a sitemap. The renderer accepts the complete [theme definition](https://github.com/elide-dev/components/blob/e187fa79c46c5ae00536f7606adf68c9f3f4b690/packages/apidocs/src/theme.ts).
 
 ### Company and library brands
 
@@ -266,9 +266,10 @@ Maven 3.6.3+ can run the plugin on JDK 17+. Select JDK 21+ for Javadoc through M
 
 Omit the Markdown pages, agent indexes, or JSON model with `--no-markdown`, `--no-llms`, or `--no-model`. In Gradle, pass boolean switches through the Javadoc task, for example `options.addBooleanOption("-no-markdown", true)`.
 
-Use `index-all.md` to find a declaration by name. Each record in `contracts.ndjson` gives its signature and canonical member link. When a record has `detailsOmitted: true`, follow that link for the full prose. From this checkout you can query a generated site by directory or URL.
+Open `index-all.md` and follow the first letter of the declaration name. For example, look for `decode` in `index-all/D.md`. Each record in `contracts.ndjson` gives its signature and canonical member link. When a record has `detailsOmitted: true`, follow that link for the full prose. From this checkout, pass a local directory to search its full index or use `--html-entry` to follow links from the overview. When a question names one top-level type, the HTML reader can read its Markdown page directly. Check the returned path, anchor and excerpt before relying on an answer.
 
 ```sh
+python3 scripts/query_docs.py build/docs --html-entry 'What does Example.find(String) return?'
 python3 scripts/query_docs.py https://elide-dev.github.io/doclet/graalvm/ 'What compiler arguments does BuildPlan.defaults use?'
 ```
 
@@ -316,7 +317,7 @@ mise trust
 mise install
 mise exec -- hk install
 elide build
-(cd doclet && elide test --coverage --reporter=junit)
+(cd doclet && elide test --coverage --report html,junit --report-dir .dev/reports/ci)
 scripts/smoke-test
 scripts/build-samples && scripts/check-size .dev/pages/signal
 elide publish --dry-run
@@ -327,9 +328,9 @@ The standalone test loads the published JAR through Javadoc. `scripts/check-size
 
 The shared model and `DocumentationSite.write` have no Javadoc dependencies. Another frontend can produce an `Api.Model` and use the same renderer. The renderer distribution is checked in so building the doclet or using it offline requires no frontend dependency installation.
 
-To refresh it, run `scripts/update-renderer /path/to/components` with a checkout containing the pinned release. The script builds the private `@elide-dev/apidocs` workspace from source and verifies the matching `@elide-dev/code-core` npm archive before bundling search. When updating the release, refresh the archive checksum with `npm view @elide-dev/code-core@VERSION dist.integrity`.
+To refresh it, run `scripts/update-renderer /path/to/components` with a checkout containing the pinned commit. The script extracts that commit into a temporary directory, builds the private `@elide-dev/apidocs` workspace and verifies the matching `@elide-dev/code-core` npm archive before bundling search. When the code-core version changes, update the checksum in `scripts/renderer-code-core` using `npm view @elide-dev/code-core@VERSION dist.integrity`.
 
-The renderer uses [Components v0.10.0](https://github.com/elide-dev/components/releases/tag/v0.10.0). The refresh applies `scripts/catalog-elements.patch` ([Components PR #212](https://github.com/elide-dev/components/pull/212)) to connect the release's `eld-docs-catalog-search` Web Component to the standalone catalog. Its controls and results live in Shadow DOM. API articles and module links remain readable without JavaScript.
+The renderer uses [Components commit `e187fa7`](https://github.com/elide-dev/components/commit/e187fa79c46c5ae00536f7606adf68c9f3f4b690). [Components PR #212](https://github.com/elide-dev/components/pull/212) connects the `eld-docs-catalog-search` Web Component to the standalone catalog. Its controls and results live in Shadow DOM. API articles and module links remain readable without JavaScript.
 
 The refresh checks generated CSS classes and their use in markup with `bun run styles:check`. Turborepo runs strict TypeScript checks, React Doctor and the renderer build. Catalog and unused CSS tests run before copying the distribution.
 

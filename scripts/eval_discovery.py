@@ -3,7 +3,7 @@ from collections import defaultdict
 from dataclasses import dataclass, replace
 from html import unescape
 from html.parser import HTMLParser
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 import re
 from urllib.parse import unquote, urlsplit
 from xml.etree.ElementTree import Element, SubElement
@@ -61,8 +61,10 @@ def text(node):
 
 def _member(href, label, summary, ext):
     url = urlsplit(href)
-    path = PurePosixPath(unquote(url.path))
-    if url.scheme or url.netloc or path.is_absolute() or ".." in path.parts or path.suffix != ext:
+    decoded = unquote(url.path)
+    path = PurePosixPath(decoded)
+    if (url.scheme or url.netloc or url.query or path.is_absolute() or ".." in path.parts
+            or any(c in decoded for c in ("\\", ":", "\0")) or path.suffix != ext):
         return None
     return Member(str(path.with_suffix("")), unquote(url.fragment), label, summary)
 
@@ -89,9 +91,8 @@ def glance_rows(source, path):
             yield Member(path, anchor, label, row.partition(": ")[2]), row
 
 
-def _markdown_index_member(href, label, detail):
-    kind, _, summary = detail.partition(": ")
-    member = _member(href, label, _plain_markdown(summary), ".md")
+def _markdown_index_member(href, label, kind, summary, ext):
+    member = _member(href, label, _plain_markdown(summary), ext)
     if member is None:
         return None
     if not member.anchor:
@@ -105,16 +106,39 @@ def _markdown_index_member(href, label, detail):
     owner = member.owner
     if owner == "index":
         owner = ".".join(PurePosixPath(member.path).parts[:-1])
-    if kind == "constructor" and label.startswith(owner + "("):
+    if (kind == "constructor" or member.anchor.startswith("<init>(")) and label.startswith(owner + "("):
         owner = owner.rpartition(".")[0]
     return replace(member, label=label.removeprefix(owner + ".")) if owner else member
+
+
+def _document(site, name):
+    path = site / name
+    # eval_routes also supplies a URL-backed reader, which enforces its own origin and root.
+    if isinstance(site, Path) and not path.resolve().is_relative_to(site.resolve()):
+        raise ValueError(f"Document escaped site root: {name}")
+    return path
+
+
+def _markdown_members(source):
+    # Older releases use Markdown links to .md files. New rows carry a root-relative HTML citation.
+    for line in source.splitlines():
+        linked = re.fullmatch(r"- \[`([^`]+)`\]\((\S+)\), (.+)", line)
+        if linked:
+            label, href, detail = linked.groups()
+            kind, _, summary = detail.partition(": ")
+            yield _markdown_index_member(href, label, kind, summary, ".md")
+            continue
+        row = re.fullmatch(r"- `([^`]+)`(?: \(deprecated(?: for removal)?\))?(?: — (.*))? — (\S+)", line)
+        if row:
+            label, summary, href = row.groups()
+            yield _markdown_index_member(href, label, "", summary or "", ".html")
 
 
 def load_members(site_root, fmt):
     """Read member names, descriptions and location from the format's own index."""
     members = []
     if fmt == "html":
-        tree = Tree((site_root / "index-all.html").read_text())
+        tree = Tree(_document(site_root, "index-all.html").read_text())
         for dl in tree.root.iter("dl"):
             if "index" not in dl.get("class", "").split():
                 continue
@@ -126,15 +150,21 @@ def load_members(site_root, fmt):
                     continue
                 members.append(_member(link.get("href", ""), text(link), text(definition), ".html"))
     elif fmt == "markdown":
-        index = (site_root / "index-all.md").read_text()
-        for match in re.finditer(r"^- \[\x60([^\x60]+)\x60\]\(([^)]+)\), ([^\n]+)", index, re.M):
-            label, href, detail = match.groups()
-            members.append(_markdown_index_member(href, label, detail))
+        index = _document(site_root, "index-all.md").read_text()
+        members.extend(_markdown_members(index))
+        # Only follow published shards, once each. Ignore unrelated files and guide links.
+        shards = re.findall(r"^- \[[^\]\n]+\]\((index-all/(?:[A-Z]|other)\.md)\)", index, re.M)
+        for shard in dict.fromkeys(shards):
+            members.extend(_markdown_members(_document(site_root, shard).read_text()))
     else:
         raise ValueError(f"Unknown member index format {fmt}")
     result = [m for m in members if m is not None]
     if not result:
         raise ValueError(f"No type or member declarations in {site_root} ({fmt})")
+    if isinstance(site_root, Path):
+        extension = ".md" if fmt == "markdown" else ".html"
+        for path in {member.path for member in result}:
+            _document(site_root, path + extension)
     return result
 
 

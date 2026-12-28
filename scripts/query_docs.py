@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from eval_discovery import choose_contract, choose_member, enrich_jdk_members, load_members, member_passage
+from eval_discovery import _document, choose_contract, choose_member, enrich_jdk_members, load_members, member_passage
 from eval_extract import extract_answer, extract_contract_answer
 from eval_rank import rank, rank_contract
 
@@ -35,7 +35,7 @@ class Reference:
         self.fmt = fmt
         self.members = load_members(directory, fmt)
         self.cards = {}
-        contracts = directory / "contracts.ndjson"
+        contracts = _document(directory, "contracts.ndjson")
         if fmt == "markdown" and contracts.exists():
             with contracts.open() as stream:
                 for line in stream:
