@@ -25,6 +25,8 @@ jobs:
         with:
           version: ${{ inputs.elide-version }}
           channel: release
+      - name: Install JVM tools and test runtime
+        run: elide setup jvm hotspot
       - name: Check Java and Kotlin
         uses: elide-dev/format@aae4b4e776ae3ef91a609b7d7e1cf6864a6e6fe8 # v1.1.3
         with:
