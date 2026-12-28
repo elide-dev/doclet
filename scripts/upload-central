@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Stage for manual publication, never promote a deployment automatically.
+set -euo pipefail
+api=https://central.sonatype.com/api/v1/publisher
+auth=$(printf '%s:%s' "${CENTRAL_USER:?}" "${CENTRAL_TOKEN:?}" | base64 -w0)
+unset CENTRAL_USER CENTRAL_TOKEN
+portal_request() {
+  printf 'Authorization: Bearer %s\n' "$auth" |
+    curl --silent --show-error --fail --max-time 90 --header @- --request POST "$@"
+}
+id=$(portal_request --form "bundle=@${1:?bundle zip};type=application/octet-stream" \
+  "$api/upload?publishingType=USER_MANAGED")
+[[ $id =~ ^[0-9a-fA-F-]{36}$ ]]
+echo "Central deployment $id"
+for _ in {1..40}; do
+  response=$(portal_request "$api/status?id=$id")
+  state=$(jq -er .deploymentState <<<"$response")
+  case "$state" in
+    VALIDATED) echo "Validated. Review and publish in the Central Portal."; exit 0 ;;
+    PUBLISHING|PUBLISHED) echo "$state"; exit 0 ;;
+    PENDING|VALIDATING) sleep 10 ;;
+    *) jq '{deploymentState,errors}' <<<"$response" >&2; exit 1 ;;
+  esac
+done
+echo "Validation timed out. Check deployment $id before retrying." >&2
+exit 1

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Resolve the core JAR in clean clients and compare it with the tested binary.
+set -euo pipefail
+binary=$(realpath "${1:?versioned release jar}")
+version=$(basename "$binary" .jar)
+version=${version#elide-doclet-}
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+repo=https://repo.maven.apache.org/maven2
+if [[ -n ${2:-} ]]; then repo="file://$(realpath "$2")"; fi
+cd "$work"
+echo '<settings/>' > settings.xml
+cat >pom.xml <<EOF_POM
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId><artifactId>consumer</artifactId><version>1</version>
+  <repositories><repository><id>central</id><url>$repo</url></repository></repositories>
+  <dependencies><dependency>
+    <groupId>dev.elide</groupId><artifactId>elide-doclet</artifactId><version>$version</version>
+  </dependency></dependencies>
+</project>
+EOF_POM
+mvn -B -q -s settings.xml -gs settings.xml -Dmaven.repo.local="$work/m2" \
+  org.apache.maven.plugins:maven-dependency-plugin:3.11.0:copy-dependencies
+cmp "$binary" "target/dependency/elide-doclet-$version.jar"
+echo "rootProject.name = 'consumer'" > settings.gradle
+cat > build.gradle <<'EOF_GRADLE'
+repositories {
+  if (project.hasProperty('staged')) maven { url = uri(project.staged) }
+  else mavenCentral()
+}
+configurations { doclet }
+dependencies { doclet "dev.elide:elide-doclet:$releaseVersion" }
+tasks.register('resolve', Copy) {
+  from configurations.doclet
+  into layout.buildDirectory.dir('resolved')
+}
+EOF_GRADLE
+options=()
+if [[ -n ${2:-} ]]; then options+=("-Pstaged=$repo"); fi
+GRADLE_USER_HOME="$work/gradle" gradle -q --no-daemon "-PreleaseVersion=$version" "${options[@]}" resolve
+cmp "$binary" "build/resolved/elide-doclet-$version.jar"

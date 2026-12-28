@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Sign only the POM and three JARs in a fresh Central staging tree.
+set -euo pipefail
+: "${GNUPGHOME:?use an isolated keyring with a single signing key}"
+archive=$(realpath -m "${2:?new bundle zip}")
+[[ ! -e "$archive" ]]
+cd "${1:?staged Maven repository}"
+shopt -s nullglob
+files=(dev/elide/elide-doclet/*/*.jar dev/elide/elide-doclet/*/*.pom)
+[[ ${#files[@]} == 4 ]]
+bundle=()
+for file in "${files[@]}"; do
+  gpg --batch --pinentry-mode loopback --passphrase-fd 0 --armor --detach-sign "$file" \
+    <<<"${SIGNING_PASSPHRASE:-}"
+  gpg --batch --verify "$file.asc" "$file"
+  bundle+=("$file" "$file.asc")
+  for hash in md5 sha1 sha256 sha512; do
+    "${hash}sum" "$file" | cut -d' ' -f1 >"$file.$hash"
+    bundle+=("$file.$hash")
+  done
+done
+zip -q "$archive" "${bundle[@]}"

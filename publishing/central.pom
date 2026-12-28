@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>dev.elide</groupId>
+  <artifactId>elide-doclet</artifactId>
+  <version>@VERSION@</version>
+  <name>Elide Doclet</name>
+  <description>Generate HTML and Markdown API references with Javadoc.</description>
+  <url>https://github.com/elide-dev/doclet</url>
+  <licenses>
+    <license>
+      <name>Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+      <distribution>repo</distribution>
+      <comments>Apache-2.0 OR MIT, at your option</comments>
+    </license>
+    <license>
+      <name>MIT License</name>
+      <url>https://opensource.org/license/mit</url>
+      <distribution>repo</distribution>
+      <comments>Apache-2.0 OR MIT, at your option</comments>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <id>elide-dev</id>
+      <name>Elide Technologies, Inc.</name>
+      <url>https://github.com/elide-dev</url>
+    </developer>
+  </developers>
+  <scm>
+    <connection>scm:git:https://github.com/elide-dev/doclet.git</connection>
+    <developerConnection>scm:git:ssh://git@github.com/elide-dev/doclet.git</developerConnection>
+    <url>https://github.com/elide-dev/doclet</url>
+    <tag>v@VERSION@</tag>
+  </scm>
+</project>
