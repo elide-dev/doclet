@@ -206,7 +206,7 @@ The default theme uses the library name. Supply a JSON theme to change the heade
 | Gradle | Set `elideDoclet.theme=docs/theme.json` in `gradle.properties` |
 | Maven | Add `<configuration><theme>${project.basedir}/docs/theme.json</theme></configuration>` to the plugin |
 
-For a logo, set `logo.light` and `logo.dark` to SVG markup and `logo.alt` to its accessible name. Set `baseUrl` to generate canonical URLs and a sitemap. The renderer accepts the complete [theme definition](https://github.com/elide-dev/components/blob/30e6c8710cdec54a71f007055fa283c39fc62f05/packages/apidocs/src/theme.ts).
+For a logo, set `logo.light` and `logo.dark` to SVG markup and `logo.alt` to its accessible name. Set `baseUrl` to generate canonical URLs and a sitemap. The renderer accepts the complete [theme definition](https://github.com/elide-dev/components/blob/e187fa79c46c5ae00536f7606adf68c9f3f4b690/packages/apidocs/src/theme.ts).
 
 ### Company and library brands
 
@@ -328,9 +328,9 @@ The standalone test loads the published JAR through Javadoc. `scripts/check-size
 
 The shared model and `DocumentationSite.write` have no Javadoc dependencies. Another frontend can produce an `Api.Model` and use the same renderer. The renderer distribution is checked in so building the doclet or using it offline requires no frontend dependency installation.
 
-To refresh it, run `scripts/update-renderer /path/to/components` with a checkout containing the pinned release. The script builds the private `@elide-dev/apidocs` workspace from source and verifies the matching `@elide-dev/code-core` npm archive before bundling search. When updating the release, refresh the archive checksum with `npm view @elide-dev/code-core@VERSION dist.integrity`.
+To refresh it, run `scripts/update-renderer /path/to/components` with a checkout containing the pinned commit. The script extracts that commit into a temporary directory, builds the private `@elide-dev/apidocs` workspace and verifies the matching `@elide-dev/code-core` npm archive before bundling search. When the code-core version changes, update the checksum in `scripts/renderer-code-core` using `npm view @elide-dev/code-core@VERSION dist.integrity`.
 
-The renderer uses [Components v0.10.0](https://github.com/elide-dev/components/releases/tag/v0.10.0). The refresh applies `scripts/catalog-elements.patch` ([Components PR #212](https://github.com/elide-dev/components/pull/212)) to connect the release's `eld-docs-catalog-search` Web Component to the standalone catalog. Its controls and results live in Shadow DOM. API articles and module links remain readable without JavaScript.
+The renderer uses [Components commit `e187fa7`](https://github.com/elide-dev/components/commit/e187fa79c46c5ae00536f7606adf68c9f3f4b690). [Components PR #212](https://github.com/elide-dev/components/pull/212) connects the `eld-docs-catalog-search` Web Component to the standalone catalog. Its controls and results live in Shadow DOM. API articles and module links remain readable without JavaScript.
 
 The refresh checks generated CSS classes and their use in markup with `bun run styles:check`. Turborepo runs strict TypeScript checks, React Doctor and the renderer build. Catalog and unused CSS tests run before copying the distribution.
 

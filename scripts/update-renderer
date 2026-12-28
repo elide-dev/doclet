@@ -2,15 +2,14 @@
 # Rebuild the standalone renderer from its pinned components source and lockfile.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# elide-dev/components v0.10.0
-revision=30e6c8710cdec54a71f007055fa283c39fc62f05
+# elide-dev/components #212, standalone catalog search
+revision=e187fa79c46c5ae00536f7606adf68c9f3f4b690
 root="$PWD"
 resources="$root/doclet/src/main/resources"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 git -C "$1" archive "$revision" | tar -x -C "$work"
 cd "$work"
-git apply "$root/scripts/catalog-elements.patch"
 bun install --frozen-lockfile --ignore-scripts
 bun run styles:check
 # Keep code-core in Turbo's dependency graph, using the verified npm dist as its build output.
