@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo: true
           egress-policy: audit
@@ -51,7 +51,7 @@ jobs:
           test -s .dev/reports/ci/tests/junit.xml
           test -s .dev/reports/coverage/jvm/jvm-test/jvm-test.xml
       - name: Report generator coverage
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           use_oidc: true
           disable_search: true
@@ -60,7 +60,7 @@ jobs:
           files: doclet/.dev/reports/coverage/jvm/jvm-test/jvm-test.xml
       - name: Report generator test results
         if: ${{ !cancelled() && hashFiles('doclet/.dev/reports/ci/tests/junit.xml') != '' }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           use_oidc: true
           disable_search: true
@@ -117,7 +117,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           disable-sudo: true
           egress-policy: audit
@@ -158,7 +158,7 @@ jobs:
             DOCLET_TEST_MAVEN_JAVA_HOME="$JAVA_HOME_17_X64" \
             DOCLET_TEST_JAVADOC="$JAVA_HOME_21_X64/bin/javadoc" scripts/smoke-test-plugins maven
 
-      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
       - name: Test Elide 1.6.4 Javadoc
